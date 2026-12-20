@@ -1,5 +1,6 @@
 import CoreMedia
 import CoreVideo
+import CoreGraphics
 import Foundation
 import QuartzCore
 
@@ -9,6 +10,7 @@ struct CapturedFrame {
     let sequence: UInt64
     let receivedAt: CFTimeInterval
     let sourceDisplayTime: CFTimeInterval?
+    let dirtyRects: [CGRect]
 }
 
 struct CaptureHandoffSnapshot: Codable {
@@ -36,7 +38,12 @@ final class CaptureFrameHandoff {
     private let lock = NSLock()
     private var state = State()
 
-    func submit(pixelBuffer: CVPixelBuffer, presentationTime: CMTime, sourceDisplayTime: CFTimeInterval? = nil) {
+    func submit(
+        pixelBuffer: CVPixelBuffer,
+        presentationTime: CMTime,
+        sourceDisplayTime: CFTimeInterval? = nil,
+        dirtyRects: [CGRect] = []
+    ) {
         lock.lock()
         if state.pending != nil {
             state.replacedPending += 1
@@ -48,7 +55,8 @@ final class CaptureFrameHandoff {
             presentationTime: presentationTime,
             sequence: sequence,
             receivedAt: CACurrentMediaTime(),
-            sourceDisplayTime: sourceDisplayTime
+            sourceDisplayTime: sourceDisplayTime,
+            dirtyRects: dirtyRects
         )
         lock.unlock()
     }

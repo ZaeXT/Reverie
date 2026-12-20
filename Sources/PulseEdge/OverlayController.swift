@@ -53,6 +53,8 @@ final class OverlayController {
     private var triggerTimes: [CFTimeInterval] = []
     private var traceOrigin: CFTimeInterval?
     private let triggerLock = NSLock()
+    private let pulseOverrideLock = NSLock()
+    private var pulseOverride: Double?
 
     init(
         geometry: ScreenGeometry,
@@ -171,6 +173,15 @@ final class OverlayController {
         externalPulseLock.unlock()
     }
 
+    /// Quality-test hook: force the rendered pulse to a fixed value. It does
+    /// not alter the audio analyzer or its envelope; only the value handed to
+    /// the GPU composite is replaced.
+    func setPulseOverride(_ value: Double?) {
+        pulseOverrideLock.lock()
+        pulseOverride = value.map { min(max($0.isFinite ? $0 : 0, 0), 1) }
+        pulseOverrideLock.unlock()
+    }
+
     private var sourceModeName: String {
         switch pulseSource {
         case .internalClock: return "internalClock"
@@ -193,29 +204,33 @@ final class OverlayController {
         }
         lastTickTime = timestamp
 
-        let pulse: Double
+        let computedPulse: Double
         switch pulseSource {
         case .constant(let value):
-            pulse = value
+            computedPulse = value
         case .internalClock:
             let tick = pulseClock.step(deltaTime: deltaTime)
             if tick.triggered {
                 recordTrigger(at: timestamp)
                 log.info("Internal pulse trigger")
             }
-            pulse = tick.pulse
+            computedPulse = tick.pulse
         case .fixedBeat:
             let tick = fixedBeatSource.step(deltaTime: deltaTime)
             if tick.triggered {
                 recordTrigger(at: timestamp)
                 log.info("Fixed beat trigger #\(fixedBeatSource.beatCount)")
             }
-            pulse = tick.pulse
+            computedPulse = tick.pulse
         case .external:
             externalPulseLock.lock()
-            pulse = externalPulse
+            computedPulse = externalPulse
             externalPulseLock.unlock()
         }
+        pulseOverrideLock.lock()
+        let forcedPulse = pulseOverride
+        pulseOverrideLock.unlock()
+        let pulse = forcedPulse ?? computedPulse
         render(pulse: pulse, timestamp: timestamp)
     }
 

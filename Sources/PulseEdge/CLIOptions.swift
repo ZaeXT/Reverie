@@ -42,6 +42,15 @@ struct CLIOptions {
     let audioOverrides: AudioTuningOverrides
     let excludedAudioAppNames: Set<String>
     let tuningProbe: Bool
+    let captureFPS: Int
+    let captureScale: Double
+    let fxDisabledModules: Set<String>
+    let ambientOverride: Bool?
+    let motionSuppressionOverride: Bool?
+    let effectsOff: Bool
+    let demoCanvasStatic: Bool
+    let fxQualitySelfTest: Bool
+    let pulseOverride: Double?
     let showHelp: Bool
 
     static let usage = """
@@ -56,6 +65,10 @@ struct CLIOptions {
                 [--release-ms N] [--low-hz N] [--high-hz N] [--rms-ms N]
                 [--exclude-audio-app NAME ...]
                 [--tuning-probe]
+                [--capture-fps N] [--capture-scale F] [--fx-disable LIST]
+                [--ambient|--no-ambient] [--motion-suppression|--no-motion-suppression]
+                [--effects-off] [--demo-canvas-static] [--fx-quality-self-test]
+                [--pulse-override F]
       PulseEdge --help
 
     OPTIONS:
@@ -93,6 +106,27 @@ struct CLIOptions {
       --tuning-probe     POC-05 automation: after 3 s apply +0.10 sensitivity,
                          -5 ms attack, -20 ms release through the same runtime
                          tuning path used by the status-bar menu.
+      --capture-fps N    Display capture target FPS: 15...60 (default 60).
+      --capture-scale F  Capture resolution as a fraction of native pixels:
+                         0.25...1.0 (default 1.0; edge/detail resolution).
+                         Bloom stays at an independent low-resolution pyramid.
+      --fx-disable LIST  Comma-separated FX modules to disable (repeatable):
+                         highlight, exposure, bloom, grading, edge, chromatic.
+                         Use "all" for an Effect-OFF baseline.
+      --ambient / --no-ambient
+                         Enable/disable the optional legacy haze (default off).
+                         In pure-beat mode pulse=0 emits RGBA (0,0,0,0).
+      --motion-suppression / --no-motion-suppression
+                         Toggle dirty-region ghost suppression (default on).
+      --effects-off      Quality-test baseline: show only the demo canvas,
+                         without an overlay or screen capture.
+      --demo-canvas-static
+                         Freeze the controlled canvas for deterministic still A/B.
+      --fx-quality-self-test
+                         Headless GPU quality regression suite (zero-pulse alpha,
+                         ambient, module A/B, motion mask); writes --report JSON.
+      --pulse-override F Quality-test helper: force rendered pulse to F (0...1),
+                         overriding the audio/fixed-beat source.
       --help             Show this help.
 
     Without --duration, PulseEdge runs until "Quit PulseEdge" is chosen from its
@@ -116,6 +150,15 @@ struct CLIOptions {
         var audioOverrides = AudioTuningOverrides()
         var excludedAudioAppNames: Set<String> = []
         var tuningProbe = false
+        var captureFPS = 60
+        var captureScale = 1.0
+        var fxDisabledModules: Set<String> = []
+        var ambientOverride: Bool?
+        var motionSuppressionOverride: Bool?
+        var effectsOff = false
+        var demoCanvasStatic = false
+        var fxQualitySelfTest = false
+        var pulseOverride: Double?
         var showHelp = false
 
         var index = 0
@@ -228,13 +271,65 @@ struct CLIOptions {
             case "--tuning-probe":
                 tuningProbe = true
                 index += 1
+            case "--capture-fps":
+                index += 1
+                guard index < arguments.count, let value = Int(arguments[index]), (15...60).contains(value) else {
+                    throw CLIError.invalidValue("--capture-fps requires an integer between 15 and 60")
+                }
+                captureFPS = value
+                index += 1
+            case "--capture-scale":
+                index += 1
+                guard index < arguments.count, let value = Double(arguments[index]), value.isFinite, (0.25...1.0).contains(value) else {
+                    throw CLIError.invalidValue("--capture-scale requires a number between 0.25 and 1.0")
+                }
+                captureScale = value
+                index += 1
+            case "--fx-disable":
+                index += 1
+                guard index < arguments.count else {
+                    throw CLIError.invalidValue("--fx-disable requires a comma-separated module list")
+                }
+                for item in arguments[index].split(separator: ",") {
+                    let name = item.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    if !name.isEmpty { fxDisabledModules.insert(name) }
+                }
+                index += 1
+            case "--ambient":
+                ambientOverride = true
+                index += 1
+            case "--no-ambient":
+                ambientOverride = false
+                index += 1
+            case "--motion-suppression":
+                motionSuppressionOverride = true
+                index += 1
+            case "--no-motion-suppression":
+                motionSuppressionOverride = false
+                index += 1
+            case "--effects-off":
+                effectsOff = true
+                index += 1
+            case "--demo-canvas-static":
+                demoCanvasStatic = true
+                index += 1
+            case "--fx-quality-self-test":
+                fxQualitySelfTest = true
+                index += 1
+            case "--pulse-override":
+                index += 1
+                guard index < arguments.count, let value = Double(arguments[index]), value.isFinite, (0...1).contains(value) else {
+                    throw CLIError.invalidValue("--pulse-override requires a number between 0 and 1")
+                }
+                pulseOverride = value
+                index += 1
             default:
                 throw CLIError.unknownArgument(argument)
             }
         }
 
         if showHelp {
-            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, showHelp: true)
+            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, pulseOverride: pulseOverride, showHelp: true)
         }
 
         let selectedStage = stage ?? defaultStage
@@ -245,7 +340,7 @@ struct CLIOptions {
             throw CLIError.invalidValue("stage \(selectedStage) is not implemented yet; max implemented stage is \(maxImplementedStage)")
         }
 
-        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, showHelp: false)
+        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, pulseOverride: pulseOverride, showHelp: false)
     }
 }
 

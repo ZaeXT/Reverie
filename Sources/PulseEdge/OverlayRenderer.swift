@@ -31,6 +31,12 @@ struct RenderStatistics {
     var sourceDisplayToSubmitTotalMs: Double = 0
     var sourceDisplayToSubmitMaxMs: Double = 0
     var sourceDisplayToSubmitLastMs: Double = 0
+    var motionFrameCount: Int = 0
+    var dirtyRectFrameCount: Int = 0
+    var dirtyRectCountTotal: Int = 0
+    var dirtyAreaFractionTotal: Double = 0
+    var lastDirtyRectCount: Int = 0
+    var lastDirtyAreaFraction: Double = 0
 }
 
 enum OverlayRenderMode {
@@ -79,6 +85,19 @@ struct FXRenderInspection: Codable {
     let captureToSubmitLatency: CaptureLatencyInspection
     let sourceDisplayToSubmitLatency: CaptureLatencyInspection?
     let metalGPUTime: GPUCommandTimeInspection?
+    let motionSuppression: MotionSuppressionInspection
+}
+
+struct MotionSuppressionInspection: Codable {
+    let enabled: Bool
+    let strength: Float
+    let differenceLow: Float
+    let differenceHigh: Float
+    let dilationTexels: Float
+    let framesObserved: Int
+    let lastSckDirtyRectCount: Int
+    let lastSckDirtyAreaFraction: Double
+    let averageSckDirtyAreaFraction: Double
 }
 
 struct GPUCommandTimeInspection: Codable {
@@ -110,6 +129,7 @@ final class OverlayRenderer {
     private var fxStateValid = false
     private var pendingFrameReceivedAt: CFTimeInterval?
     private var pendingFrameSourceDisplayTime: CFTimeInterval?
+    private var pendingDirtyRectsNormalized: [CGRect] = []
 
     private let gpuErrorLock = NSLock()
     private var gpuCommandErrors = 0
@@ -231,7 +251,7 @@ final class OverlayRenderer {
                     pulse: pulse,
                     configuration: fxConfiguration,
                     postProcessMode: postProcessMode,
-                    sourceTexture: currentSourceTexture
+                    sourceTexture: postProcessMode ? currentSourceTexture : nil
                 )
             }
 
@@ -339,7 +359,32 @@ final class OverlayRenderer {
         needsFXUpdate = true
         pendingFrameReceivedAt = frame.receivedAt
         pendingFrameSourceDisplayTime = frame.sourceDisplayTime
+        let width = CGFloat(max(featureWidthForNormalization, 1))
+        let height = CGFloat(max(featureHeightForNormalization, 1))
+        let normalized = frame.dirtyRects.map { rect in
+            CGRect(
+                x: min(max(rect.minX / width, 0), 1),
+                y: min(max(rect.minY / height, 0), 1),
+                width: min(max(rect.width / width, 0), 1),
+                height: min(max(rect.height / height, 0), 1)
+            )
+        }.filter { $0.width > 0.0001 && $0.height > 0.0001 }
+        pendingDirtyRectsNormalized = normalized.count > 64
+            ? [CGRect(x: 0, y: 0, width: 1, height: 1)]
+            : normalized
+        let area = min(1.0, normalized.reduce(0.0) { $0 + Double($1.width * $1.height) })
+        statistics.motionFrameCount += 1
+        if !normalized.isEmpty {
+            statistics.dirtyRectFrameCount += 1
+            statistics.dirtyRectCountTotal += normalized.count
+            statistics.dirtyAreaFractionTotal += area
+        }
+        statistics.lastDirtyRectCount = normalized.count
+        statistics.lastDirtyAreaFraction = area
     }
+
+    private var featureWidthForNormalization: Int { fxProcessor.featureWidth }
+    private var featureHeightForNormalization: Int { fxProcessor.featureHeight }
 
     private func recordGPUError(_ message: String) {
         gpuErrorLock.lock()
@@ -434,7 +479,19 @@ final class OverlayRenderer {
                 includesDisplayScanout: false
             ),
             sourceDisplayToSubmitLatency: sourceDisplayLatency,
-            metalGPUTime: gpuTimeInspection
+            metalGPUTime: gpuTimeInspection,
+            motionSuppression: MotionSuppressionInspection(
+                enabled: fxConfiguration.motionSuppression.enabled,
+                strength: fxConfiguration.motionSuppression.strength,
+                differenceLow: fxConfiguration.motionSuppression.differenceLow,
+                differenceHigh: fxConfiguration.motionSuppression.differenceHigh,
+                dilationTexels: fxConfiguration.motionSuppression.dilationTexels,
+                framesObserved: statistics.motionFrameCount,
+                lastSckDirtyRectCount: statistics.lastDirtyRectCount,
+                lastSckDirtyAreaFraction: statistics.lastDirtyAreaFraction,
+                averageSckDirtyAreaFraction: statistics.motionFrameCount > 0
+                    ? statistics.dirtyAreaFractionTotal / Double(statistics.motionFrameCount) : 0
+            )
         )
     }
 

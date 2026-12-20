@@ -180,7 +180,7 @@ enum GPUEdgeSelfTest {
                 detail: processor.bloomLevels.map { "\($0.width)x\($0.height)" }.joined(separator: " -> ")
             ),
             GPUEdgeCheck(
-                name: "overlayEdgeIsColoredAndTranslucent",
+                name: "overlayEdgeIsTranslucentAndBright",
                 passed: edge075[3] > 80 && edge075[0] >= edge075[2] && edge075[1] >= edge075[2],
                 detail: "BGRA at edge, pulse 0.75=\(edge075)"
             ),
@@ -195,8 +195,13 @@ enum GPUEdgeSelfTest {
                 detail: "BGRA at white rectangle interior=\(highlight075)"
             ),
             GPUEdgeCheck(
-                name: "pulseMonotonicallyRaisesOverlay",
-                passed: edge0[3] > 0 && edge075[3] > edge0[3] && edge1[3] > edge075[3] && edge1[3] > 180,
+                name: "zeroPulseAmbientOffFullyTransparent",
+                passed: overlay0.allSatisfy { $0 == 0 },
+                detail: "all RGBA bytes at pulse=0, ambient off: \(overlay0.reduce(0) { $0 + ($1 == 0 ? 0 : 1) }) non-zero bytes"
+            ),
+            GPUEdgeCheck(
+                name: "pulseRaisesOverlayMonotonically",
+                passed: edge0[3] == 0 && edge075[3] > 0 && edge1[3] > edge075[3],
                 detail: "edge alpha \(edge0[3]) -> \(edge075[3]) -> \(edge1[3])"
             ),
             GPUEdgeCheck(

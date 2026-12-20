@@ -1,0 +1,45 @@
+2026-12-20T11:39:52.057Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T11:39:52.057Z [INFO] PulseEdge 1.1.0 (build 7); options: stage=6 duration=15.0 postProcess=false captureFPS=30 captureScale=1.0 ambient=false motionSuppression=true fxDisabled=[]
+2026-12-20T11:39:52.324Z [INFO] PulseEdge stage 6 launching; bundle=com.pulseedge.PulseEdge pid=68380
+2026-12-20T11:39:52.324Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=6016x3384 refresh=60.0Hz
+2026-12-20T11:39:52.389Z [INFO] Demo canvas shown: window=8120 frame={{0, 0}, {3008, 1692}}
+2026-12-20T11:39:52.455Z [INFO] Overlay shown: window=8119 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0 pulseSource=externalAudio
+2026-12-20T11:39:52.455Z [INFO] Starting ScreenCaptureKit stream with 6016x3384@30, excluding windows [8119]
+2026-12-20T11:39:52.455Z [INFO] Performance monitor started (1 Hz samples; stage 6)
+2026-12-20T11:39:52.469Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T11:39:52.732Z [INFO] SCShareableContent attempts=2: displays=1 windows=31 ownProcessWindows=[8119, 8120] matchedExclusions=[8119] ownApp=PulseEdge exceptionWindows=[8120]
+2026-12-20T11:39:52.732Z [INFO] Application-isolation capture filter: excluding apps ["PulseEdge", "音乐"] excepting windows [8120]
+2026-12-20T11:39:53.085Z [INFO] DirtyRects sample 1: count=0 rects=[] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:39:53.087Z [INFO] First captured frame analyzed: size=6016x3384 magentaProbeMatches=0/141564 ratio=0.000000
+2026-12-20T11:39:53.162Z [INFO] DirtyRects sample 2: count=1 rects=["{{0, 0}, {6016, 3384}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:39:53.226Z [INFO] Screen capture started in 0.771s: display=2 output=6016x3384@30 cursor=false strategy=excludingApplications exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T11:39:53.227Z [INFO] Capture ready: output=6016x3384@30 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.771s
+2026-12-20T11:39:53.238Z [INFO] DirtyRects sample 3: count=1 rects=["{{0, 0}, {6016, 3384}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:39:53.271Z [INFO] DirtyRects sample 4: count=1 rects=["{{0, 0}, {6016, 3384}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:39:54.272Z [INFO] Audio trigger #1: bandRMS=0.0515 threshold=0.0037 excess=0.93 pulse=0.000 inputRate=48000
+2026-12-20T11:39:54.784Z [INFO] Audio trigger #2: bandRMS=0.0515 threshold=0.0140 excess=0.73 pulse=0.138 inputRate=48000
+2026-12-20T11:39:55.265Z [INFO] Audio trigger #3: bandRMS=0.0514 threshold=0.0150 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:39:55.776Z [INFO] Audio trigger #4: bandRMS=0.0515 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:39:56.267Z [INFO] Audio trigger #5: bandRMS=0.0516 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:39:56.779Z [INFO] Audio trigger #6: bandRMS=0.0514 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:39:57.269Z [INFO] Audio trigger #7: bandRMS=0.0518 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:39:57.781Z [INFO] Audio trigger #8: bandRMS=0.0517 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:39:58.272Z [INFO] Audio trigger #9: bandRMS=0.0526 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:39:58.784Z [INFO] Audio trigger #10: bandRMS=0.0514 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:39:59.266Z [INFO] Audio trigger #11: bandRMS=0.0518 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:39:59.776Z [INFO] Audio trigger #12: bandRMS=0.0523 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:40:00.267Z [INFO] Audio trigger #13: bandRMS=0.0517 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:40:00.779Z [INFO] Audio trigger #14: bandRMS=0.0516 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:40:01.269Z [INFO] Audio trigger #15: bandRMS=0.0521 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:40:01.782Z [INFO] Audio trigger #16: bandRMS=0.0525 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:40:02.272Z [INFO] Audio trigger #17: bandRMS=0.0526 threshold=0.0152 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:40:02.784Z [INFO] Audio trigger #18: bandRMS=0.0526 threshold=0.0152 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:40:03.265Z [INFO] Audio trigger #19: bandRMS=0.0527 threshold=0.0151 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:40:03.777Z [INFO] Audio trigger #20: bandRMS=0.0523 threshold=0.0152 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T11:40:07.461Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T11:40:07.462Z [INFO] PulseEdge terminating
+2026-12-20T11:40:07.486Z [INFO] Screen capture stopped cleanly
+2026-12-20T11:40:07.487Z [INFO] Performance summary: samples=15 avgRenderFPS=59.07 minRenderFPS=45.75 avgCaptureFPS=27.61 avgCPUoneCore=21.3% peakCPU=27.5% avgFootprint=716.3MB peakFootprint=720.0MB avgSystemGPU=66.7% avgGPUCommand=6.53ms
+2026-12-20T11:40:07.489Z [INFO] Wrote report to /Users/akaze/Pulse/docs/quality/perf-30fps_1.0x.json (passed=true)
+2026-12-20T11:40:07.489Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T11:40:07.496Z [INFO] PulseEdge cleanup complete

@@ -30,10 +30,12 @@ final class DemoCanvasWindow: NSWindow {
 final class DemoCanvasController {
     let window: DemoCanvasWindow
     let view: DemoCanvasView
+    let animated: Bool
     private var timer: Timer?
     private let startedAt = CACurrentMediaTime()
 
-    init(frame: NSRect) {
+    init(frame: NSRect, animated: Bool = true) {
+        self.animated = animated
         window = DemoCanvasWindow(frame: frame)
         view = DemoCanvasView(frame: NSRect(origin: .zero, size: frame.size))
         view.autoresizingMask = [.width, .height]
@@ -43,6 +45,11 @@ final class DemoCanvasController {
 
     func show() {
         window.orderFrontRegardless()
+        guard animated else {
+            view.setTime(0)
+            PulseLog.shared.info("Demo canvas shown (static): window=\(window.windowNumber)")
+            return
+        }
         // 60 Hz position updates give the 30 FPS capture stream fresh content
         // on at least every other display refresh (avoiding beat-frequency
         // aliasing between 30 Hz producer and 30 Hz capture sampling).

@@ -1,0 +1,32 @@
+2026-12-20T11:47:53.105Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T11:47:53.106Z [INFO] PulseEdge 1.1.0 (build 7); options: stage=6 duration=9.5 postProcess=false captureFPS=60 captureScale=1.0 ambient=false motionSuppression=false fxDisabled=[]
+2026-12-20T11:47:53.226Z [INFO] PulseEdge stage 6 launching; bundle=com.pulseedge.PulseEdge pid=71930
+2026-12-20T11:47:53.226Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=6016x3384 refresh=60.0Hz
+2026-12-20T11:47:53.272Z [INFO] Demo canvas shown: window=8183 frame={{0, 0}, {3008, 1692}}
+2026-12-20T11:47:53.326Z [INFO] Overlay shown: window=8182 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0 pulseSource=externalAudio
+2026-12-20T11:47:53.326Z [INFO] Starting ScreenCaptureKit stream with 6016x3384@60, excluding windows [8182]
+2026-12-20T11:47:53.326Z [INFO] Performance monitor started (1 Hz samples; stage 6)
+2026-12-20T11:47:53.340Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T11:47:53.608Z [INFO] SCShareableContent attempts=2: displays=1 windows=29 ownProcessWindows=[8182, 8183] matchedExclusions=[8182] ownApp=PulseEdge exceptionWindows=[8183]
+2026-12-20T11:47:53.919Z [INFO] DirtyRects sample 1: count=0 rects=[] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:47:53.923Z [INFO] First captured frame analyzed: size=6016x3384 magentaProbeMatches=0/141564 ratio=0.000000
+2026-12-20T11:47:53.936Z [INFO] DirtyRects sample 2: count=1 rects=["{{0, 0}, {6016, 3384}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:47:53.949Z [INFO] DirtyRects sample 3: count=4 rects=["{{4640, 0}, {48, 6}}", "{{4494, 6}, {120, 48}}", "{{4640, 6}, {48, 48}}", "{{4640, 54}, {48, 6}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:47:53.967Z [INFO] DirtyRects sample 4: count=4 rects=["{{4638, 0}, {50, 6}}", "{{4494, 6}, {120, 48}}", "{{4638, 6}, {50, 48}}", "{{4638, 54}, {50, 6}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:47:53.978Z [INFO] Screen capture started in 0.652s: display=2 output=6016x3384@60 cursor=false strategy=excludingWindows exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T11:47:53.986Z [INFO] Capture ready: output=6016x3384@60 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.652s
+2026-12-20T11:47:53.990Z [INFO] Audio trigger #1: bandRMS=0.0285 threshold=0.0010 excess=0.96 pulse=0.000 inputRate=48000
+2026-12-20T11:47:54.268Z [INFO] Audio trigger #2: bandRMS=0.0296 threshold=0.0152 excess=0.49 pulse=0.392 inputRate=48000
+2026-12-20T11:47:55.345Z [INFO] Audio trigger #3: bandRMS=0.0406 threshold=0.0186 excess=0.54 pulse=0.010 inputRate=48000
+2026-12-20T11:47:55.900Z [INFO] Audio trigger #4: bandRMS=0.0738 threshold=0.0635 excess=0.14 pulse=0.112 inputRate=48000
+2026-12-20T11:47:56.070Z [INFO] Audio trigger #5: bandRMS=0.0641 threshold=0.0567 excess=0.12 pulse=0.456 inputRate=48000
+2026-12-20T11:47:56.732Z [INFO] Audio trigger #6: bandRMS=0.0394 threshold=0.0368 excess=0.07 pulse=0.046 inputRate=48000
+2026-12-20T11:47:56.988Z [INFO] Audio trigger #7: bandRMS=0.0430 threshold=0.0424 excess=0.01 pulse=0.265 inputRate=48000
+2026-12-20T11:47:57.713Z [INFO] Audio trigger #8: bandRMS=0.0266 threshold=0.0250 excess=0.06 pulse=0.030 inputRate=48000
+2026-12-20T11:48:02.828Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T11:48:02.832Z [INFO] PulseEdge terminating
+2026-12-20T11:48:02.868Z [INFO] Screen capture stopped cleanly
+2026-12-20T11:48:02.870Z [INFO] Performance summary: samples=10 avgRenderFPS=58.75 minRenderFPS=51.85 avgCaptureFPS=50.81 avgCPUoneCore=19.5% peakCPU=27.3% avgFootprint=717.2MB peakFootprint=719.3MB avgSystemGPU=70.5% avgGPUCommand=7.49ms
+2026-12-20T11:48:02.872Z [INFO] Wrote report to /Users/akaze/Pulse/docs/quality/final-ab/motion-off.json (passed=true)
+2026-12-20T11:48:02.873Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T11:48:02.878Z [INFO] PulseEdge cleanup complete

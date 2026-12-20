@@ -16,7 +16,9 @@ struct ScreenGeometry {
         PixelSize(width: Int(frame.width.rounded()), height: Int(frame.height.rounded()))
     }
 
-    static func primaryDisplay() throws -> ScreenGeometry {
+    static func primaryDisplay(
+        captureFraction: Double = PulseEdgeConstants.captureResolutionFraction
+    ) throws -> ScreenGeometry {
         let mainID = CGMainDisplayID()
         let screenNumberKey = NSDeviceDescriptionKey("NSScreenNumber")
         let screen = NSScreen.screens.first(where: {
@@ -33,7 +35,11 @@ struct ScreenGeometry {
         let nativeWidth = mode?.pixelWidth ?? Int((screen.frame.width * scale).rounded())
         let nativeHeight = mode?.pixelHeight ?? Int((screen.frame.height * scale).rounded())
         let native = PixelSize(width: nativeWidth, height: nativeHeight)
-        let capture = DisplayGeometry.captureSize(nativeWidth: nativeWidth, nativeHeight: nativeHeight)
+        let capture = DisplayGeometry.captureSize(
+            nativeWidth: nativeWidth,
+            nativeHeight: nativeHeight,
+            fraction: captureFraction
+        )
 
         return ScreenGeometry(
             screen: screen,
@@ -57,4 +63,3 @@ enum GeometryError: LocalizedError {
         }
     }
 }
-

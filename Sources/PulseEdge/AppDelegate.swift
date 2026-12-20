@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var finalPerformanceSummary: PerformanceSummary?
 
     private var usesDemoCanvas: Bool {
-        options.demoCanvas || options.exclusionProbe
+        options.demoCanvas || options.demoCanvasStatic || options.exclusionProbe || options.effectsOff
     }
 
     init(options: CLIOptions, fxConfiguration: PulseFXConfiguration, audioTuning: AudioResponseTuning) {
@@ -122,14 +122,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         log.info("PulseEdge stage \(options.stage) launching; bundle=\(Bundle.main.bundleIdentifier ?? "none") pid=\(getpid())")
 
         do {
-            let geometry = try ScreenGeometry.primaryDisplay()
+            let geometry = try ScreenGeometry.primaryDisplay(captureFraction: options.captureScale)
             self.geometry = geometry
             log.info("Primary display: id=\(geometry.displayID) name=\(geometry.localizedName) points=\(geometry.pointSize.width)x\(geometry.pointSize.height) frame=\(NSStringFromRect(geometry.frame)) scale=\(geometry.backingScale) native=\(geometry.nativePixelSize.width)x\(geometry.nativePixelSize.height) capture=\(geometry.capturePixelSize.width)x\(geometry.capturePixelSize.height) refresh=\(geometry.refreshRate)Hz")
 
+            if options.effectsOff {
+                // Quality-test baseline: controlled canvas only, no overlay and
+                // no ScreenCaptureKit capture.
+                let canvas = DemoCanvasController(frame: geometry.frame, animated: !options.demoCanvasStatic)
+                canvas.show()
+                self.demoCanvas = canvas
+                installSignalHandlers()
+                scheduleDurationTimerIfNeeded()
+                log.info("Effects OFF baseline mode: overlay and capture disabled")
+                return
+            }
+
             let overlay = try OverlayController(geometry: geometry, stage: options.stage, tuning: audioTuning)
             self.overlay = overlay
+            if let pulseOverride = options.pulseOverride {
+                overlay.setPulseOverride(pulseOverride)
+            }
             if usesDemoCanvas {
-                let canvas = DemoCanvasController(frame: geometry.frame)
+                let canvas = DemoCanvasController(frame: geometry.frame, animated: !options.demoCanvasStatic)
                 canvas.show()
                 self.demoCanvas = canvas
             }
@@ -222,15 +237,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             excludingApplicationNames: options.excludedAudioAppNames,
             outputWidth: geometry.capturePixelSize.width,
             outputHeight: geometry.capturePixelSize.height,
-            framesPerSecond: PulseEdgeConstants.captureFramesPerSecond,
-            capturesAudio: options.stage >= 5
+            framesPerSecond: options.captureFPS,
+            capturesAudio: options.stage >= 5,
+            queueDepth: 2
         )
         let controller = ScreenCaptureController(configuration: configuration)
-        controller.onVideoFrame = { [weak handoff, weak diagnostics] pixelBuffer, presentationTime, sourceDisplayTime in
+        controller.onVideoFrame = { [weak handoff, weak diagnostics] pixelBuffer, presentationTime, sourceDisplayTime, dirtyRects in
             handoff?.submit(
                 pixelBuffer: pixelBuffer,
                 presentationTime: presentationTime,
-                sourceDisplayTime: sourceDisplayTime
+                sourceDisplayTime: sourceDisplayTime,
+                dirtyRects: dirtyRects
             )
             diagnostics?.observe(pixelBuffer: pixelBuffer, presentationTime: presentationTime)
         }
@@ -354,7 +371,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             overlay.teardown()
             self.overlay = nil
-        } else if let reportPath = options.reportPath, !didWriteReport {
+        } else if let reportPath = options.reportPath, !didWriteReport, !options.effectsOff {
             let notes = [shutdownError ?? "No overlay was created"]
             let notesData = try? JSONSerialization.data(
                 withJSONObject: ["stage": stageName, "passed": false, "notes": notes],
@@ -598,7 +615,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     && captureInspection.configuration?.outputWidth == geometry.capturePixelSize.width
                     && captureInspection.configuration?.outputHeight == geometry.capturePixelSize.height
                     && captureInspection.configuration?.showsCursor == false
-                    && captureInspection.configuration?.minimumFrameIntervalSeconds == 1.0 / Double(PulseEdgeConstants.captureFramesPerSecond)
+                    && captureInspection.configuration?.minimumFrameIntervalSeconds == 1.0 / Double(options.captureFPS)
                     && exclusionIsEnforced
                     && exclusion?.cgWindowListShowsOverlayOnScreen == true
                     && captureInspection.textureBridgeCreations > 0

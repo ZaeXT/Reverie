@@ -18,13 +18,44 @@ do {
         exit(0)
     }
 
-    let fxConfiguration: PulseFXConfiguration
+    var fxConfiguration: PulseFXConfiguration
     if let configPath = options.configPath {
         let url = URL(fileURLWithPath: configPath)
         fxConfiguration = try PulseFXConfiguration.load(from: url)
         PulseLog.shared.info("Loaded FX configuration from \(url.path) (schemaVersion=\(fxConfiguration.schemaVersion))")
     } else {
         fxConfiguration = .default
+    }
+    for name in options.fxDisabledModules {
+        switch name {
+        case "all":
+            fxConfiguration.highlightExtraction.enabled = false
+            fxConfiguration.audioReactiveExposure.enabled = false
+            fxConfiguration.multiScaleBloom.enabled = false
+            fxConfiguration.dynamicColorGrading.enabled = false
+            fxConfiguration.sourceColorAwareEdgeGlow.enabled = false
+            fxConfiguration.chromaticAberration.enabled = false
+        case "highlight", "highlightextraction", "highlight_extraction":
+            fxConfiguration.highlightExtraction.enabled = false
+        case "exposure", "audioreactiveexposure", "audio_reactive_exposure":
+            fxConfiguration.audioReactiveExposure.enabled = false
+        case "bloom", "multiscalebloom", "multi_scale_bloom":
+            fxConfiguration.multiScaleBloom.enabled = false
+        case "grading", "colorgrading", "dynamiccolorgrading", "color_grading":
+            fxConfiguration.dynamicColorGrading.enabled = false
+        case "edge", "edgeglow", "sourcecolorawareedgeglow", "source_color_aware_edge_glow":
+            fxConfiguration.sourceColorAwareEdgeGlow.enabled = false
+        case "chromatic", "ca", "chromaticaberration", "chromatic_aberration":
+            fxConfiguration.chromaticAberration.enabled = false
+        default:
+            throw CLIError.invalidValue("Unknown FX module '\(name)'; use highlight, exposure, bloom, grading, edge, chromatic or all")
+        }
+    }
+    if let ambient = options.ambientOverride {
+        fxConfiguration.ambient.enabled = ambient
+    }
+    if let motion = options.motionSuppressionOverride {
+        fxConfiguration.motionSuppression.enabled = motion
     }
 
     var audioTuning = AudioResponseTuning()
@@ -54,13 +85,25 @@ do {
         exit(report.passed ? 0 : 1)
     }
 
+    if options.fxQualitySelfTest {
+        let report = try FXQualitySelfTest.run(configuration: fxConfiguration)
+        if let reportPath = options.reportPath {
+            try ReportWriter.write(report, to: reportPath)
+        }
+        let passedCount = report.checks.filter(\.passed).count
+        let summary = "FX quality self-test: passed=\(report.passed) checks=\(passedCount)/\(report.checks.count)"
+        PulseLog.shared.info(summary)
+        print(summary)
+        exit(report.passed ? 0 : 1)
+    }
+
     let durationText: String
     if let duration = options.duration {
         durationText = String(duration)
     } else {
         durationText = "until quit"
     }
-    PulseLog.shared.info("PulseEdge \(PulseEdgeConstants.version) (build \(PulseEdgeConstants.build)); options: stage=\(options.stage) duration=\(durationText) postProcess=\(options.postProcess)")
+    PulseLog.shared.info("PulseEdge \(PulseEdgeConstants.version) (build \(PulseEdgeConstants.build)); options: stage=\(options.stage) duration=\(durationText) postProcess=\(options.postProcess) captureFPS=\(options.captureFPS) captureScale=\(options.captureScale) ambient=\(fxConfiguration.ambient.enabled) motionSuppression=\(fxConfiguration.motionSuppression.enabled) fxDisabled=\(options.fxDisabledModules.sorted())")
 
     let application = NSApplication.shared
     let delegate = AppDelegate(options: options, fxConfiguration: fxConfiguration, audioTuning: audioTuning)

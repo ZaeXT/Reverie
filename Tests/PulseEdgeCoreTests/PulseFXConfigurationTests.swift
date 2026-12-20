@@ -31,5 +31,15 @@ final class PulseFXConfigurationTests: XCTestCase {
         XCTAssertFalse(loaded.highlightExtraction.enabled)
         XCTAssertTrue(loaded.chromaticAberration.enabled)
     }
-}
 
+    func testQualityDefaultsUsePureBeatAndBoundedOverlay() {
+        let config = PulseFXConfiguration.default
+        XCTAssertEqual(config.schemaVersion, 2)
+        XCTAssertFalse(config.ambient.enabled, "legacy haze must be opt-in")
+        XCTAssertEqual(config.ambient.level, 0.18, accuracy: 1e-6)
+        XCTAssertTrue(config.motionSuppression.enabled)
+        XCTAssertLessThanOrEqual(config.overlayBlend.maxAlpha, 0.60)
+        XCTAssertGreaterThan(config.overlayBlend.edgeOpacity, 0)
+        XCTAssertGreaterThan(config.overlayBlend.glowOpacity, 0)
+    }
+}

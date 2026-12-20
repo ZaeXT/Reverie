@@ -13,19 +13,31 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
     public var dynamicColorGrading: DynamicColorGrading
     public var sourceColorAwareEdgeGlow: SourceColorAwareEdgeGlow
     public var chromaticAberration: ChromaticAberration
+    /// Optional legacy haze. Off by default in the pure-beat mode: at pulse=0
+    /// with ambient disabled the overlay emits RGBA=(0,0,0,0) everywhere.
+    public var ambient: AmbientMode
+    /// Suppresses light inside freshly dirtied screen regions (motion-adaptive
+    /// ghost prevention; it never writes light or source pixels into them).
+    public var motionSuppression: MotionSuppression
+    /// Overlay-only alpha/compositing controls. They change how generated light
+    /// is source-over blended, never the original desktop pixels.
+    public var overlayBlend: OverlayBlend
     /// Scales the additive light layers in the independent --post-process mode
     /// so the re-rendered frame stays close to the original desktop exposure.
     public var postProcessEffectStrength: Float
 
     public init(
-        schemaVersion: Int = 1,
+        schemaVersion: Int = 2,
         highlightExtraction: HighlightExtraction = HighlightExtraction(),
         audioReactiveExposure: AudioReactiveExposure = AudioReactiveExposure(),
         multiScaleBloom: MultiScaleBloom = MultiScaleBloom(),
         dynamicColorGrading: DynamicColorGrading = DynamicColorGrading(),
         sourceColorAwareEdgeGlow: SourceColorAwareEdgeGlow = SourceColorAwareEdgeGlow(),
         chromaticAberration: ChromaticAberration = ChromaticAberration(),
-        postProcessEffectStrength: Float = 0.55
+        postProcessEffectStrength: Float = 0.55,
+        ambient: AmbientMode = AmbientMode(),
+        motionSuppression: MotionSuppression = MotionSuppression(),
+        overlayBlend: OverlayBlend = OverlayBlend()
     ) {
         self.schemaVersion = schemaVersion
         self.highlightExtraction = highlightExtraction
@@ -35,6 +47,9 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         self.sourceColorAwareEdgeGlow = sourceColorAwareEdgeGlow
         self.chromaticAberration = chromaticAberration
         self.postProcessEffectStrength = postProcessEffectStrength
+        self.ambient = ambient
+        self.motionSuppression = motionSuppression
+        self.overlayBlend = overlayBlend
     }
 
     public static let `default` = PulseFXConfiguration()
@@ -43,7 +58,7 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         let data = try Data(contentsOf: url)
         let decoder = JSONDecoder()
         let config = try decoder.decode(PulseFXConfiguration.self, from: data)
-        guard config.schemaVersion == 1 else {
+        guard config.schemaVersion == 2 else {
             throw PulseFXConfigurationError.unsupportedSchema(config.schemaVersion)
         }
         return config
@@ -124,9 +139,6 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         public var colorSampleRadiusPixels: Float = 10.0
         /// How much the most chromatic neighbour replaces the exact edge-pixel colour.
         public var neighborColorMix: Float = 0.85
-        /// Baseline effect-light activity at pulse = 0; pulse = 1 raises it to 1.0.
-        public var baseLevel: Float = 0.18
-
         public init() {}
     }
 
@@ -139,6 +151,41 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
 
         public init() {}
     }
+
+    public struct AmbientMode: Codable, Equatable, Sendable {
+        /// Opt-in only. When false, pulse=0 produces exactly RGBA (0,0,0,0).
+        public var enabled: Bool = false
+        /// Legacy haze floor used only while ambient is enabled (0.18 = old look).
+        public var level: Float = 0.18
+
+        public init() {}
+    }
+
+    public struct MotionSuppression: Codable, Equatable, Sendable {
+        public var enabled: Bool = true
+        /// Fade strength inside moving regions; 1.0 suppresses light completely.
+        public var strength: Float = 1.0
+        /// Frame-to-frame luma difference where motion starts / reaches full mask.
+        public var differenceLow: Float = 0.015
+        public var differenceHigh: Float = 0.055
+        /// Dilation radius in low-res motion texels (motion map = detail / 4).
+        public var dilationTexels: Float = 6.0
+
+        public init() {}
+    }
+
+    public struct OverlayBlend: Codable, Equatable, Sendable {
+        /// Alpha contribution of the crisp edge core at full pulse.
+        public var edgeOpacity: Float = 0.50
+        /// Alpha contribution of the generated highlight/bloom light at full pulse.
+        public var glowOpacity: Float = 0.30
+        /// Soft shoulder applied to effect-only linear light before sRGB encode.
+        public var toneScale: Float = 1.8
+        /// Hard ceiling so the effect can never cover the source desktop.
+        public var maxAlpha: Float = 0.60
+
+        public init() {}
+    }
 }
 
 public enum PulseFXConfigurationError: LocalizedError {
@@ -147,7 +194,7 @@ public enum PulseFXConfigurationError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unsupportedSchema(let version):
-            return "Unsupported FX configuration schemaVersion \(version); expected 1"
+            return "Unsupported FX configuration schemaVersion \(version); expected 2 (regenerate with --write-default-config)"
         }
     }
 }

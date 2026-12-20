@@ -1,1 +1,1 @@
-84b33631bc31d5dcf334d02e31f4fa19dd29a7e2d1035480a3b400462fa7bf03  PulseEdge-1.0.0-macOS-arm64.zip
+0e61940c907c13218f0887c5e985ad37f1fe5539f508a1e57dec255fbdcb41ee  PulseEdge-1.1.0-macOS-arm64.zip

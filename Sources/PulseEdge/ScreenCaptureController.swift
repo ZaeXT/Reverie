@@ -177,7 +177,7 @@ private struct CaptureMutableMetrics {
 /// POC-05 onward) arrives on a second queue so FFT work cannot stall video.
 final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate {
     let configuration: CaptureConfiguration
-    var onVideoFrame: ((CVPixelBuffer, CMTime, CFTimeInterval?) -> Void)?
+    var onVideoFrame: ((CVPixelBuffer, CMTime, CFTimeInterval?, [CGRect]) -> Void)?
     var onAudioSamples: (([Float], Double) -> Void)?
     var onUnexpectedStop: ((String) -> Void)?
 
@@ -189,6 +189,7 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
     private var metrics = CaptureMutableMetrics()
     private var isStopping = false
     private var didStop = false
+    private var dirtyRectDebugLogs = 0
 
     init(configuration: CaptureConfiguration) {
         self.configuration = configuration
@@ -591,7 +592,9 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
         }
         stateLock.unlock()
 
-        guard status == .complete else { return }
+        // .started is the first complete image after stream start (macOS 14+);
+        // treat it as valid new content just like .complete.
+        guard status == .complete || status == .started else { return }
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
             stateLock.lock()
             metrics.missingImageBuffer += 1
@@ -610,7 +613,39 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
         metrics.lastFramePixelFormat = CVPixelBufferGetPixelFormatType(pixelBuffer)
         stateLock.unlock()
 
-        onVideoFrame?(pixelBuffer, CMSampleBufferGetPresentationTimeStamp(sampleBuffer), sourceDisplayTime)
+        let dirtyRects = Self.parseDirtyRects(
+            attachments?[SCStreamFrameInfo.dirtyRects.rawValue],
+            outputWidth: CVPixelBufferGetWidth(pixelBuffer),
+            outputHeight: CVPixelBufferGetHeight(pixelBuffer)
+        )
+        if dirtyRectDebugLogs < 4 {
+            dirtyRectDebugLogs += 1
+            log.info("DirtyRects sample \(dirtyRectDebugLogs): count=\(dirtyRects.count) rects=\(dirtyRects.prefix(4).map { NSStringFromRect($0) }) output=\(CVPixelBufferGetWidth(pixelBuffer))x\(CVPixelBufferGetHeight(pixelBuffer)) rawType=\(String(describing: type(of: attachments?[SCStreamFrameInfo.dirtyRects.rawValue])))")
+        }
+        onVideoFrame?(pixelBuffer, CMSampleBufferGetPresentationTimeStamp(sampleBuffer), sourceDisplayTime, dirtyRects)
+    }
+
+    private static func parseDirtyRects(_ raw: Any?, outputWidth: Int, outputHeight: Int) -> [CGRect] {
+        guard let entries = raw as? [Any], outputWidth > 0, outputHeight > 0 else { return [] }
+        let bounds = CGRect(x: 0, y: 0, width: outputWidth, height: outputHeight)
+        var result: [CGRect] = []
+        for entry in entries {
+            var rect = CGRect.zero
+            if let value = entry as? NSValue {
+                rect = value.rectValue
+            } else if let dictionary = entry as? [String: Any] {
+                let x = (dictionary["X"] as? NSNumber)?.doubleValue ?? 0
+                let y = (dictionary["Y"] as? NSNumber)?.doubleValue ?? 0
+                let width = (dictionary["Width"] as? NSNumber)?.doubleValue ?? 0
+                let height = (dictionary["Height"] as? NSNumber)?.doubleValue ?? 0
+                rect = CGRect(x: x, y: y, width: width, height: height)
+            }
+            let clipped = rect.standardized.intersection(bounds)
+            if !clipped.isNull && clipped.width > 0.01 && clipped.height > 0.01 {
+                result.append(clipped)
+            }
+        }
+        return result
     }
 
     private static func secondsFromMachTicks(_ ticks: UInt64) -> CFTimeInterval {

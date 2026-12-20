@@ -8,6 +8,8 @@ struct EdgeMetalPipelines {
     let bloomBlur: MTLRenderPipelineState
     let overlayComposite: MTLRenderPipelineState
     let postComposite: MTLRenderPipelineState
+    let motionLuma: MTLRenderPipelineState
+    let motionMask: MTLRenderPipelineState
 }
 
 enum MetalEdgeFactory {
@@ -27,7 +29,6 @@ enum MetalEdgeFactory {
         guard let vertexFunction = library.makeFunction(name: "pulseEdgeFullscreenVertex") else {
             throw RendererError.missingFunction("pulseEdgeFullscreenVertex")
         }
-
         func makePipeline(
             label: String,
             fragmentName: String,
@@ -71,8 +72,17 @@ enum MetalEdgeFactory {
                 label: "FX Full-frame Post Composite (BGRA8)",
                 fragmentName: "pulseEdgePostCompositeFragment",
                 pixelFormat: .bgra8Unorm
+            ),
+            motionLuma: try makePipeline(
+                label: "FX Motion Luma Snapshot (r8Unorm)",
+                fragmentName: "pulseEdgeMotionLumaFragment",
+                pixelFormat: .r8Unorm
+            ),
+            motionMask: try makePipeline(
+                label: "FX Motion Difference Mask (r8Unorm)",
+                fragmentName: "pulseEdgeMotionMaskFragment",
+                pixelFormat: .r8Unorm
             )
         )
     }
 }
-

@@ -263,7 +263,67 @@ struct CompositeUniforms {
     float gradeEnabled;
     float caEnabled;
     float edgeEnabled;
+    float toneScale;
+    float edgeOpacity;
+    float glowOpacity;
+    float maxAlpha;
+    float motionEnabled;
+    float motionStrength;
+    float pad0;
+    float pad1;
 };
+
+struct MotionAnalysisUniforms {
+    float2 texelSize;
+    float differenceLow;
+    float differenceHigh;
+    float dilationTexels;
+    float pad0;
+    float pad1;
+    float pad2;
+};
+
+// Low-resolution luma snapshot for the single-frame motion sensor. It is only
+// used to detect change; it never contributes to any displayed light or color.
+fragment float4 pulseEdgeMotionLumaFragment(
+    FullscreenVertexOut in [[stage_in]],
+    texture2d<float> source [[texture(0)]],
+    sampler sourceSampler [[sampler(0)]]
+) {
+    float luma = dot(source.sample(sourceSampler, in.uv).rgb, kLumaRec709);
+    return float4(luma, luma, luma, 1.0);
+}
+
+// Motion mask from current-vs-previous low-res luma. It takes the largest
+// absolute difference inside a dilation radius and maps it through a soft
+// threshold. No old frame is accumulated into the mask; the two luma textures
+// ping-pong and are overwritten every source update.
+fragment float4 pulseEdgeMotionMaskFragment(
+    FullscreenVertexOut in [[stage_in]],
+    texture2d<float> currentLuma [[texture(0)]],
+    texture2d<float> previousLuma [[texture(1)]],
+    sampler linearSampler [[sampler(0)]],
+    constant MotionAnalysisUniforms &u [[buffer(0)]]
+) {
+    const float invRoot2 = 0.70710678;
+    const float2 directions[9] = {
+        float2(0.0, 0.0),
+        float2(1.0, 0.0), float2(-1.0, 0.0),
+        float2(0.0, 1.0), float2(0.0, -1.0),
+        float2(invRoot2, invRoot2), float2(-invRoot2, invRoot2),
+        float2(invRoot2, -invRoot2), float2(-invRoot2, -invRoot2)
+    };
+    float2 stepUV = u.texelSize * max(u.dilationTexels, 0.0);
+    float maxDifference = 0.0;
+    for (uint i = 0; i < 9; ++i) {
+        float2 uv = in.uv + directions[i] * stepUV;
+        float current = currentLuma.sample(linearSampler, uv).r;
+        float previous = previousLuma.sample(linearSampler, uv).r;
+        maxDifference = max(maxDifference, abs(current - previous));
+    }
+    float motion = smoothstep(u.differenceLow, u.differenceHigh, maxDifference);
+    return float4(motion, motion, motion, 1.0);
+}
 
 static inline float3 pulseEdgeSampleLightCA(
     texture2d<float> lightTexture,
@@ -290,10 +350,23 @@ fragment float4 pulseEdgeOverlayCompositeFragment(
     texture2d<float> bloom0 [[texture(1)]],
     texture2d<float> bloom1 [[texture(2)]],
     texture2d<float> bloom2 [[texture(3)]],
+    texture2d<float> motionMask [[texture(4)]],
     sampler linearSampler [[sampler(0)]],
     constant CompositeUniforms &u [[buffer(0)]]
 ) {
     float2 uv = in.uv;
+    float activity = saturate(u.baseActivity);
+    if (activity <= 0.00001) {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+    if (u.motionEnabled > 0.5) {
+        float unstable = saturate(motionMask.sample(linearSampler, uv).r);
+        activity *= 1.0 - saturate(unstable * u.motionStrength);
+    }
+    if (activity <= 0.00001) {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+
     float2 radial = uv - 0.5;
     float2 caUV = float2(radial.x * u.caPixels / max(u.dstWidth, 1.0),
                          radial.y * u.caPixels / max(u.dstHeight, 1.0)) * 2.0;
@@ -316,7 +389,9 @@ fragment float4 pulseEdgeOverlayCompositeFragment(
         bloomRGB = b0 * u.bloomWeight0 + b1 * u.bloomWeight1 + b2 * u.bloomWeight2;
     }
 
-    float3 light = (featureRGB + bloomRGB * u.bloomStrength) * u.exposureGain * u.baseActivity;
+    // Overlay mode consumes ONLY the feature/bloom light layers. The source
+    // texture is neither bound nor sampled by this pipeline.
+    float3 light = (featureRGB + bloomRGB * u.bloomStrength) * u.exposureGain * activity;
 
     // Dynamic colour grading of generated light only. The desktop pixels under
     // the transparent overlay remain untouched.
@@ -328,17 +403,29 @@ fragment float4 pulseEdgeOverlayCompositeFragment(
     }
 
     // Soft shoulder so pulse-driven exposure cannot blow out the light layer.
-    float3 toneMapped = 1.0 - exp(-light);
+    float3 toneMapped = 1.0 - exp(-light * u.toneScale);
     float3 encoded = pulseEdgeLinearToSRGB(toneMapped);
     if (u.gradeEnabled > 0.5) {
         encoded = saturate((encoded - 0.5) * u.gradeContrast + 0.5);
     }
 
     float edgeCore = saturate(featureCenter.a) * step(0.5, u.edgeEnabled);
-    float edgeAlpha = edgeCore * u.baseActivity;
+    float edgeAlpha = edgeCore * u.edgeOpacity * activity;
     float mappedLuma = dot(toneMapped, kLumaRec709);
-    float coverage = 1.0 - exp(-mappedLuma * 2.2);
-    float alpha = saturate(max(coverage, edgeAlpha));
+    float glowAlpha = saturate(mappedLuma) * u.glowOpacity;
+    float alpha = saturate(max(edgeAlpha, glowAlpha));
+    alpha = min(alpha, u.maxAlpha * activity);
+
+    // A colored overlay with too little luminance can replace bright desktop
+    // pixels with a dimmer color (the old "grey haze" bug). Keep subtle glows
+    // chromatic, but pull higher-opacity light toward white so the source-over
+    // result can never darken a white pixel by more than ~3.5%.
+    if (alpha > 0.0001) {
+        float colorLuma = dot(encoded, kLumaRec709);
+        float minimumSafeLuma = 1.0 - 0.035 / max(alpha, 0.02);
+        float whiten = saturate((minimumSafeLuma - colorLuma) / max(1.0 - colorLuma, 0.0001));
+        encoded = mix(encoded, float3(1.0, 1.0, 1.0), whiten);
+    }
 
     return float4(encoded * alpha, alpha);
 }
@@ -354,6 +441,7 @@ fragment float4 pulseEdgePostCompositeFragment(
     texture2d<float> bloom1 [[texture(2)]],
     texture2d<float> bloom2 [[texture(3)]],
     texture2d<float> sourceTexture [[texture(4)]],
+    texture2d<float> motionMask [[texture(5)]],
     sampler linearSampler [[sampler(0)]],
     constant CompositeUniforms &u [[buffer(0)]]
 ) {
@@ -389,8 +477,13 @@ fragment float4 pulseEdgePostCompositeFragment(
         bloomRGB = b0 * u.bloomWeight0 + b1 * u.bloomWeight1 + b2 * u.bloomWeight2;
     }
 
-    float3 light = featureRGB + bloomRGB * u.bloomStrength;
-    float3 combined = (sourceRGB + light * u.baseActivity) * u.exposureGain;
+    float stability = 1.0;
+    if (u.motionEnabled > 0.5) {
+        float unstable = saturate(motionMask.sample(linearSampler, uv).r);
+        stability = 1.0 - saturate(unstable * u.motionStrength);
+    }
+    float3 light = (featureRGB + bloomRGB * u.bloomStrength) * u.baseActivity * stability;
+    float3 combined = (sourceRGB + light) * u.exposureGain;
     combined = pulseEdgeSoftClip(combined);
     float3 encoded = pulseEdgeLinearToSRGB(combined);
     if (u.gradeEnabled > 0.5) {

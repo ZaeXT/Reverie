@@ -4,8 +4,10 @@ PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptur
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 全部完成，版本 `1.0.0 (build 6)`。** 完整的分阶段实测记录、
-截图、原始 JSON/CSV 数据与未完成的人工项见 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
+**当前状态：POC-01 ～ POC-06 完成，质量修复版 `1.1.0 (build 7)`。**
+第二轮人工验收画质修复（零脉冲透明、纯光效合成、60 FPS/原生细节采集、
+运动自适应抑制、六模块 A/B 测试）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)；
+第一轮分阶段实测记录见 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
 
 ## 1. 环境与产物
@@ -26,8 +28,15 @@ cd /Users/akaze/Pulse
 # Release 构建 → 组装 .app → 签名 → codesign --verify
 ./scripts/build-app.sh
 
-# 30 个核心单元测试（Swift Testing/XCTest，无第三方依赖）
+# 31 个核心单元测试（Swift Testing/XCTest，无第三方依赖）
 ./scripts/test.sh
+
+# 画质回归自测：零脉冲严格透明、ambient、六模块 A/B、滚动/移动/切换运动抑制
+PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --fx-quality-self-test \
+  --report "$PWD/docs/logs/my-fx-quality.json"
+
+# 真实屏幕 Effect OFF/ON 对比（受控静态画布；截图 + 数值比较）
+./scripts/quality-ab-test.sh "$PWD/docs/quality/final-ab"
 
 # 无窗口 GPU 自测（真实 Metal shader + PostFXProcessor；写 JSON 报告）
 PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --gpu-self-test \
@@ -96,9 +105,26 @@ Chromatic Aberration 并加强 Bloom/色度，用于验证模块开关。
 | Source-color-aware Edge Glow | 10 px 半径取最饱和邻色，85% 邻色 + 15% 边缘色，色度×1.65，冷色 accent 0.14 | Scharr 3×3 阈值 .055/.20；RGBA16F 光层（RGB 光，A 边缘强度）；不使用统一颜色粗线 |
 | Optional Chromatic Aberration | 默认关闭；showcase 中 overlay 3.5 px @pulse=1 | R/B 通道径向偏移，随 pulse 缩放；覆盖层只偏移光层，不碰桌面像素 |
 
-默认模式是**透明 overlay**：不重新显示源帧，非边缘/光晕处 alpha 精确为 0；纯 GPU private 纹理，
-无 GPU→CPU 回读（仅诊断自测读回）。光层更新链路：30 Hz 新帧时 1 个 feature + 3×(downsample+H blur+V blur)
-= 10 个源更新 pass；每个 60 Hz tick 仅 1 个 composite pass，其他 tick 复用缓存。
+**1.1.0 画质修复对默认值的调整**（以下以 `docs/fx-default.json` 为准；上表是模块参数量级）：
+
+- **纯节拍默认**：`ambient.enabled=false`。pulse=0 时 overlay shader 直接返回 RGBA `(0,0,0,0)`，
+  旧 `baseLevel=0.18` 已移除；`--ambient` 才启用 0.18 雾化底（`ambient.level`）。
+- **有界光效**：`overlayBlend = {edgeOpacity:0.50, glowOpacity:0.30, toneScale:1.8, maxAlpha:0.60}`；
+  alpha 不再由 tone-mapped 亮度推 coverage，高 alpha 光色有 hot-luma 保护（最多只让白底让位约 3.5%）。
+  Overlay 路径不绑定/不采样 source 纹理；source 只供独立的 `--post-process` 全帧模式使用。
+- **默认采集**：60 FPS 目标、原生 6016×3384 细节层（`--capture-fps`、`--capture-scale` 可调）；
+  Bloom 仍为独立低分辨率金字塔 3008×1692 → 1504×846 → 752×423。
+- **运动自适应**：`motionSuppression={enabled:true, differenceLow:0.015, differenceHigh:0.055,
+  dilationTexels:6, strength:1.0}`；逐帧低分辨率 luma 差分（两张 luma ping-pong、不累加历史），
+  变化区光效归零；`--no-motion-suppression` 可关闭。SCK dirtyRects 对全屏 layer-backed demo
+  会退化成全屏，不用于抑制（见质量报告）。
+- **六模块开关**：`--fx-disable highlight,exposure,bloom,grading,edge,chromatic`（或 `all`）；
+  `--fx-quality-self-test` 逐个禁用并与 baseline 做逐像素 A/B。
+
+默认模式是**透明 overlay**：不重新显示源帧，pulse=0 时整个输出（RGB+Alpha）精确为 0；
+纯 GPU private 纹理，无 GPU→CPU 回读（仅诊断自测读回）。默认 60 Hz 目标新帧时：
+1 feature + 2 motion（luma/mask）+ 7 bloom（3× downsample + 4 blur）源更新 pass；
+每个 display tick 1 个 composite pass，其他 tick 复用光层缓存。
 
 **独立全帧后处理模式**：`--post-process` 是显式 opt-in 的独立模式。它把采集帧重新显示并经
 全帧动态色彩分级、CA、Bloom 与曝光。它**不再满足“不重画桌面”的默认约束**，因此延迟与
@@ -144,6 +170,10 @@ afplay -v 1 "$PWD/docs/fixtures/pulse_120bpm_80hz_12s.wav"
 `--input-probe`（合成点击穿过 overlay 的 Accessibility 探针，仅 direct 启动可用）、
 `--pulse-trace PATH`（60 Hz CSV）、`--tuning-probe`（运行 3 s 后走菜单同一路径调整
 Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（无窗口 GPU 断言）。
+1.1.0 新增：`--capture-fps N`（15–60，默认 60）、`--capture-scale F`（0.25–1.0，默认 1.0）、
+`--fx-disable LIST`、`--ambient` / `--no-ambient`、`--motion-suppression` /
+`--no-motion-suppression`、`--fx-quality-self-test`、`--effects-off`、
+`--demo-canvas-static`、`--pulse-override F`（画质 A/B 诊断用固定 pulse）。
 
 ## 4. 目录结构
 
@@ -167,7 +197,7 @@ Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
   EdgeMetal.swift                    Metal pipeline 工厂（运行时编译 MSL）
   Shaders.metal                      全部 MSL
   ScreenCaptureController.swift      SCK 采集、overlay 排除、音频流
-  CaptureFrameHandoff.swift          30 Hz 采集→60 Hz 渲染单槽交接
+  CaptureFrameHandoff.swift          采集→显示 tick 的单槽最新帧交接
   CaptureTextureBridge.swift         CVMetalTextureCache 零拷贝桥
   AudioSampleDecoder.swift           CMSampleBuffer LPCM → mono Float32
   CaptureDiagnostics.swift           POC-02 排除探针/首帧 dump
@@ -175,10 +205,14 @@ Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
   ClickThroughProbe.swift            overlay 鼠标穿透合成点击探针
   PerformanceMonitor.swift           CPU/内存/GPU/FPS 采样
   GPUEdgeSelfTest.swift              无窗口 Metal 管线自检
+  FXQualitySelfTest.swift            画质回归：零脉冲/ambient/模块 A/B/运动抑制
   Resources/Info.plist, PulseEdge.entitlements
-Tests/PulseEdgeCoreTests/             30 个 XCTest
+Tests/PulseEdgeCoreTests/             31 个 XCTest
 scripts/build-app.sh, run-app.sh, test.sh
+scripts/quality-ab-test.sh, image-quality-compare.swift  live OFF/ON 画质对比
 docs/POC-REPORT.md                    分阶段技术验证报告（本文件是摘要）
+docs/quality/QUALITY-REPORT.md        1.1.0 画质根因/证据/修复/对比报告
+docs/quality/evidence/                画质修复证据图（OFF/ON、运动抑制）
 docs/fx-default.json, fx-showcase.json, audio-tuning-default.json
 docs/fixtures/pulse_120bpm_80hz_12s.wav
 docs/evidence/                        受控画布截图、波形图、对照图
@@ -187,13 +221,24 @@ docs/logs/                            每阶段 JSON / 日志 / CSV / 性能采�
 
 ## 5. 实测结果摘要（详见报告）
 
-- **单测**：30/30 通过；GPU 自检 12/12；POC-01 overlay 合成点击 1/1 命中下方窗口。
+- **质量修复版 1.1.0 默认（17 s live，60 FPS 目标 / 1.0× 原生细节）**：
+  `passed=true`；capture 6016×3384、实测 **54.50 FPS**；render 59.85 FPS；
+  handoff 894 提交 = 894 消费（replaced 0）；App Metal 6.83 ms/帧（≈40.9% 60 Hz 预算）；
+  CPU 20.42% of one core；Footprint 平均 713.9 MB；系统 GPU 平均 71.1%；
+  capture→submit 5.29 ms、source display→submit 12.64 ms（不含扫描输出）。
+  20 次受控音频触发均间隔 499.15 ms，pulse max 0.934，最终 →5.7e-12，GPU 错误 0。
+  **零脉冲 OFF/ON 在 9,413,391 个像素上 0 像素不同；pulse=1 的 Scharr 清晰度比 1.25、
+  平均亮度 +1.39/255、无变暗/糊化。** 60×1.0 默认稳态：render 60.00 / capture 54.93 FPS；
+  全矩阵与逐模块 A/B 见 [QUALITY-REPORT](docs/quality/QUALITY-REPORT.md)。
+- **单测**：31/31 通过；`--fx-quality-self-test` 12/12；GPU 自检 13/13；
+  POC-01 overlay 合成点击 1/1 命中下方窗口。
 - **排除**：洋红探针 0/35,391 匹配；SCK 枚举自身窗口后显式 `excludingWindows`，捕获 dump 无 overlay。
-- **视觉**：默认 overlay 全屏 6016×3384、60 FPS；受控截图中文字/图形保留原色，光晕随源色与脉冲变化。
+- **视觉**：质量修复见上；历史 POC-03 的“始终带 baseLevel 雾化”已由纯节拍默认取代，
+  `--ambient` 才恢复雾化。
 - **音频（隔离 120 BPM 受控 WAV）**：SCK 音频 867 包 / 832,320 样本 / 0 解码失败；
   20 次触发间隔 **500.00 ms**；统一包络 20 次脉冲；最后一个脉冲衰减至 0；
   live 触发→脉冲峰值平均约 **94 ms**。运行时调参 probe 通过（1.10 / 25 ms / 200 ms）。
-- **性能（POC-06，32 s，6K 全屏 + 动态画布 + 双遍测试音频）**：
+- **历史性能（POC-06，修复前 1.0.0 默认 30 FPS/0.5×；已被 1.1.0 默认取代）**：
   overlay 稳态 **59.995 FPS**、采集稳态 **28.77 FPS**（目标 30）；CPU 稳态
   **16.16% of one core**（全部 10 逻辑核约 1.62%）；Physical Footprint 平均 **510.6 MB**；
   App Metal 命令 **3.97 ms / 帧（约 23.9% 的 60 Hz 预算）**；系统范围 GPU 平均 64.7%
@@ -205,8 +250,9 @@ docs/logs/                            每阶段 JSON / 日志 / CSV / 性能采�
 
 - 自动验收使用 direct 启动继承终端 TCC；**LaunchServices 首次「屏幕与系统音频录制」授权后**
   的默认路径需要用户按第 2 节授予并确认。
-- 30 Hz 采集使快速移动内容的光晕最多滞后约一个采集周期；视觉证据用较慢移动卡片消除静帧双影，
-  未做亚帧跟踪误差测量。
+- 旧 30 Hz 采集的错位光晕已改为默认 60 FPS 目标 + 逐帧 luma 差分运动抑制（滚动/移动/切换
+  的逐像素 GPU 测试通过）；实际 6K 原生 capture 仍约 52–55 FPS（目标 60）。极慢亚像素
+  移动可能低于 motion 阈值而不触发抑制；阈值可调。没有做高速相机级延迟测量。
 - 测试时用户正在播放 Apple Music；定量音频验收对测试 WAV 做了应用隔离，**没有暂停或改动用户音乐**。
   默认全系统混音下 Apple Music 单独驱动的现场观感需人工确认（本机捕获/分析/GPU 路径已验证）。
 - 参考视频/音轨文件本体未提供；音频 tuning 来自任务消息中的量化描述（120 BPM、60–110 Hz、
@@ -214,4 +260,5 @@ docs/logs/                            每阶段 JSON / 日志 / CSV / 性能采�
 - 单显示器、单一分辨率/刷新率；未验证长时间 soak、热节流、系统休眠唤醒、多显示器。
 - 没有完整设置 UI（用 JSON + 菜单实时调参）；没有 BPM 检测；`--post-process` 是显式独立模式。
 - 不把编译通过/自动测试通过当作人工视觉验收通过；最终人工验收清单与标准在
-  [docs/POC-REPORT.md](docs/POC-REPORT.md) 第 5 节。
+  [docs/POC-REPORT.md](docs/POC-REPORT.md) 第 5 节与
+  [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md) 第 5 节。

@@ -1,0 +1,9 @@
+2026-12-20T11:46:36.801Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T11:46:36.801Z [INFO] PulseEdge 1.1.0 (build 7); options: stage=6 duration=6.0 postProcess=false captureFPS=60 captureScale=1.0 ambient=false motionSuppression=true fxDisabled=[]
+2026-12-20T11:46:36.917Z [INFO] PulseEdge stage 6 launching; bundle=com.pulseedge.PulseEdge pid=71262
+2026-12-20T11:46:36.917Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=6016x3384 refresh=60.0Hz
+2026-12-20T11:46:36.950Z [INFO] Demo canvas shown (static): window=8158
+2026-12-20T11:46:36.950Z [INFO] Effects OFF baseline mode: overlay and capture disabled
+2026-12-20T11:46:42.952Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T11:46:42.953Z [INFO] PulseEdge terminating
+2026-12-20T11:46:42.954Z [INFO] PulseEdge cleanup complete

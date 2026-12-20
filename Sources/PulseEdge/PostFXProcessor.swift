@@ -30,6 +30,16 @@ struct BloomBlurUniforms {
     var direction: SIMD2<Float>
 }
 
+struct MotionAnalysisUniforms {
+    var texelSize: SIMD2<Float>
+    var differenceLow: Float
+    var differenceHigh: Float
+    var dilationTexels: Float
+    var pad0: Float = 0
+    var pad1: Float = 0
+    var pad2: Float = 0
+}
+
 struct CompositeUniforms {
     var pulse: Float
     var featureInvW: Float
@@ -56,6 +66,14 @@ struct CompositeUniforms {
     var gradeEnabled: Float
     var caEnabled: Float
     var edgeEnabled: Float
+    var toneScale: Float
+    var edgeOpacity: Float
+    var glowOpacity: Float
+    var maxAlpha: Float
+    var motionEnabled: Float
+    var motionStrength: Float
+    var pad0: Float = 0
+    var pad1: Float = 0
 }
 
 struct BloomLevel {
@@ -85,6 +103,10 @@ final class PostFXProcessor {
     let device: MTLDevice
     let pipelines: EdgeMetalPipelines
     let featureTexture: MTLTexture
+    let motionMaskTexture: MTLTexture
+    let lumaTextures: [MTLTexture]
+    let motionWidth: Int
+    let motionHeight: Int
     let bloomLevels: [BloomLevel]
     let featureWidth: Int
     let featureHeight: Int
@@ -92,6 +114,8 @@ final class PostFXProcessor {
     let linearSampler: MTLSamplerState
 
     private(set) var hasSourceState = false
+    private var lumaIndex = 0
+    private var hasPreviousLuma = false
 
     init(
         device: MTLDevice,
@@ -101,6 +125,8 @@ final class PostFXProcessor {
         self.device = device
         self.featureWidth = max(featureSize.width, 2)
         self.featureHeight = max(featureSize.height, 2)
+        self.motionWidth = max(2, self.featureWidth / 4)
+        self.motionHeight = max(2, self.featureHeight / 4)
         self.storageMode = storageMode
         let library = try MetalEdgeFactory.loadLibrary(device: device)
         self.pipelines = try MetalEdgeFactory.makeEdgePipelines(device: device, library: library)
@@ -122,6 +148,28 @@ final class PostFXProcessor {
             label: "PulseEdge.FX.Feature",
             storageMode: storageMode
         )
+        let motionDescriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .r8Unorm,
+            width: self.motionWidth,
+            height: self.motionHeight,
+            mipmapped: false
+        )
+        motionDescriptor.usage = [.shaderRead, .renderTarget]
+        motionDescriptor.storageMode = storageMode
+        guard let motionMask = device.makeTexture(descriptor: motionDescriptor) else {
+            throw PostFXError.textureUnavailable("motion mask")
+        }
+        motionMask.label = "PulseEdge.FX.MotionMask"
+        self.motionMaskTexture = motionMask
+        var lumas: [MTLTexture] = []
+        for index in 0..<2 {
+            guard let luma = device.makeTexture(descriptor: motionDescriptor) else {
+                throw PostFXError.textureUnavailable("motion luma \(index)")
+            }
+            luma.label = "PulseEdge.FX.Luma\(index)"
+            lumas.append(luma)
+        }
+        self.lumaTextures = lumas
 
         var levels: [BloomLevel] = []
         var levelWidth = self.featureWidth
@@ -200,6 +248,12 @@ final class PostFXProcessor {
         featureEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         featureEncoder.endEncoding()
 
+        guard encodeMotionAnalysis(
+            sourceTexture: sourceTexture,
+            commandBuffer: commandBuffer,
+            configuration: configuration
+        ) else { return false }
+
         if configuration.multiScaleBloom.enabled {
             var downsampleSource: MTLTexture = featureTexture
             for level in bloomLevels {
@@ -227,6 +281,57 @@ final class PostFXProcessor {
         }
 
         hasSourceState = true
+        return true
+    }
+
+    private func encodeMotionAnalysis(
+        sourceTexture: MTLTexture,
+        commandBuffer: MTLCommandBuffer,
+        configuration: PulseFXConfiguration
+    ) -> Bool {
+        let nextLumaIndex = 1 - lumaIndex
+        let currentLuma = lumaTextures[nextLumaIndex]
+        let previousLuma = lumaTextures[lumaIndex]
+
+        // 1) Low-res luma snapshot of the current frame (fullscreen sample).
+        guard let lumaEncoder = commandBuffer.makeRenderCommandEncoder(
+            descriptor: colorPass(target: currentLuma, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0))
+        ) else { return false }
+        lumaEncoder.label = "FX.MotionLuma"
+        lumaEncoder.setRenderPipelineState(pipelines.motionLuma)
+        lumaEncoder.setFragmentTexture(sourceTexture, index: 0)
+        lumaEncoder.setFragmentSamplerState(linearSampler, index: 0)
+        lumaEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        lumaEncoder.endEncoding()
+
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = motionMaskTexture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        guard let maskEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
+            return false
+        }
+        maskEncoder.label = "FX.MotionMask"
+        if hasPreviousLuma {
+            let motion = configuration.motionSuppression
+            var uniforms = MotionAnalysisUniforms(
+                texelSize: SIMD2<Float>(1.0 / Float(max(motionWidth, 1)), 1.0 / Float(max(motionHeight, 1))),
+                differenceLow: max(0, motion.differenceLow),
+                differenceHigh: max(motion.differenceLow + 0.001, motion.differenceHigh),
+                dilationTexels: max(0, motion.dilationTexels)
+            )
+            maskEncoder.setRenderPipelineState(pipelines.motionMask)
+            maskEncoder.setFragmentTexture(currentLuma, index: 0)
+            maskEncoder.setFragmentTexture(previousLuma, index: 1)
+            maskEncoder.setFragmentSamplerState(linearSampler, index: 0)
+            maskEncoder.setFragmentBytes(&uniforms, length: MemoryLayout<MotionAnalysisUniforms>.stride, index: 0)
+            maskEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        }
+        maskEncoder.endEncoding()
+
+        lumaIndex = nextLumaIndex
+        hasPreviousLuma = true
         return true
     }
 
@@ -289,6 +394,9 @@ final class PostFXProcessor {
         clear: Bool = true
     ) -> Bool {
         guard hasSourceState else { return false }
+        if postProcessMode && sourceTexture == nil {
+            return false
+        }
 
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = target
@@ -315,8 +423,13 @@ final class PostFXProcessor {
         encoder.setFragmentTexture(bloomLevels[0].final, index: 1)
         encoder.setFragmentTexture(bloomLevels[1].final, index: 2)
         encoder.setFragmentTexture(bloomLevels[2].final, index: 3)
-        if let sourceTexture {
+        if postProcessMode, let sourceTexture {
+            // Only the independent full-frame post-process shader ever receives
+            // a source texture. The default overlay must not sample/re-display it.
             encoder.setFragmentTexture(sourceTexture, index: 4)
+            encoder.setFragmentTexture(motionMaskTexture, index: 5)
+        } else {
+            encoder.setFragmentTexture(motionMaskTexture, index: 4)
         }
         encoder.setFragmentSamplerState(linearSampler, index: 0)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<CompositeUniforms>.stride, index: 0)
@@ -382,8 +495,10 @@ final class PostFXProcessor {
         let bloom = configuration.multiScaleBloom
         let chromatic = configuration.chromaticAberration
 
-        let base = min(max(edge.baseLevel, 0), 1)
-        let rawActivity = base + (1 - base) * p
+        let ambientLevel = min(max(configuration.ambient.level, 0), 0.8)
+        let rawActivity = configuration.ambient.enabled
+            ? ambientLevel + (1 - ambientLevel) * p
+            : p
         let activity = postProcessMode
             ? rawActivity * min(max(configuration.postProcessEffectStrength, 0), 2)
             : rawActivity
@@ -451,7 +566,13 @@ final class PostFXProcessor {
             bloomEnabled: bloom.enabled ? 1 : 0,
             gradeEnabled: enabledGrade ? 1 : 0,
             caEnabled: (chromatic.enabled && caPixels > 0.001) ? 1 : 0,
-            edgeEnabled: edge.enabled ? 1 : 0
+            edgeEnabled: edge.enabled ? 1 : 0,
+            toneScale: max(0.01, configuration.overlayBlend.toneScale),
+            edgeOpacity: min(max(configuration.overlayBlend.edgeOpacity, 0), 1),
+            glowOpacity: min(max(configuration.overlayBlend.glowOpacity, 0), 1),
+            maxAlpha: min(max(configuration.overlayBlend.maxAlpha, 0), 1),
+            motionEnabled: configuration.motionSuppression.enabled ? 1 : 0,
+            motionStrength: min(max(configuration.motionSuppression.strength, 0), 1)
         )
     }
 }

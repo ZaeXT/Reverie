@@ -1,0 +1,25 @@
+2026-12-20T11:46:42.983Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T11:46:42.983Z [INFO] PulseEdge 1.1.0 (build 7); options: stage=6 duration=7.0 postProcess=false captureFPS=60 captureScale=1.0 ambient=false motionSuppression=true fxDisabled=[]
+2026-12-20T11:46:43.221Z [INFO] PulseEdge stage 6 launching; bundle=com.pulseedge.PulseEdge pid=71311
+2026-12-20T11:46:43.221Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=6016x3384 refresh=60.0Hz
+2026-12-20T11:46:43.287Z [INFO] Demo canvas shown (static): window=8163
+2026-12-20T11:46:43.343Z [INFO] Overlay shown: window=8162 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0 pulseSource=externalAudio
+2026-12-20T11:46:43.343Z [INFO] Starting ScreenCaptureKit stream with 6016x3384@60, excluding windows [8162]
+2026-12-20T11:46:43.343Z [INFO] Performance monitor started (1 Hz samples; stage 6)
+2026-12-20T11:46:43.357Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T11:46:43.631Z [INFO] SCShareableContent attempts=2: displays=1 windows=29 ownProcessWindows=[8162, 8163] matchedExclusions=[8162] ownApp=PulseEdge exceptionWindows=[8163]
+2026-12-20T11:46:43.632Z [INFO] Application-isolation capture filter: excluding apps ["PulseEdge", "音乐"] excepting windows [8163]
+2026-12-20T11:46:43.981Z [INFO] DirtyRects sample 1: count=0 rects=[] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:46:43.984Z [INFO] First captured frame analyzed: size=6016x3384 magentaProbeMatches=0/141564 ratio=0.000000
+2026-12-20T11:46:44.003Z [INFO] DirtyRects sample 2: count=1 rects=["{{0, 0}, {6016, 3384}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:46:44.043Z [INFO] DirtyRects sample 3: count=1 rects=["{{0, 0}, {6016, 3384}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:46:44.081Z [INFO] DirtyRects sample 4: count=1 rects=["{{0, 0}, {6016, 3384}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T11:46:44.089Z [INFO] Screen capture started in 0.745s: display=2 output=6016x3384@60 cursor=false strategy=excludingApplications exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T11:46:44.089Z [INFO] Capture ready: output=6016x3384@60 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.745s
+2026-12-20T11:46:50.349Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T11:46:50.349Z [INFO] PulseEdge terminating
+2026-12-20T11:46:50.374Z [INFO] Screen capture stopped cleanly
+2026-12-20T11:46:50.374Z [INFO] Performance summary: samples=7 avgRenderFPS=58.00 minRenderFPS=45.97 avgCaptureFPS=49.86 avgCPUoneCore=16.2% peakCPU=44.1% avgFootprint=716.6MB peakFootprint=719.1MB avgSystemGPU=62.7% avgGPUCommand=6.24ms
+2026-12-20T11:46:50.377Z [INFO] Wrote report to /Users/akaze/Pulse/docs/quality/final-ab/on-zero.json (passed=false)
+2026-12-20T11:46:50.378Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T11:46:50.383Z [INFO] PulseEdge cleanup complete
