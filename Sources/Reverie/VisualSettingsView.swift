@@ -62,7 +62,7 @@ struct VisualSettingsView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Text("Reverie 1.2.11")
+                Text("Reverie 1.2.12")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -392,7 +392,7 @@ struct VisualSettingsView: View {
                 GroupBox("保存 / 清除捕获启动默认") {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Button("保存捕获设置到启动默认") { model.saveCaptureStartupDefault() }
+                            Button("保存采集 / HDR / 视觉到启动默认") { model.saveCaptureStartupDefault() }
                             Button("清除捕获启动默认") { model.clearCaptureStartupDefault() }
                             Button("恢复默认 60 FPS / 1.0×") { model.resetCaptureSettings() }
                         }
@@ -400,7 +400,7 @@ struct VisualSettingsView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text("预设页的「设为启动默认」也会一并保存当前捕获设置、视觉配置与 Audio Response。")
+                        Text("这个按钮现在会同时写入 capture-settings.json 与 visual-settings.json（包含 HDR 开关/峰值与所有视觉参数）；预设页的「设为启动默认」也会一并保存当前捕获设置、视觉配置与 Audio Response。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -411,6 +411,7 @@ struct VisualSettingsView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle("启用 HDR EDR 光效输出", isOn: hdrEnabledBinding)
                         FloatSliderRow(title: "hdrPeakGain（SDR 白以上的峰值倍数）", value: hdrPeakGainBinding, range: 1...4, format: "%.2f")
+                        Button("保存全部设置到启动默认（含 HDR）") { model.saveAsStartupDefault() }
                         Text("启用后启动时会把 Overlay 的光效层切换为 rgba16Float / extendedLinearSRGB + wantsExtendedDynamicRangeContent，让边缘与 Bloom 光效使用显示器 EDR headroom（峰值 = SDR 白 × hdrPeakGain，1–4×）。不采样、不重绘桌面像素；零脉冲 + Ambient 关仍完全透明。需要 GPU 输出像素格式/管线在启动时确定，所以保存为启动默认并重启后生效；--post-process 与 debug view 下自动回退 SDR。当前显示器最大 EDR headroom: \(String(format: "%.2f", NSScreen.main?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1.0))×。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -419,7 +420,7 @@ struct VisualSettingsView: View {
                     .padding(6)
                 }
 
-                Text("上一次没保存捕获修改就退出时，不会改变下次启动；请点「保存捕获设置到启动默认」，然后从菜单 Quit Reverie 并重新打开。")
+                Text("上一次没保存修改就退出时，不会改变下次启动；请点「保存采集 / HDR / 视觉到启动默认」或 HDR 组的「保存全部设置到启动默认」，然后从菜单 Quit Reverie 并重新打开。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

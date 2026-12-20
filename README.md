@@ -4,7 +4,7 @@ Reverie 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptureK
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.11 (build 19)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.12 (build 20)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
@@ -30,6 +30,8 @@ Swift 包/模块/源码目录/测试目标改为 `Reverie`、`ReverieCore`、`Re
 `wantsExtendedDynamicRangeContent`，用显示器 EDR headroom 呈现更亮的边缘与 Bloom
 （`--hdr --hdr-peak-gain 1–4`，默认 2×；Settings →「采集」页 HDR 组，重启生效）。详见
 [docs/HDR-OUTPUT.md](docs/HDR-OUTPUT.md)。
+1.2.12 修复 HDR 设置“保存再重启未启用”：采集页保存按钮同时写入 capture-settings.json 与
+visual-settings.json（含 HDR 开关/峰值），HDR 组也新增“保存全部设置到启动默认”。
 第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。

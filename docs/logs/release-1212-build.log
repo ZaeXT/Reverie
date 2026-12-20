@@ -1,0 +1,39 @@
+[build] Swift package (release)
+Building for production...
+[3 / 10] ReverieCore
+[5 / 11] ReverieCore
+[10 / 13] Reverie-product
+/Users/akaze/Pulse/Sources/Reverie/ScreenCaptureController.swift:258:56: warning: left side of nil coalescing operator '??' has non-optional type 'String', so the right side is never used
+256 |         let matchedExcludedApplications = content.applications.filter { application in
+257 |             let name = application.applicationName.lowercased()
+258 |             let bundle = (application.bundleIdentifier ?? "").lowercased()
+    |                                                        `- warning: left side of nil coalescing operator '??' has non-optional type 'String', so the right side is never used
+259 |             return configuration.excludingApplicationNames.contains(name)
+260 |                 || configuration.excludingApplicationNames.contains(bundle)
+
+/Users/akaze/Pulse/Sources/Reverie/ScreenCaptureController.swift:339:9: warning: using '_' to ignore the result of a Void-returning function is redundant
+337 | 
+338 |         let stream = SCStream(filter: filter, configuration: streamConfiguration, delegate: self)
+339 |         _ = withStateLock {
+    |         `- warning: using '_' to ignore the result of a Void-returning function is redundant
+340 |             self.stream = stream
+341 |             self.isStopping = false
+
+/Users/akaze/Pulse/Sources/Reverie/ScreenCaptureController.swift:350:9: warning: using '_' to ignore the result of a Void-returning function is redundant
+348 |         }
+349 | 
+350 |         _ = withStateLock {
+    |         `- warning: using '_' to ignore the result of a Void-returning function is redundant
+351 |             metrics.startWallTime = CACurrentMediaTime()
+352 |             metrics.audioStartWallTime = metrics.startWallTime
+[11 / 14] Reverie-product
+[13 / 14] Reverie-product
+[14 / 14] Reverie-product
+Build complete! (16.94 sec)
+[build] Assemble app bundle
+[build] Code sign
+[build] Signing with: Apple Development: zaext@outlook.com (Q89775T4V5)
+/Users/akaze/Pulse/build/Reverie.app: replacing existing signature
+/Users/akaze/Pulse/build/Reverie.app: valid on disk
+/Users/akaze/Pulse/build/Reverie.app: satisfies its Designated Requirement
+[build] Built: /Users/akaze/Pulse/build/Reverie.app

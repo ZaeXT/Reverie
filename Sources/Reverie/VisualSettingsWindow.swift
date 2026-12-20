@@ -205,10 +205,16 @@ final class VisualSettingsModel: ObservableObject {
     func saveCaptureStartupDefault() {
         do {
             try VisualSettingsPersistence.saveCapture(captureSettings)
+            // HDR lives in the visual configuration and the HDR group is on
+            // this restart-required page. Persist the visual configuration
+            // here too so "save capture settings" cannot silently drop an HDR
+            // toggle; otherwise a user sees the capture file written but no
+            // visual-settings.json and HDR stays off after restart.
+            try VisualSettingsPersistence.save(configuration)
             startupDefaultExists = VisualSettingsPersistence.exists
                 || VisualSettingsPersistence.audioExists
                 || VisualSettingsPersistence.captureExists
-            statusMessage = "已保存捕获设置（\(captureSettings.captureFPS) FPS，\(String(format: "%.2f", captureSettings.captureScale))×）。退出并重新打开 Reverie 后生效。"
+            statusMessage = "已保存采集 + HDR/视觉配置（\(captureSettings.captureFPS) FPS，\(String(format: "%.2f", captureSettings.captureScale))×，HDR=\(configuration.hdr.enabled ? "开" : "关")）。退出并重新打开 Reverie 后生效。"
         } catch {
             statusMessage = "保存捕获设置失败：\(error.localizedDescription)"
         }

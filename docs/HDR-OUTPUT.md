@@ -22,6 +22,12 @@ Settings → **采集** 页的「HDR 输出（EDR，重启生效）」组也可�
 extendedLinearSRGB colorspace / pipeline state，在启动时确定，因此修改后必须
 保存为启动默认并重启（与采集帧率/分辨率一样）；当前 run 不会中途重建层格式。
 
+> 1.2.12 修复：原来「保存捕获设置到启动默认」只写 capture-settings.json，会把 HDR
+> 设置留在内存里丢掉，重启后仍未启用。现在该按钮同时写 capture-settings.json 与
+> visual-settings.json（含 `hdr.enabled/peakGain` 及全部视觉配置），HDR 组另有
+> 「保存全部设置到启动默认（含 HDR）」按钮。正常无 `--config`/`--preset` 启动会读取
+> `~/Library/Application Support/Reverie/visual-settings.json` 的 HDR 配置。
+
 ## 管线
 
 仅当 `hdr.enabled == true` 且启动为正常 overlay（stage ≥ 3、非 `--post-process`、
