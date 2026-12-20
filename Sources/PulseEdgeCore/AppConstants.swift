@@ -5,8 +5,8 @@ import Foundation
 public enum PulseEdgeConstants {
     public static let bundleIdentifier = "com.pulseedge.PulseEdge"
     public static let displayName = "PulseEdge"
-    public static let version = "0.1.0"
-    public static let build = "1"
+    public static let version = "0.2.0"
+    public static let build = "2"
 
     public static let captureFramesPerSecond = 30
     public static let renderFramesPerSecond = 60
@@ -16,4 +16,3 @@ public enum PulseEdgeConstants {
     public static let pulseReleaseSeconds = 0.2
     public static let pulseAttackSeconds = 0.012
 }
-

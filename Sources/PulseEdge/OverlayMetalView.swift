@@ -1,5 +1,6 @@
 import AppKit
 import QuartzCore
+import PulseEdgeCore
 
 /// NSView whose backing layer is a CAMetalLayer. It owns a display link that
 /// calls the render callback on the main run loop, synchronized to the display.
@@ -70,6 +71,8 @@ final class OverlayMetalView: NSView {
     func startDisplayLink() {
         stopDisplayLink()
         let link = self.displayLink(target: self, selector: #selector(handleDisplayLink(_:)))
+        let target = Float(PulseEdgeConstants.renderFramesPerSecond)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: target, maximum: target, preferred: target)
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
@@ -87,4 +90,3 @@ final class OverlayMetalView: NSView {
         displayLink?.invalidate()
     }
 }
-

@@ -1,8 +1,8 @@
 import Foundation
 
 struct CLIOptions {
-    static let maxImplementedStage = 1
-    static let defaultStage = 1
+    static let maxImplementedStage = 2
+    static let defaultStage = 2
 
     let stage: Int
     let duration: TimeInterval?
@@ -10,6 +10,8 @@ struct CLIOptions {
     let logPath: String?
     let inputProbe: Bool
     let demoCanvas: Bool
+    let captureDumpPath: String?
+    let exclusionProbe: Bool
     let showHelp: Bool
 
     static let usage = """
@@ -17,7 +19,8 @@ struct CLIOptions {
 
     USAGE:
       PulseEdge [--stage N] [--duration SECONDS] [--report PATH] [--log PATH]
-                [--input-probe] [--demo-canvas]
+                [--input-probe] [--demo-canvas] [--capture-dump PATH]
+                [--exclusion-probe]
       PulseEdge --help
 
     OPTIONS:
@@ -29,6 +32,9 @@ struct CLIOptions {
                          window owned by PulseEdge and verify delivery.
       --demo-canvas      Show a controlled full-screen test canvas below the
                          overlay (useful for reproducible, privacy-safe captures).
+      --capture-dump P   Save the first complete captured frame as PNG (diagnostic).
+      --exclusion-probe  Render an opaque magenta overlay during POC-02 and verify
+                         that captured frames contain none of it.
       --help             Show this help.
 
     Without --duration, PulseEdge runs until "Quit PulseEdge" is chosen from its
@@ -42,6 +48,8 @@ struct CLIOptions {
         var logPath: String?
         var inputProbe = false
         var demoCanvas = false
+        var captureDumpPath: String?
+        var exclusionProbe = false
         var showHelp = false
 
         var index = 0
@@ -85,13 +93,23 @@ struct CLIOptions {
             case "--demo-canvas":
                 demoCanvas = true
                 index += 1
+            case "--capture-dump":
+                index += 1
+                guard index < arguments.count else {
+                    throw CLIError.invalidValue("--capture-dump requires a path")
+                }
+                captureDumpPath = arguments[index]
+                index += 1
+            case "--exclusion-probe":
+                exclusionProbe = true
+                index += 1
             default:
                 throw CLIError.unknownArgument(argument)
             }
         }
 
         if showHelp {
-            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, showHelp: true)
+            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, showHelp: true)
         }
 
         let selectedStage = stage ?? defaultStage
@@ -102,7 +120,7 @@ struct CLIOptions {
             throw CLIError.invalidValue("stage \(selectedStage) is not implemented yet; max implemented stage is \(maxImplementedStage)")
         }
 
-        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, showHelp: false)
+        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, showHelp: false)
     }
 }
 

@@ -1,0 +1,187 @@
+{
+  "appVersion" : "0.1.0",
+  "backingScale" : 2,
+  "bundleIdentifier" : "com.pulseedge.PulseEdge",
+  "capture" : {
+    "activeCaptureSeconds" : 9.45439866669088,
+    "configuration" : {
+      "captureResolution" : "best",
+      "capturesAudio" : false,
+      "colorSpaceName" : "sRGB",
+      "displayID" : 2,
+      "excludesCurrentProcessAudio" : true,
+      "exclusion" : {
+        "cgWindowListShowsOverlayOnScreen" : true,
+        "cgWindowSharingState" : 1,
+        "excludedWindowMatchedOverlayNumber" : true,
+        "includedApplicationsContainOwnApplication" : false,
+        "includedWindowCount" : 0,
+        "includedWindowsContainExcludedOverlay" : false,
+        "matchingWindowsFound" : 1,
+        "ownApplicationFoundInShareableContent" : true,
+        "ownProcessWindowsSeenInShareableContent" : [
+          7779,
+          7780
+        ],
+        "requestedWindowNumbers" : [
+          7779
+        ],
+        "shareableContentFetchAttempts" : 2,
+        "strategy" : "excludingWindows"
+      },
+      "framesPerSecond" : 30,
+      "minimumFrameIntervalSeconds" : 0.03333333333333333,
+      "outputHeight" : 1692,
+      "outputWidth" : 3008,
+      "pixelFormat" : "BGRA8",
+      "pixelFormatFourCC" : 1111970369,
+      "queueDepth" : 3,
+      "scDisplayFrame" : [
+        0,
+        0,
+        3008,
+        1692
+      ],
+      "scDisplayReportedHeight" : 1692,
+      "scDisplayReportedWidth" : 3008,
+      "screenCapturePreflight" : true,
+      "showsCursor" : false,
+      "startLatencySeconds" : 0.5470531666651368
+    },
+    "firstFrameWallLatencySeconds" : 0.10734812496230006,
+    "handoff" : {
+      "consumedByRenderer" : 269,
+      "hasPendingFrame" : false,
+      "lastConsumedSequence" : 269,
+      "lastSubmittedSequence" : 269,
+      "replacedPending" : 0,
+      "submitted" : 269
+    },
+    "lastFrameHeight" : 1692,
+    "lastFramePixelFormatFourCC" : 1111970369,
+    "lastFrameWidth" : 3008,
+    "measuredFPS" : 28.452364818052708,
+    "started" : true,
+    "statusCounts" : {
+      "blank" : 0,
+      "complete" : 269,
+      "idle" : 0,
+      "missingAttachment" : 0,
+      "missingImageBuffer" : 0,
+      "started" : 0,
+      "stopped" : 0,
+      "suspended" : 0
+    },
+    "stopTimedOut" : false,
+    "stoppedCleanly" : true,
+    "textureBridgeCreations" : 269,
+    "textureBridgeFailures" : 0,
+    "textureBridgeLastSize" : [
+      3008,
+      1692
+    ],
+    "videoCallbacks" : 269
+  },
+  "captureDiagnostics" : {
+    "dump" : {
+      "path" : "/Users/akaze/Pulse/docs/tmp/poc02-official-capture.png",
+      "pixelHeight" : 1692,
+      "pixelWidth" : 3008,
+      "requested" : true,
+      "written" : true
+    },
+    "exclusionProbe" : {
+      "analysisCompleted" : true,
+      "enabled" : false,
+      "matchedRatio" : 0,
+      "matchingOverlayPixels" : 0,
+      "passed" : true,
+      "sampledPixels" : 35391
+    },
+    "firstFrameObserved" : true,
+    "framesObserved" : 269
+  },
+  "capturePixelSize" : {
+    "height" : 1692,
+    "width" : 3008
+  },
+  "demoCanvasActive" : true,
+  "displayID" : 2,
+  "displayName" : "27C3A Pro",
+  "generatedAt" : "2026-12-20T10:40:50Z",
+  "host" : {
+    "architecture" : "arm64",
+    "hardwareModel" : "MacBookPro18,1",
+    "osVersion" : "Version 27.3 (Build 26C62)"
+  },
+  "nativePixelSize" : {
+    "height" : 3384,
+    "width" : 6016
+  },
+  "notes" : [
+    "ScreenCaptureKit captures only the selected SCDisplay; the overlay window is passed to SCContentFilter(excludingWindows:).",
+    "showsCursor and showMouseClicks are disabled; width/height are half of the native display mode rounded to an even size.",
+    "CVPixelBuffer frames cross a one-slot lock-protected handoff to the 60 Hz render loop and are wrapped by CVMetalTextureCache without a CPU pixel copy.",
+    "Capture diagnostics sample only the first frame for the exclusion probe and optional PNG dump; the live render path stays on the GPU."
+  ],
+  "passed" : true,
+  "refreshRate" : 60,
+  "render" : {
+    "activeRenderSeconds" : 9.92063691665341,
+    "averageFPS" : 59.97598793291138,
+    "captureFramesConsumed" : 269,
+    "displayLinkTicks" : 595,
+    "drawableSize" : [
+      6016,
+      3384
+    ],
+    "drawablesUnavailable" : 0,
+    "elapsedSeconds" : 10.110689997673035,
+    "framesPresented" : 595,
+    "lastPulse" : 0.20965316699981687,
+    "lastSourceSequence" : 269,
+    "observedPulseMaximum" : 0.9418939310922162,
+    "observedPulseMinimum" : 0.015920171805237523,
+    "targetFPS" : 60
+  },
+  "screenFrame" : [
+    0,
+    0,
+    3008,
+    1692
+  ],
+  "screenPointSize" : [
+    3008,
+    1692
+  ],
+  "stage" : "POC-02",
+  "textureBridge" : {
+    "lastSourcePixelFormatFourCC" : 1111970369,
+    "lastTextureHeight" : 1692,
+    "lastTextureWidth" : 3008,
+    "textureCreations" : 269,
+    "textureFailures" : 0
+  },
+  "window" : {
+    "backingLayerClass" : "CAMetalLayer",
+    "canBecomeKey" : false,
+    "canBecomeMain" : false,
+    "collectionBehaviorRawValue" : 337,
+    "displayLinkAvailable" : true,
+    "frame" : [
+      0,
+      0,
+      3008,
+      1692
+    ],
+    "hasShadow" : false,
+    "ignoresMouseEvents" : true,
+    "isLayerOpaque" : false,
+    "isOnActiveSpace" : true,
+    "isOpaque" : false,
+    "isVisible" : true,
+    "level" : 3,
+    "styleMaskRawValue" : 8,
+    "windowNumber" : 7779
+  }
+}

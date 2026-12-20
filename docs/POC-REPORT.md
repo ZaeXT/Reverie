@@ -103,7 +103,86 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 1 --duration 3 --input-probe \
 
 ### POC-02 — 实时屏幕捕获与自身窗口排除
 
-尚未实施（下一阶段）。
+**实现**
+
+- `ScreenCaptureController` 使用 `SCShareableContent` → `SCContentFilter(display:excludingWindows:)`
+  → `SCStream`。`SCStreamConfiguration` 实测参数：`width=3008`、`height=1692`
+  （6016×3384 原生模式的 50%）、`minimumFrameInterval=1/30s`、`pixelFormat=BGRA8`、
+  `showsCursor=false`、`showMouseClicks=false`、`queueDepth=3`、`scalesToFit=false`、
+  `preservesAspectRatio=true`、`captureResolution=.best`、`colorSpaceName=sRGB`、
+  `shouldBeOpaque=true`。只选 `displayID=2` 的主显示器，不捕获其它显示器/全部桌面。
+- **自身排除的实际坑与修复**：第一次实现时，覆盖层刚显示约 100 ms 就调用
+  `SCShareableContent`，返回的窗口列表里尚无 PulseEdge 的自有窗口（30 个窗口中没有本进程），
+  导致 `excludingWindows=[]`，实际抓到的帧里出现了覆盖层的青色引导图案（非递归但说明未排除）。
+  修复为：若期望排除的 overlay `windowNumber` 尚未出现在 SCK 列表，则间隔 180 ms 重试
+  （最多 7 次，实测第 2 次命中，总抓取启动延迟约 0.55 s）；如果仍不存在，则退回到
+  `SCContentFilter(display:excludingApplications:exceptingWindows:)` 排除本应用，并允许
+  受控 demo canvas 作为例外。本轮实测走的是精确的 `excludingWindows` 路径：
+  `ownProcessWindowsSeenInShareableContent=[7779,7780]`（overlay 7779 + demo canvas 7780）、
+  `matchingWindowsFound=1`、`includedWindowsContainExcludedOverlay=false`、
+  `cgWindowListShowsOverlayOnScreen=true`。
+- `--exclusion-probe` 把 overlay 临时画成不透明纯洋红 `(1,0,1,1)`，然后对第一帧捕获的
+  BGRA 像素按步长 12 采样，统计接近 `(R>=248,G<=8,B>=248)` 的像素比例。实测
+  **0 / 35,391 个采样像素匹配，matchedRatio=0.0**（若 overlay 被捕获，比例会接近 1）。
+  这个探针不是依赖 API 声明，而是真正检查了捕获内容。
+- `CaptureFrameHandoff`：采集回调队列与 60 Hz 渲染主循环之间的单槽、加锁交接。
+  若渲染端还没取走上一帧，新帧覆盖 pending 槽并累加 `replacedPending`；绝不阻塞采集队列，
+  也不累积帧队列。实测普通运行 269 帧提交/269 帧消费、`replacedPending=0`；
+  `--exclusion-probe` 高负载运行 236 帧提交/234 帧消费、`replacedPending=1`，已如实记录。
+- `CaptureTextureBridge`：用 `CVMetalTextureCacheCreate` 与
+  `CVMetalTextureCacheCreateTextureFromImage(..., .bgra8Unorm, ...)` 把 CVPixelBuffer
+  零拷贝包装成 `MTLTexture`；实测 269 次纹理创建 / 0 次失败 / 0 次像素拷贝，
+  然后由渲染循环复用最新纹理；POC-03 会把这张纹理接到边缘检测管线。
+- 采集统计由 `ScreenCaptureController` 自己记录：帧状态计数、有效帧宽高、格式、首帧延迟、
+  活跃采集时长、实际 FPS、停止是否超时、异常停止错误等。`POC-02` 阶段 overlay 仍显示
+  POC-01 的青色引导纹样，以便把「屏幕上的 overlay」与「SCK 返回的帧」直接对照。
+- `--capture-dump PATH` 仅用于诊断：把采集端收到的第一张完整帧（3008×1692）经 Core Image /
+  ImageIO 保存 PNG，供人工检查方向和是否含覆盖层；实时渲染路径本身不做 CPU 像素回读。
+
+**编译与测试**
+
+- `swift test`：8/8 通过（`docs/logs/poc02-tests.log`）。
+- `./scripts/build-app.sh`：通过，release app 重新签名
+  （`docs/logs/poc02-build.log`）。
+- **权限实测（重要）**：通过 LaunchServices 启动 `PulseEdge.app` 时，新 bundle 的
+  「屏幕与系统音频录制」尚未被用户授权，`CGPreflightScreenCaptureAccess()=false`，
+  `SCShareableContent` 返回 `SCStreamErrorDomain -3801`（user declined TCCs），应用按设计关闭
+  overlay 并把错误写入 log/report（未崩溃）。在本次自动化验收中，我们使用
+  `PULSEEDGE_DIRECT=1` 直接启动 `.app` 内二进制，让进程继承当前开发终端的屏幕录制授权
+  （`screenCapturePreflight=true`），从而完成端到端验证；**这不等于双击 .app 所需的
+  LaunchServices TCC 授权已经完成**。用户自行双击/脚本默认启动前，必须在
+  「系统设置 → 隐私与安全性 → 屏幕与系统音频录制」中为 `PulseEdge.app` 打开权限（或重新
+  添加 `build/PulseEdge.app`），随后重新启动；具体步骤见第 5 节。
+- 正常运行 10 秒（`--stage 2 --duration 10 --demo-canvas`，direct）：
+  `poc02-selfcheck.json` 中 `passed=true`；SCK 完成帧 **269**、活跃采集 **9.454 s**、
+  实测采集平均 **28.45 FPS**（目标 30 FPS；本机 captureResolution 开启时实际交付略低于
+  设定，POC-06 会继续测量和优化）；首帧（启动完成到首个 complete 帧）约 **0.107 s**；
+  269 帧全部经 handoff 被渲染端消费（replaced=0）；CVMetalTextureCache 创建 **269** 次、
+  失败 **0**；overlay 渲染 **595 帧 / 9.921 s = 59.98 FPS**（60 Hz CADisplayLink 上限）。
+  关闭时 `stopCapture` 在超时前成功（`stoppedCleanly=true, stopTimedOut=false`）。
+  日志与报告：`docs/logs/poc02-run.log`、`docs/logs/poc02-selfcheck.json`。
+- 排除探针 9 秒（`--stage 2 --duration 9 --demo-canvas --exclusion-probe`，direct）：
+  `poc02-exclusion-probe.json` 中 `passed=true`；洋红匹配 **0/35,391**；
+  SCK 完成帧 236、实测 27.97 FPS；首次窗口列表重试 2 次后命中 overlay；
+  `stoppedCleanly=true`；渲染 58.85 FPS。详见
+  `docs/logs/poc02-exclusion-probe.log`、`docs/logs/poc02-exclusion-probe.json`。
+- **视觉观察（已由开发者查看三张受控画布证据图）**：
+  1. `docs/evidence/poc02-onscreen-overlay-demo.jpg`：屏幕上由 macOS 合成的画面，能看到
+     青色引导框/中心细圆环和受控 demo canvas（说明 overlay 确实在显示，画布未被重画）。
+  2. `docs/evidence/poc02-captured-frame-demo.jpg`：SCK 实际返回的第一帧，**没有**青色引导框、
+     没有中心圆环，只有 demo canvas 自身内容（说明 overlay 从捕获中排除，方向正确、分辨率
+     3008×1692）。
+  3. `docs/evidence/poc02-exclusion-probe-overlay.jpg`：探针运行时屏幕被不透明洋红完全覆盖
+     （状态菜单展开时截图，可见 Effects: On / Quit PulseEdge），而同一轮捕获帧的洋红匹配数为 0。
+  这三张图均由 `--demo-canvas`/探针模式产生，不包含用户其它窗口的内容；菜单栏/底部 Dock
+  在裁图时已去除。
+
+**阶段结论**：编译通过、已有 8 个单测通过、集成自检 JSON `passed=true`（两次，含排除探针）、
+屏幕采集与 0 像素拷贝纹理桥接实测通过、覆盖层排除由实际捕获像素验证通过、方向/缩放经 dump
+与截屏对照通过。仍需人工确认的是在 LaunchServices 正常路径首次授予屏幕录制权限后的效果。
+
+**本阶段尚未做**：真实边缘检测（POC-03）。POC-02 的 overlay 画面仍是合成测试纹样，
+不是最终桌面描边；此时实测采集 FPS 28.45（目标 30）也如实保留，POC-06 再分析瓶颈。
 
 ### POC-03 — GPU 边缘检测与透明高亮描边
 
@@ -139,4 +218,3 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 1 --duration 3 --input-probe \
 3. 在覆盖层显示时切换应用、点击桌面图标、拖动普通窗口，确认前台应用不变、点击落在原应用上，
    覆盖层不会进入键盘焦点。
 4. 自动运行带 `--input-probe` 的目标窗口点击已作为机器探针；人工只需重复上面的实际使用观察。
-

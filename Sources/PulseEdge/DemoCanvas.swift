@@ -42,10 +42,12 @@ final class DemoCanvasController {
 
     func show() {
         window.orderFrontRegardless()
-        let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+        // 60 Hz position updates give the 30 FPS capture stream fresh content
+        // on at least every other display refresh (avoiding beat-frequency
+        // aliasing between 30 Hz producer and 30 Hz capture sampling).
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
             guard let self else { return }
-            self.view.time = CACurrentMediaTime() - self.startedAt
-            self.view.needsDisplay = true
+            self.view.setTime(CACurrentMediaTime() - self.startedAt)
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
@@ -60,8 +62,70 @@ final class DemoCanvasController {
     }
 }
 
+/// Container that separates the expensive static artwork from the small moving
+/// card. Only the card's window-server position changes at 30 Hz; the full
+/// canvas is drawn once. This keeps the controlled test surface light enough
+/// that capture/render frame-rate measurements are not dominated by test UI.
 final class DemoCanvasView: NSView {
-    var time: CFTimeInterval = 0
+    private let backgroundView: DemoCanvasBackgroundView
+    private let movingCardView: DemoMovingCardView
+    private var time: CFTimeInterval = 0
+
+    override init(frame frameRect: NSRect) {
+        backgroundView = DemoCanvasBackgroundView(frame: NSRect(origin: .zero, size: frameRect.size))
+        movingCardView = DemoMovingCardView(frame: NSRect(x: 0, y: 0, width: 270, height: 170))
+        super.init(frame: frameRect)
+        autoresizingMask = [.width, .height]
+        addSubview(backgroundView)
+        addSubview(movingCardView)
+        updateCardFrame()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("PulseEdge uses programmatic AppKit views only")
+    }
+
+    override func layout() {
+        super.layout()
+        backgroundView.frame = bounds
+        updateCardFrame()
+    }
+
+    func setTime(_ newTime: CFTimeInterval) {
+        time = newTime
+        updateCardFrame()
+    }
+
+    private func updateCardFrame() {
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        let width = bounds.width
+        let height = bounds.height
+        let margin: CGFloat = 96
+        let gap: CGFloat = 42
+        let panelW = (width - margin * 2 - gap * 2) / 3
+        let panelY: CGFloat = height * 0.27
+        let panelH: CGFloat = height * 0.56
+        let movingRect = CGRect(x: margin + (panelW + gap) * 2, y: panelY, width: panelW, height: panelH)
+
+        let travelX = movingRect.width - 300
+        let travelY = movingRect.height - 380
+        let phase = CGFloat(time * 0.42)
+        let nx = 0.5 - 0.5 * cos(phase * 2.0)
+        let ny = 0.5 - 0.5 * cos(phase * 1.35 + 0.6)
+        let frame = CGRect(
+            x: movingRect.minX + 60 + nx * max(travelX - 120, 0),
+            y: movingRect.minY + 80 + ny * max(travelY - 40, 0),
+            width: 270,
+            height: 170
+        ).integral
+        if movingCardView.frame != frame {
+            movingCardView.frame = frame
+        }
+    }
+}
+
+final class DemoCanvasBackgroundView: NSView {
 
     override var isOpaque: Bool { true }
     override var acceptsFirstResponder: Bool { false }
@@ -163,26 +227,12 @@ final class DemoCanvasView: NSView {
         drawText("0123456789", at: CGPoint(x: geoRect.minX + 44, y: geoRect.minY + 48), size: 36, weight: .medium, color: NSColor(calibratedWhite: 0.92, alpha: 1))
         drawText("Ag  ·  边界与控制", at: CGPoint(x: geoRect.minX + 44, y: geoRect.maxY - 206), size: 30, weight: .medium, color: NSColor(calibratedRed: 0.55, green: 0.92, blue: 1.0, alpha: 1))
 
-        // Right: a clearly moving window-like card used to verify tracking.
+        // Right: a moving card is layered above this static panel by
+        // DemoCanvasView; its header is drawn here.
         let movingRect = CGRect(x: margin + (panelW + gap) * 2, y: panelY, width: panelW, height: panelH)
         drawCard(movingRect, fill: NSColor(calibratedRed: 0.08, green: 0.105, blue: 0.15, alpha: 1), border: NSColor(calibratedWhite: 0.45, alpha: 1), radius: 38, lineWidth: 4)
         drawText("Moving window test", at: CGPoint(x: movingRect.minX + 44, y: movingRect.maxY - 135), size: 38, weight: .semibold, color: .white)
         drawText("Edges should follow this card in real time", at: CGPoint(x: movingRect.minX + 44, y: movingRect.maxY - 180), size: 21, weight: .regular, color: NSColor(calibratedWhite: 0.65, alpha: 1))
-
-        let travelX = movingRect.width - 300
-        let travelY = movingRect.height - 380
-        let phase = CGFloat(time * 0.42)
-        let nx = 0.5 - 0.5 * cos(phase * 2.0)
-        let ny = 0.5 - 0.5 * cos(phase * 1.35 + 0.6)
-        let movingCard = CGRect(
-            x: movingRect.minX + 60 + nx * max(travelX - 120, 0),
-            y: movingRect.minY + 80 + ny * max(travelY - 40, 0),
-            width: 270,
-            height: 170
-        )
-        rounded(movingCard, radius: 26, fill: NSColor(calibratedRed: 0.08, green: 0.40, blue: 0.48, alpha: 0.98), stroke: NSColor.white, lineWidth: 6)
-        drawText("MOVING CARD", at: CGPoint(x: movingCard.minX + 26, y: movingCard.maxY - 62), size: 25, weight: .bold, color: .white)
-        drawText("follow the outline", at: CGPoint(x: movingCard.minX + 26, y: movingCard.minY + 40), size: 19, weight: .medium, color: NSColor(calibratedWhite: 0.88, alpha: 1))
 
         drawText("PulseEdge PoC  ·  controlled visual test surface", at: CGPoint(x: 98, y: 58), size: 21, weight: .medium, color: NSColor(calibratedWhite: 0.56, alpha: 1))
     }
@@ -224,5 +274,37 @@ final class DemoCanvasView: NSView {
             .foregroundColor: color
         ]
         (text as NSString).draw(at: origin, withAttributes: attributes)
+    }
+}
+
+final class DemoMovingCardView: NSView {
+    override var isOpaque: Bool { false }
+    override var acceptsFirstResponder: Bool { false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let card = bounds.insetBy(dx: 3, dy: 3)
+        let path = NSBezierPath(roundedRect: card, xRadius: 26, yRadius: 26)
+        NSColor(calibratedRed: 0.08, green: 0.40, blue: 0.48, alpha: 0.98).setFill()
+        path.fill()
+        NSColor.white.setStroke()
+        path.lineWidth = 6
+        path.stroke()
+
+        let titleAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 25, weight: .bold),
+            .foregroundColor: NSColor.white
+        ]
+        ("MOVING CARD" as NSString).draw(
+            at: CGPoint(x: bounds.minX + 26, y: bounds.maxY - 68),
+            withAttributes: titleAttributes
+        )
+        let subtitleAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 19, weight: .medium),
+            .foregroundColor: NSColor(calibratedWhite: 0.88, alpha: 1)
+        ]
+        ("follow the outline" as NSString).draw(
+            at: CGPoint(x: bounds.minX + 26, y: bounds.minY + 38),
+            withAttributes: subtitleAttributes
+        )
     }
 }

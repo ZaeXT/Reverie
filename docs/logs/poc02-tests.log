@@ -1,0 +1,44 @@
+Building for debugging...
+[3 / 18] PulseEdgeCore
+[5 / 20] PulseEdgeCore
+[12 / 23] PulseEdgeCore
+[16 / 23] PulseEdge-product
+[20 / 27] PulseEdgeCoreTests-product
+[23 / 28] PulseEdgeCoreTests-product
+[25 / 29] PulseEdge-product
+[27 / 30] PulseEdgeCoreTests-product
+[28 / 30] PulseEdge-product
+[30 / 32] PulseEdge-product
+Build complete! (2.16 sec)
+Test Suite 'All tests' started at 2026-12-20 18:41:36.256.
+Test Suite 'PulseEdgeCoreTests.xctest' started at 2026-12-20 18:41:36.257.
+Test Suite 'DisplayGeometryTests' started at 2026-12-20 18:41:36.257.
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testFullScaleKeepsNativePixels]' started.
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testFullScaleKeepsNativePixels]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testHalfOfMainDisplayNativeResolution]' started.
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testHalfOfMainDisplayNativeResolution]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testOddNativeHeightIsRoundedToAnEvenCaptureDimension]' started.
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testOddNativeHeightIsRoundedToAnEvenCaptureDimension]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testSmallDisplayNeverProducesZeroSizedSurface]' started.
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testSmallDisplayNeverProducesZeroSizedSurface]' passed (0.000 seconds).
+Test Suite 'DisplayGeometryTests' passed at 2026-12-20 18:41:36.258.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PulseEnvelopeTests' started at 2026-12-20 18:41:36.258.
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testAttackRisesTowardOne]' started.
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testAttackRisesTowardOne]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testInternalClockTriggersDeterministicallyAndDecays]' started.
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testInternalClockTriggersDeterministicallyAndDecays]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testReleaseUses200MillisecondTimeConstant]' started.
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testReleaseUses200MillisecondTimeConstant]' passed (0.001 seconds).
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testStepIsClampedAndHandlesInvalidInput]' started.
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testStepIsClampedAndHandlesInvalidInput]' passed (0.000 seconds).
+Test Suite 'PulseEnvelopeTests' passed at 2026-12-20 18:41:36.260.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'PulseEdgeCoreTests.xctest' passed at 2026-12-20 18:41:36.260.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'All tests' passed at 2026-12-20 18:41:36.260.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.002 (0.005) seconds
+◇ Test run started.
+↳ Testing Library Version: 2503
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.

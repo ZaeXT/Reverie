@@ -59,3 +59,9 @@ fragment float4 pulseEdgeTestPatternFragment(
     return float4(cyan * alpha, alpha);
 }
 
+// POC-02 negative test: cover the whole display with an unmistakable opaque
+// magenta. Captured frames must never contain this color because the overlay's
+// own window is excluded from the SCContentFilter.
+fragment float4 pulseEdgeSolidMagentaFragment(FullscreenVertexOut in [[stage_in]]) {
+    return float4(1.0, 0.0, 1.0, 1.0);
+}

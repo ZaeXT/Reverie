@@ -1,0 +1,31 @@
+2026-12-20T10:40:40.711Z [INFO] PulseEdge 0.1.0 (build 1); options: stage=2 duration=10.0
+2026-12-20T10:40:40.843Z [INFO] PulseEdge stage 2 launching; bundle=com.pulseedge.PulseEdge pid=44786
+2026-12-20T10:40:40.843Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=3008x1692 refresh=60.0Hz
+2026-12-20T10:40:40.890Z [INFO] Demo canvas shown: window=7780 frame={{0, 0}, {3008, 1692}}
+2026-12-20T10:40:40.937Z [INFO] Overlay shown: window=7779 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0
+2026-12-20T10:40:40.938Z [INFO] Starting ScreenCaptureKit stream with 3008x1692@30, excluding windows [7779]
+2026-12-20T10:40:40.951Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T10:40:41.033Z [INFO] Internal pulse trigger
+2026-12-20T10:40:41.208Z [INFO] SCShareableContent attempts=2: displays=1 windows=29 ownProcessWindows=[7779, 7780] matchedExclusions=[7779] ownApp=PulseEdge exceptionWindows=[7780]
+2026-12-20T10:40:41.485Z [INFO] Screen capture started in 0.547s: display=2 output=3008x1692@30 cursor=false strategy=excludingWindows exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T10:40:41.485Z [INFO] Capture ready: output=3008x1692@30 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.547s
+2026-12-20T10:40:41.616Z [INFO] Wrote first captured frame PNG (excluding overlay) to /Users/akaze/Pulse/docs/tmp/poc02-official-capture.png: 3008x1692
+2026-12-20T10:40:41.619Z [INFO] First captured frame analyzed: size=3008x1692 magentaProbeMatches=0/35391 ratio=0.000000
+2026-12-20T10:40:41.820Z [INFO] Internal pulse trigger
+2026-12-20T10:40:42.620Z [INFO] Internal pulse trigger
+2026-12-20T10:40:43.420Z [INFO] Internal pulse trigger
+2026-12-20T10:40:44.220Z [INFO] Internal pulse trigger
+2026-12-20T10:40:45.023Z [INFO] Internal pulse trigger
+2026-12-20T10:40:45.820Z [INFO] Internal pulse trigger
+2026-12-20T10:40:46.620Z [INFO] Internal pulse trigger
+2026-12-20T10:40:47.420Z [INFO] Internal pulse trigger
+2026-12-20T10:40:48.220Z [INFO] Internal pulse trigger
+2026-12-20T10:40:49.020Z [INFO] Internal pulse trigger
+2026-12-20T10:40:49.821Z [INFO] Internal pulse trigger
+2026-12-20T10:40:50.620Z [INFO] Internal pulse trigger
+2026-12-20T10:40:50.939Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T10:40:50.941Z [INFO] PulseEdge terminating
+2026-12-20T10:40:50.953Z [INFO] Screen capture stopped cleanly
+2026-12-20T10:40:50.955Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/poc02-selfcheck.json (passed=true)
+2026-12-20T10:40:50.956Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T10:40:50.960Z [INFO] PulseEdge cleanup complete
