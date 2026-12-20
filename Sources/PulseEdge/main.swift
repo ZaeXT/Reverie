@@ -17,6 +17,12 @@ do {
     if options.configPath != nil, options.presetName != nil {
         throw CLIError.invalidValue("--config and --preset cannot be combined")
     }
+    let allowUserSavedStartup = !options.ignoreUserSettings
+        && !options.gpuSelfTest
+        && !options.fxQualitySelfTest
+        && !options.fxPresetQualitySelfTest
+        && !options.effectsOff
+        && options.writeDefaultConfigPath == nil
     var fxConfiguration: PulseFXConfiguration
     if let configPath = options.configPath {
         let url = URL(fileURLWithPath: configPath)
@@ -28,12 +34,7 @@ do {
         }
         fxConfiguration = preset.configuration()
         PulseLog.shared.info("Loaded visual preset \(preset.displayName) (\(preset.rawValue))")
-    } else if !options.ignoreUserSettings,
-              !options.gpuSelfTest,
-              !options.fxQualitySelfTest,
-              !options.fxPresetQualitySelfTest,
-              !options.effectsOff,
-              options.writeDefaultConfigPath == nil,
+    } else if allowUserSavedStartup,
               let saved = VisualSettingsPersistence.load() {
         fxConfiguration = saved
         PulseLog.shared.info("Loaded UI-saved startup visual settings from \(VisualSettingsPersistence.fileURL.path)")
@@ -82,6 +83,9 @@ do {
     if let tuningPath = options.audioOverrides.tuningPath {
         let data = try Data(contentsOf: URL(fileURLWithPath: tuningPath))
         audioTuning = try JSONDecoder().decode(AudioResponseTuning.self, from: data)
+    } else if allowUserSavedStartup, let savedAudio = VisualSettingsPersistence.loadAudio() {
+        audioTuning = savedAudio
+        PulseLog.shared.info("Loaded UI-saved startup audio tuning from \(VisualSettingsPersistence.audioFileURL.path)")
     }
     audioTuning = options.audioOverrides.applying(to: audioTuning)
     PulseLog.shared.info(

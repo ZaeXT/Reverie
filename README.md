@@ -4,13 +4,14 @@ PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptur
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.1 (build 9)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.2 (build 10)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
 见 [docs/quality/1.2.0-REPORT.md](docs/quality/1.2.0-REPORT.md) 与
-[docs/VISUAL-PRESETS.md](docs/VISUAL-PRESETS.md)。1.2.1 新增 app 内实时视觉配置界面
-（菜单栏 **Open Visual Settings…**，见 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)）。
+[docs/VISUAL-PRESETS.md](docs/VISUAL-PRESETS.md)。1.2.1 新增 app 内实时视觉配置界面，
+1.2.2 把 **Audio Response** 调参也合并进同一窗口（菜单栏 **Open Visual Settings…** 的
+「音频响应」页；见 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)）。
 第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
@@ -253,9 +254,9 @@ Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
   GPUEdgeSelfTest.swift              无窗口 Metal 管线自检
   FXQualitySelfTest.swift            画质回归：零脉冲/ambient/模块 A/B/运动抑制
   FXPresetQualityTest.swift          1.2.0 4 预设 × 8 场景 × 3 pulse + 运动矩阵
-  VisualSettingsWindow.swift        1.2.1 设置窗口 controller / SwiftUI model / 预设/文件/持久化
-  VisualSettingsView.swift          1.2.1 五页实时配置界面（预设/模块/亮度/边缘色彩/脉冲）
-  VisualSettingsPersistence.swift   UI 启动默认设置文件（Application Support）
+  VisualSettingsWindow.swift        设置窗口 controller / SwiftUI model / 预设/音频/文件/持久化
+  VisualSettingsView.swift          六页实时配置界面（预设/模块/亮度/边缘色彩/脉冲/音频响应）
+  VisualSettingsPersistence.swift   UI 启动默认（visual-settings.json + audio-response.json）
   Resources/Info.plist, PulseEdge.entitlements
 Tests/PulseEdgeCoreTests/             37 个 XCTest
 scripts/build-app.sh, run-app.sh, test.sh
@@ -265,7 +266,7 @@ docs/POC-REPORT.md                    分阶段技术验证报告（本文件是
 docs/quality/QUALITY-REPORT.md        1.1.0 画质根因/证据/修复/对比报告
 docs/quality/1.2.0-REPORT.md          1.2.0 自适应算法/预设/测试/性能回归报告
 docs/VISUAL-PRESETS.md                四预设与全部新参数的视觉配置指南
-docs/VISUAL-SETTINGS-UI.md            1.2.1 实时视觉配置界面说明、持久化与验证
+docs/VISUAL-SETTINGS-UI.md            1.2.1/1.2.2 实时配置界面（含 Audio Response）说明与验证
 docs/presets/*.json                   四个完整 schema3 预设配置
 docs/quality/evidence/                画质证据图（OFF/ON、运动、预设 contact sheet、debug/）
 docs/quality/evidence/ui/             1.2.1 设置窗口截图（预设/局部亮度/边缘与色彩）

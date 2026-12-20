@@ -14,8 +14,16 @@ enum VisualSettingsPersistence {
             .appendingPathComponent("visual-settings.json", isDirectory: false)
     }
 
+    static var audioFileURL: URL {
+        fileURL.deletingLastPathComponent().appendingPathComponent("audio-response.json", isDirectory: false)
+    }
+
     static var exists: Bool {
         FileManager.default.fileExists(atPath: fileURL.path)
+    }
+
+    static var audioExists: Bool {
+        FileManager.default.fileExists(atPath: audioFileURL.path)
     }
 
     static func load() -> PulseFXConfiguration? {
@@ -27,7 +35,29 @@ enum VisualSettingsPersistence {
         try configuration.write(to: fileURL)
     }
 
+    static func loadAudio() -> AudioResponseTuning? {
+        guard audioExists, let data = try? Data(contentsOf: audioFileURL) else { return nil }
+        return try? JSONDecoder().decode(AudioResponseTuning.self, from: data)
+    }
+
+    static func saveAudio(_ tuning: AudioResponseTuning) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let data = try encoder.encode(tuning)
+        try FileManager.default.createDirectory(at: audioFileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: audioFileURL, options: .atomic)
+    }
+
     static func clear() {
         try? FileManager.default.removeItem(at: fileURL)
+    }
+
+    static func clearAudio() {
+        try? FileManager.default.removeItem(at: audioFileURL)
+    }
+
+    static func clearAll() {
+        clear()
+        clearAudio()
     }
 }

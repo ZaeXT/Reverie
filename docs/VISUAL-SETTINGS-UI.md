@@ -1,6 +1,7 @@
-# PulseEdge 视觉配置界面（1.2.1 / build 9）
+# PulseEdge 视觉配置界面（1.2.2 / build 10）
 
-1.2.1 在菜单栏增加了实时视觉配置界面。入口位于菜单栏波形图标菜单：
+1.2.1 在菜单栏增加了实时视觉配置界面；1.2.2 把 **Audio Response** 调参也合并进同一窗口。
+入口位于菜单栏波形图标菜单：
 
 ```text
 Effects: On/Off
@@ -19,7 +20,7 @@ cd /Users/akaze/Pulse
 PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-settings
 ```
 
-## 界面内容（5 个页面）
+## 界面内容（6 个页面）
 
 窗口 920×700（可缩放，最小 780×540），位于 overlay 上方一层，可点击操作。**每次修改立即应用到
 当前运行的渲染器**，不需要重启；窗口本身由 PulseEdge 应用持有，不在屏幕采集内。
@@ -31,6 +32,7 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
 | **局部亮度** | 局部自适应 enabled/strength；dark/mid/bright/whiteLuma、contrast/saturation 软阈值；暗区/亮区/近白三组 edge/bloom/exposure/color/highlight 增益；contrast/saturation 额外暗区加成 |
 | **边缘与色彩** | Edge Glow 的 enabled、阈值、sourceMix、saturationBoost、coolAccent、半径、邻居借色；1.2.0 原色增益/背景借色/辅助色色相/强度；Dynamic Color Grading 的光层饱和度/色温/对比度；CA 开关与像素偏移 |
 | **脉冲曲线** | edge、bloom、exposure、grading、chromatic 各自的 exponent/threshold/softness/attack/release/ceiling |
+| **音频响应（1.2.2）** | Audio Response 全部运行参数：low/highCutHz、rmsWindowMs、hopMs、attackMs、releaseMs、sensitivity、refractoryMs、peakAlignmentDelayMs、warmupMs、baselineRise/FallMs、noiseFloorRiseDbPerSecond、noiseGateDb、confirmFrames、minimumBandRMS；重置默认；载入/导出 Audio JSON |
 
 界面与 `docs/VISUAL-PRESETS.md` 的字段一一对应。当前配置等于某内置预设时右上角徽标和预设选择器
 显示该预设；改动任意参数后变为「自定义（已修改）」。`--fx-disable` 也可在本次运行中与界面叠加。
@@ -55,15 +57,22 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
 ### 启动默认（可选持久化）
 
 - 「设为启动默认」：把当前配置写入
-  `~/Library/Application Support/PulseEdge/visual-settings.json`；
-- 「清除启动默认」：删除该文件。
-- 普通启动时的配置优先级：
+  `~/Library/Application Support/PulseEdge/visual-settings.json` **和**
+  `~/Library/Application Support/PulseEdge/audio-response.json`（视觉 + 音频）；
+- 「清除启动默认」：删除这两个文件。
+- 普通启动时的视觉配置优先级：
 
   `--config PATH` > `--preset NAME` > 界面保存的启动默认 > 内置 Balanced。
 
+- 音频响应的优先级：
+  `--audio-tuning PATH` > 界面保存的音频启动默认 > 内置 Audio Response；
+  `--sensitivity` / `--attack-ms` / `--release-ms` / `--low-hz` / `--high-hz` / `--rms-ms`
+  这些覆盖在基础配置（载入文件或启动默认/默认）之上应用。界面保存的音频启动默认不随
+  `--config` / `--preset` 视觉选择失效（音频与视觉预设独立）。
 - `--write-default-config`、`--gpu-self-test`、`--fx-quality-self-test`、`--fx-preset-self-test`、
-  `--effects-off` 永不被 UI 启动默认影响。`--ignore-user-settings` 可显式忽略启动默认；
-  `scripts/quality-ab-test.sh` 已加 `--preset balanced --ignore-user-settings` 保证可复现。
+  `--effects-off` 永不被 UI 启动默认影响。`--ignore-user-settings` 同时忽略 UI 保存的视觉与
+  音频启动默认；`scripts/quality-ab-test.sh` 已加 `--preset balanced --ignore-user-settings`
+  保证可复现。
 - 1.1.0 旧配置若保存在别的路径，界面仍可通过「载入 JSON…」或 `--config` 使用。
 - 当前启动默认文件不存在时（正常状态），清除按钮为禁用。
 
@@ -76,8 +85,9 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
 
 ## 不在这个界面里的设置
 
-- 音频检测/包络调参仍在菜单 `Audio Response`（Sensitivity/Attack/Release 步进与 Reset）或
-  `--audio-tuning`；本界面不修改 DSP。
+- 菜单 `Audio Response` 的 Sensitivity ±0.10 / Attack ±5 ms / Release ±20 ms / Reset 快捷步进
+  **仍然保留**（与界面是同一份运行时 Audio Response 调参；界面中的改动会同步到菜单标题，
+  反之亦然）。音频检测算法/包络结构没有改变，`--audio-tuning` 与既有 CLI 覆盖继续有效。
 - `--post-process` 独立全帧模式的参数仍为 JSON/CLI（其既有语义未改；不是默认路径）。
 - 采集分辨率/帧率（`--capture-fps/--capture-scale`）、运动抑制阈值、
   屏幕录制权限（原 `Open Screen Recording Settings…`）不在这个界面；它们可通过既有 CLI/JSON 使用。
@@ -85,11 +95,12 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
 
 ## 证据与验证
 
-- 界面截图（1.2.1 构建，受控画布 + Balanced 预设）：
+- 界面截图（1.2.1 构建的 5 个视觉页面，受控画布 + Balanced 预设；1.2.2 仅新增第 6 个音频页，
+  没有保存整屏截图以免带入用户桌面内容）：
   [预设页](quality/evidence/ui/settings-preset.jpg)、
   [局部亮度页](quality/evidence/ui/settings-luminance.jpg)、
   [边缘与色彩页](quality/evidence/ui/settings-edge-color.jpg)。
-- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.1 / 9。
+- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.2 / 10。
 - UI 交互烟测（macOS System Events，实际点击非模拟代码）：
   1. `--open-visual-settings` 启动，窗口出现在受控画布/overlay 之上，可读取界面元素。
   2. 点击「模块与氛围」页，点击第 6 个复选框（Chromatic Aberration）→ app 日志出现
@@ -99,7 +110,14 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
   3. 写入 dark-neon 到启动默认 JSON，普通启动日志显示
      `Loaded UI-saved startup visual settings`，报告 Bloom strength=1.3；
      `--ignore-user-settings` / `--preset` 则保持 Balanced；测试后清理启动默认文件。
-  4. 四个页面用 `PULSEEDGE_SETTINGS_TAB`（QA 环境变量）逐一截图，确认无截断/布局异常。
+  4. 视觉页面用 `PULSEEDGE_SETTINGS_TAB`（QA 环境变量）逐一截图，确认无截断/布局异常。
+- 1.2.2 音频页通过 System Events 打开并操作滑块（见 `docs/logs/ui-settings-audio-test.*`），
+  AX 树读到 16 个 Audio Response 滑块；对 first slider 执行 `AXIncrement`，lowCutHz 60→61，
+  日志出现 `Audio tuning updated from UI: ... band=61-110Hz ...`，退出报告
+  `audioAnalyzer.tuning.lowCutHz=61`。用新版界面打开音频页、滑块真实鼠标拖动仍需你主观确认。
+  另外写入一个部分 audio-response.json 启动默认，普通启动日志出现
+  `Loaded UI-saved startup audio tuning`（band=65-110Hz、sensitivity=1.50），
+  `--ignore-user-settings` 回到默认；测试后已清理。
 - 既有 1.2.0 回归仍通过（UI 改动未触及 GPU 着色器）：单测 37/37、GPU 自检 13/13、
   `--fx-quality-self-test` 12/12、`--fx-preset-self-test` 11/11；live A/B 脚本已加可复现的
   `--preset balanced --ignore-user-settings`。
@@ -109,8 +127,8 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
 
 ## 已知限制
 
-- 界面只覆盖 overlay 可见性的主要参数；`postProcess*` 全帧参数、音频 tuning、采集参数仍走 CLI/JSON。
+- 界面覆盖 overlay 可见性主要参数 + Audio Response；`postProcess*` 全帧参数、采集参数仍走 CLI/JSON。
 - 载入 JSON 不弹预览确认，立即应用当前这次运行；如果误载可恢复预设默认。
 - 启动默认只保存一份，不提供多个用户 profile；多套配置请导出 JSON 手动切换。
 - 不持久化窗口大小/位置之外的其他 UI 状态；窗口位置由 AppKit 的 frame autosave 保存。
-- 1.2.1 UI 与 1.2.0 的渲染算法相同；窗口打开期间的 FPS/GPU 数值不代表关闭窗口后的稳态性能。
+- 1.2.1/1.2.2 UI 与 1.2.0 的渲染算法相同；窗口打开期间的 FPS/GPU 数值不代表关闭窗口后的稳态性能。

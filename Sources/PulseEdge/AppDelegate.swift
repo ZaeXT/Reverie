@@ -335,12 +335,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if visualSettingsWindowController == nil {
             visualSettingsWindowController = VisualSettingsWindowController(
                 configuration: fxConfiguration,
+                audioTuning: audioTuning,
                 debugView: overlay.renderer.debugView,
                 onApply: { [weak self] configuration in
                     self?.applyVisualConfigurationFromUI(configuration)
                 },
                 onDebugViewChanged: { [weak overlay] view in
                     overlay?.renderer.debugView = view
+                },
+                onAudioTuningChanged: { [weak self] tuning in
+                    self?.applyAudioTuningFromUI(tuning)
                 }
             )
         }
@@ -448,6 +452,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func applyAudioTuning(_ tuning: AudioResponseTuning, reason: String) {
+        let clamped = tuning.clamped()
+        audioTuning = clamped
+        audioAnalyzer?.updateTuning(clamped)
+        overlay?.updateAudioTuning(clamped)
+        statusBar?.updateAudioTuning(clamped)
+        visualSettingsWindowController?.refreshAudioTuning(clamped)
+        let detail = String(
+            format: "sensitivity=%.2f attack=%.0fms release=%.0fms band=%.0f-%.0fHz rms=%.0fms",
+            clamped.sensitivity, clamped.attackMs, clamped.releaseMs,
+            clamped.lowCutHz, clamped.highCutHz, clamped.rmsWindowMs
+        )
+        log.info("\(reason): \(detail)")
+    }
+
     private func adjustAudioTuning(_ adjustment: AudioTuningAdjustment) {
         var tuning = audioTuning
         switch adjustment {
@@ -456,18 +475,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .releaseMs(let delta): tuning.releaseMs += delta
         case .reset: tuning = AudioResponseTuning()
         }
-        tuning = tuning.clamped()
-        audioTuning = tuning
-        audioAnalyzer?.updateTuning(tuning)
-        overlay?.updateAudioTuning(tuning)
-        statusBar?.updateAudioTuning(tuning)
-        log.info(
-            String(
-                format: "Audio tuning updated: sensitivity=%.2f attack=%.0fms release=%.0fms band=%.0f-%.0fHz rms=%.0fms",
-                tuning.sensitivity, tuning.attackMs, tuning.releaseMs,
-                tuning.lowCutHz, tuning.highCutHz, tuning.rmsWindowMs
-            )
-        )
+        applyAudioTuning(tuning, reason: "Audio tuning updated")
+    }
+
+    private func applyAudioTuningFromUI(_ tuning: AudioResponseTuning) {
+        applyAudioTuning(tuning, reason: "Audio tuning updated from UI")
     }
 
     private func startPerformanceMonitor(overlay: OverlayController, handoff: CaptureFrameHandoff) {

@@ -5,11 +5,11 @@ struct VisualSettingsView: View {
     @ObservedObject var model: VisualSettingsModel
     @State private var tab = 0
 
-    private let tabTitles = ["预设", "模块与氛围", "局部亮度", "边缘与色彩", "脉冲曲线"]
+    private let tabTitles = ["预设", "模块与氛围", "局部亮度", "边缘与色彩", "脉冲曲线", "音频响应"]
 
     init(model: VisualSettingsModel, initialTab: Int = 0) {
         _model = ObservedObject(wrappedValue: model)
-        _tab = State(initialValue: max(0, min(4, initialTab)))
+        _tab = State(initialValue: max(0, min(5, initialTab)))
     }
 
     var body: some View {
@@ -61,7 +61,7 @@ struct VisualSettingsView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Text("PulseEdge 1.2.1")
+                Text("PulseEdge 1.2.2")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -78,7 +78,8 @@ struct VisualSettingsView: View {
         case 1: moduleTab
         case 2: luminanceTab
         case 3: edgeColorTab
-        default: pulseTab
+        case 4: pulseTab
+        default: audioTab
         }
     }
 
@@ -88,6 +89,20 @@ struct VisualSettingsView: View {
         Binding(
             get: { model.configuration[keyPath: keyPath] },
             set: { model.set(keyPath, to: $0) }
+        )
+    }
+
+    private func audioBinding(_ keyPath: WritableKeyPath<AudioResponseTuning, Double>) -> Binding<Double> {
+        Binding(
+            get: { model.audioTuning[keyPath: keyPath] },
+            set: { model.setAudioDouble(keyPath, to: $0) }
+        )
+    }
+
+    private var confirmFramesBinding: Binding<Double> {
+        Binding(
+            get: { Double(model.audioTuning.confirmFrames) },
+            set: { model.setAudioConfirmFrames(Int($0.rounded())) }
         )
     }
 
@@ -412,6 +427,74 @@ struct VisualSettingsView: View {
             .padding(18)
         }
     }
+
+    private var audioTab: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                GroupBox("Audio Response（实时，与菜单 Audio Response 同步）") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("这里的滑块直接调用与菜单 Audio Response 相同的 AudioReactiveAnalyzer.updateTuning 路径；只更新参数，不重构音频检测/包络。默认：60–110 Hz、30 ms RMS、Attack 30 ms、Release 220 ms、PeakDelay 45 ms、Sensitivity 1.0。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack {
+                            Button("重置音频默认值") { model.resetAudioTuning() }
+                            Spacer()
+                            Button("载入 Audio JSON…") { model.loadAudioTuningFile() }
+                            Button("导出 Audio JSON…") { model.exportAudioTuningFile() }
+                        }
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("检测频段与 RMS 窗口") {
+                    VStack(spacing: 7) {
+                        DoubleSliderRow(title: "lowCutHz（带通下限）", value: audioBinding(\.lowCutHz), range: 30...300, step: 1, format: "%.0f")
+                        DoubleSliderRow(title: "highCutHz（带通上限）", value: audioBinding(\.highCutHz), range: 40...600, step: 1, format: "%.0f")
+                        DoubleSliderRow(title: "rmsWindowMs（短时 RMS）", value: audioBinding(\.rmsWindowMs), range: 20...40, step: 0.5, format: "%.1f")
+                        DoubleSliderRow(title: "hopMs（RMS hop）", value: audioBinding(\.hopMs), range: 2...20, step: 0.5, format: "%.1f")
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("视觉包络时序") {
+                    VStack(spacing: 7) {
+                        DoubleSliderRow(title: "attackMs（Attack）", value: audioBinding(\.attackMs), range: 5...150, step: 1, format: "%.0f")
+                        DoubleSliderRow(title: "releaseMs（Release）", value: audioBinding(\.releaseMs), range: 60...1200, step: 1, format: "%.0f")
+                        DoubleSliderRow(title: "peakAlignmentDelayMs（峰对齐延迟）", value: audioBinding(\.peakAlignmentDelayMs), range: 0...150, step: 1, format: "%.0f")
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("触发灵敏度与去抖") {
+                    VStack(spacing: 7) {
+                        DoubleSliderRow(title: "sensitivity（灵敏度）", value: audioBinding(\.sensitivity), range: 0.25...3, step: 0.05, format: "%.2f")
+                        DoubleSliderRow(title: "refractoryMs（不应期）", value: audioBinding(\.refractoryMs), range: 40...600, step: 1, format: "%.0f")
+                        DoubleSliderRow(title: "confirmFrames（确认帧 1–8）", value: confirmFramesBinding, range: 1...8, step: 1, format: "%.0f")
+                        DoubleSliderRow(title: "minimumBandRMS（绝对门限）", value: audioBinding(\.minimumBandRMS), range: 0...0.25, step: 0.001, format: "%.3f")
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("自适应噪声基线") {
+                    VStack(spacing: 7) {
+                        DoubleSliderRow(title: "warmupMs（启动预热）", value: audioBinding(\.warmupMs), range: 50...1000, step: 5, format: "%.0f")
+                        DoubleSliderRow(title: "baselineRiseMs", value: audioBinding(\.baselineRiseMs), range: 20...3000, step: 10, format: "%.0f")
+                        DoubleSliderRow(title: "baselineFallMs", value: audioBinding(\.baselineFallMs), range: 20...2000, step: 10, format: "%.0f")
+                        DoubleSliderRow(title: "noiseFloorRiseDbPerSecond", value: audioBinding(\.noiseFloorRiseDbPerSecond), range: 0...20, step: 0.05, format: "%.2f")
+                        DoubleSliderRow(title: "noiseGateDb（噪声门限差）", value: audioBinding(\.noiseGateDb), range: 0...40, step: 0.5, format: "%.1f")
+                    }
+                    .padding(6)
+                }
+
+                Text("修改即时生效并作用于当前运行的 SCK 音频输入。启动默认保存（预设页）同时包含视觉配置与 Audio Response；--audio-tuning 和 --sensitivity/--attack-ms/--release-ms 等 CLI 覆盖仍优先。旧的菜单 Audio Response 快捷步进仍保留。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(18)
+        }
+    }
 }
 
 private struct FloatSliderRow: View {
@@ -450,6 +533,28 @@ private struct PulseCurveEditor: View {
                 FloatSliderRow(title: "ceiling", value: $curve.ceiling, range: 0.05...1, format: "%.2f")
             }
             .padding(6)
+        }
+    }
+}
+
+private struct DoubleSliderRow: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    let format: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .font(.callout)
+                .frame(width: 238, alignment: .leading)
+                .lineLimit(1)
+            Slider(value: $value, in: range, step: step)
+            Text(String(format: format, value))
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(width: 52, alignment: .trailing)
         }
     }
 }

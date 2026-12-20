@@ -50,6 +50,7 @@ enum VisualPresetChoice: String, CaseIterable, Identifiable {
 /// through the callbacks; edits do not rewrite the built-in preset JSON.
 final class VisualSettingsModel: ObservableObject {
     @Published private(set) var configuration: PulseFXConfiguration
+    @Published private(set) var audioTuning: AudioResponseTuning
     @Published private(set) var presetChoice: VisualPresetChoice
     @Published private(set) var debugView: FXDebugView
     @Published private(set) var statusMessage: String
@@ -57,20 +58,25 @@ final class VisualSettingsModel: ObservableObject {
 
     var onApply: (PulseFXConfiguration) -> Void
     var onDebugViewChanged: (FXDebugView) -> Void
+    var onAudioTuningChanged: (AudioResponseTuning) -> Void
 
     init(
         configuration: PulseFXConfiguration,
+        audioTuning: AudioResponseTuning,
         debugView: FXDebugView,
         onApply: @escaping (PulseFXConfiguration) -> Void,
-        onDebugViewChanged: @escaping (FXDebugView) -> Void
+        onDebugViewChanged: @escaping (FXDebugView) -> Void,
+        onAudioTuningChanged: @escaping (AudioResponseTuning) -> Void
     ) {
         self.configuration = configuration
+        self.audioTuning = audioTuning.clamped()
         self.debugView = debugView
         self.onApply = onApply
         self.onDebugViewChanged = onDebugViewChanged
+        self.onAudioTuningChanged = onAudioTuningChanged
         self.presetChoice = VisualPresetChoice.match(configuration)
         self.statusMessage = "更改会实时应用到当前运行；导出 JSON 可在下次用 --config 载入。"
-        self.startupDefaultExists = VisualSettingsPersistence.exists
+        self.startupDefaultExists = VisualSettingsPersistence.exists || VisualSettingsPersistence.audioExists
     }
 
     /// Apply a single leaf edit (from a slider/toggle) and keep the preset
@@ -93,6 +99,75 @@ final class VisualSettingsModel: ObservableObject {
         statusMessage = view == .off
             ? "已关闭调试视图，恢复正常光效 overlay。"
             : "调试视图：\(view.rawValue)（opaque 诊断图；仅用于检查，不是正常观感）。"
+    }
+
+    func setAudioDouble(_ keyPath: WritableKeyPath<AudioResponseTuning, Double>, to value: Double) {
+        var next = audioTuning
+        next[keyPath: keyPath] = value
+        next = next.clamped()
+        guard next != audioTuning else { return }
+        audioTuning = next
+        statusMessage = "音频参数已实时应用（不改音频检测结构，只更新运行参数）。"
+        onAudioTuningChanged(next)
+    }
+
+    func setAudioConfirmFrames(_ value: Int) {
+        var next = audioTuning
+        next.confirmFrames = value
+        next = next.clamped()
+        guard next != audioTuning else { return }
+        audioTuning = next
+        statusMessage = "音频确认帧已实时应用：\(next.confirmFrames)。"
+        onAudioTuningChanged(next)
+    }
+
+    func resetAudioTuning() {
+        let next = AudioResponseTuning()
+        audioTuning = next
+        statusMessage = "已重置音频响应为默认（60–110 Hz / 30 ms RMS / Attack 30 ms / Release 220 ms / PeakDelay 45 ms）。"
+        onAudioTuningChanged(next)
+    }
+
+    /// Sync model when the old Audio Response menu adjusts the same tuning.
+    func refreshAudioTuning(_ tuning: AudioResponseTuning) {
+        let clamped = tuning.clamped()
+        guard clamped != audioTuning else { return }
+        audioTuning = clamped
+    }
+
+    func loadAudioTuningFile() {
+        let panel = NSOpenPanel()
+        panel.title = "载入 PulseEdge Audio Response 配置"
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let data = try Data(contentsOf: url)
+            let loaded = try JSONDecoder().decode(AudioResponseTuning.self, from: data).clamped()
+            audioTuning = loaded
+            statusMessage = "已载入音频配置 \(url.lastPathComponent)，并实时应用。"
+            onAudioTuningChanged(loaded)
+        } catch {
+            statusMessage = "载入音频配置失败：\(error.localizedDescription)"
+        }
+    }
+
+    func exportAudioTuningFile() {
+        let panel = NSSavePanel()
+        panel.title = "导出 PulseEdge Audio Response 配置"
+        panel.allowedContentTypes = [.json]
+        panel.canCreateDirectories = true
+        panel.nameFieldStringValue = "PulseEdge-audio-tuning.json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+            try encoder.encode(audioTuning).write(to: url, options: .atomic)
+            statusMessage = "已导出音频响应配置：\(url.path)"
+        } catch {
+            statusMessage = "导出音频配置失败：\(error.localizedDescription)"
+        }
     }
 
     func selectPreset(_ choice: VisualPresetChoice) {
@@ -156,17 +231,18 @@ final class VisualSettingsModel: ObservableObject {
     func saveAsStartupDefault() {
         do {
             try VisualSettingsPersistence.save(configuration)
+            try VisualSettingsPersistence.saveAudio(audioTuning)
             startupDefaultExists = true
-            statusMessage = "已设为启动默认。下次无 --config/--preset 启动时自动载入；可用下方按钮清除。"
+            statusMessage = "已设为启动默认（视觉配置 + 音频响应）。下次未指定 --config/--preset 时自动载入；可用下方按钮清除。"
         } catch {
             statusMessage = "保存启动默认失败：\(error.localizedDescription)"
         }
     }
 
     func clearStartupDefault() {
-        VisualSettingsPersistence.clear()
-        startupDefaultExists = VisualSettingsPersistence.exists
-        statusMessage = "已清除启动默认；下次启动使用内置 Balanced（除非命令行指定预设/配置）。"
+        VisualSettingsPersistence.clearAll()
+        startupDefaultExists = VisualSettingsPersistence.exists || VisualSettingsPersistence.audioExists
+        statusMessage = "已清除启动默认（视觉 + 音频）；下次启动使用内置 Balanced 与默认 Audio Response（除非命令行指定）。"
     }
 }
 
@@ -177,15 +253,19 @@ final class VisualSettingsWindowController: NSObject {
 
     init(
         configuration: PulseFXConfiguration,
+        audioTuning: AudioResponseTuning,
         debugView: FXDebugView,
         onApply: @escaping (PulseFXConfiguration) -> Void,
-        onDebugViewChanged: @escaping (FXDebugView) -> Void
+        onDebugViewChanged: @escaping (FXDebugView) -> Void,
+        onAudioTuningChanged: @escaping (AudioResponseTuning) -> Void
     ) {
         self.model = VisualSettingsModel(
             configuration: configuration,
+            audioTuning: audioTuning,
             debugView: debugView,
             onApply: onApply,
-            onDebugViewChanged: onDebugViewChanged
+            onDebugViewChanged: onDebugViewChanged,
+            onAudioTuningChanged: onAudioTuningChanged
         )
         super.init()
     }
@@ -214,5 +294,9 @@ final class VisualSettingsWindowController: NSObject {
         }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    func refreshAudioTuning(_ tuning: AudioResponseTuning) {
+        model.refreshAudioTuning(tuning)
     }
 }
