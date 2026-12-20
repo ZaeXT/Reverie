@@ -2,29 +2,29 @@
 import PackageDescription
 
 let package = Package(
-    name: "PulseEdge",
+    name: "Reverie",
     platforms: [
         .macOS(.v14)
     ],
     products: [
-        .library(name: "PulseEdgeCore", targets: ["PulseEdgeCore"]),
-        .executable(name: "PulseEdge", targets: ["PulseEdge"])
+        .library(name: "ReverieCore", targets: ["ReverieCore"]),
+        .executable(name: "Reverie", targets: ["Reverie"])
     ],
     targets: [
         .target(
-            name: "PulseEdgeCore",
-            path: "Sources/PulseEdgeCore"
+            name: "ReverieCore",
+            path: "Sources/ReverieCore"
         ),
         .executableTarget(
-            name: "PulseEdge",
-            dependencies: ["PulseEdgeCore"],
-            path: "Sources/PulseEdge",
+            name: "Reverie",
+            dependencies: ["ReverieCore"],
+            path: "Sources/Reverie",
             exclude: ["Resources", "Shaders.metal"]
         ),
         .testTarget(
-            name: "PulseEdgeCoreTests",
-            dependencies: ["PulseEdgeCore"],
-            path: "Tests/PulseEdgeCoreTests"
+            name: "ReverieCoreTests",
+            dependencies: ["ReverieCore"],
+            path: "Tests/ReverieCoreTests"
         )
     ]
 )

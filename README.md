@@ -1,10 +1,10 @@
 # Reverie
 
-Reverie（前称 PulseEdge）是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptureKit + Metal + AppKit**
+Reverie 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptureKit + Metal + AppKit**
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.6 (build 14)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.7 (build 15)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
@@ -14,9 +14,10 @@ Reverie（前称 PulseEdge）是一个 macOS 原生技术验证项目（PoC）�
 1.2.4 将窗口正式命名为 **Settings…** 并移除旧的菜单栏 Audio Response 子菜单；见
 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)。1.2.5 在 Settings →「采集」页
 加入目标帧率（15–60 FPS）与采集分辨率比例（0.25–1.00× 原生），保存为启动默认后重启生效。
-1.2.6 将产品名改为 **Reverie**：菜单、状态栏、Settings 窗口、app 包名与默认文件名全部使用 Reverie；
-为保留 1.1.0 的屏幕录制 TCC 授权与兼容性，Bundle ID 仍为 `com.pulseedge.PulseEdge`，
-内部 Swift 包/模块（`PulseEdgeCore`、`Sources/PulseEdge`）与旧环境变量别名保留。
+1.2.6 将产品名改为 **Reverie**。1.2.7 彻底清理旧名：Bundle ID 改为 **`com.reverie.Reverie`**，
+Swift 包/模块/源码目录/测试目标改为 `Reverie`、`ReverieCore`、`ReverieCoreTests`，
+环境变量、进程队列与设置文件名也全部使用 Reverie。
+**Bundle ID 改变后 macOS 会把 app 视为新身份，需在「屏幕与系统音频录制」里重新授权 Reverie。**
 第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
@@ -26,9 +27,9 @@ Reverie（前称 PulseEdge）是一个 macOS 原生技术验证项目（PoC）�
 - 实测环境：MacBook Pro（M1 Pro，16 核 GPU，32 GB）、**macOS 27.3 (26C62)**、Xcode 27.3 /
   Swift 6.4.4、SDK 27.3；外接 27C3A Pro 6016×3384 原生 / 3008×1692 点 / 60 Hz / 2× Retina。
 - 部署目标：macOS 14.0+（实际只在上述 macOS 27.3 机器上验证）。
-- 构建产物：`build/Reverie.app`（Bundle ID `com.pulseedge.PulseEdge`，约 1.5 MB，
+- 构建产物：`build/Reverie.app`（Bundle ID `com.reverie.Reverie`，约 1.5 MB，
   Apple Development 签名；找不到签名身份时脚本退回 ad-hoc）。
-- 着色器以 `Sources/PulseEdge/Shaders.metal` 随 app 携带，在启动时用
+- 着色器以 `Sources/Reverie/Shaders.metal` 随 app 携带，在启动时用
   `MTLDevice.makeLibrary(source:)` 编译（本机 Xcode 没有可选 Metal Toolchain，因此不依赖它）。
 
 ## 2. 快速开始
@@ -91,7 +92,7 @@ REVERIE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 10 --demo-canvas \
 
 `REVERIE_DIRECT=1` 直接执行 `.app` 内二进制，让进程继承开发终端已有的屏幕录制授权；
 它不等同于双击 `.app` 的 TCC 授权。常规用户启动请用不带该变量的 `./scripts/run-app.sh`。
-旧的 `PULSEEDGE_DIRECT=1` 与 `PULSEEDGE_CONFIG` / `PULSEEDGE_SIGN_IDENTITY` 环境变量仍作为兼容别名可用。
+构建脚本还支持 `REVERIE_CONFIG` / `REVERIE_SIGN_IDENTITY` 环境变量。
 `--duration` 到期、`SIGTERM`/`SIGINT` 或菜单 Quit 都走同一 `applicationWillTerminate` 清理路径。
 
 ## 3. 阶段 / 模式与常用命令
@@ -219,7 +220,7 @@ Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（�
 1.2.0 新增：`--preset NAME`（balanced / dark-neon / light-adaptive / immersive）、
 `--debug-view MODE`（luminance / adaptation / edge / bloom / light / motion，off 为默认）、
 `--fx-preset-self-test`、`--debug-dump-dir DIR`（配合 preset self-test 导出 PNG 调试视图）。
-1.2.1 新增（1.2.4 起规范名为 `--open-settings`，旧 `--open-visual-settings` 仍作为兼容别名）：
+1.2.1 新增（1.2.4 起为 `--open-settings`）：
 `--open-settings`（启动时打开 Settings 窗口）、`--ignore-user-settings`
 （忽略界面保存的启动默认）；配置界面写出的启动默认在
 `~/Library/Application Support/Reverie/visual-settings.json`，普通启动时在无
@@ -228,8 +229,8 @@ Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（�
 ## 4. 目录结构
 
 ```text
-Package.swift                         SwiftPM 包（PulseEdgeCore + PulseEdge + 测试）
-Sources/PulseEdgeCore/               纯算法核心（可单测）
+Package.swift                         SwiftPM 包（ReverieCore + Reverie + 测试）
+Sources/ReverieCore/               纯算法核心（可单测）
   AppConstants.swift                 稳定 Bundle ID / 版本 / 初始值
   DisplayGeometry.swift              原生→采集偶数尺寸
   CaptureSettings.swift             1.2.5 采集 FPS/比例设置（15–60，0.25–1.0×）
@@ -243,7 +244,7 @@ Sources/PulseEdgeCore/               纯算法核心（可单测）
   LocalLuminanceAdaptation.swift     1.2.0 局部亮度/对比度/饱和度自适应配置
   VisualPulseResponse.swift          PulseCurve / ModulePulseState / ModulePulseMapper
   FXPresets.swift                    Balanced/Dark Neon/Light Adaptive/Immersive 内置预设
-Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
+Sources/Reverie/                    AppKit / Metal / SCK 可执行目标
   main.swift, CLIOptions.swift, AppDelegate.swift, StatusBarController.swift
   OverlayWindow.swift, OverlayMetalView.swift, OverlayController.swift
   OverlayRenderer.swift              handoff/呈现/GPU 时间统计
@@ -264,8 +265,8 @@ Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
   VisualSettingsWindow.swift        设置窗口 controller / SwiftUI model / 预设/音频/文件/持久化
   VisualSettingsView.swift          七页实时配置界面（预设/采集/模块/亮度/边缘色彩/脉冲/音频响应）
   VisualSettingsPersistence.swift   UI 启动默认（visual-settings.json + audio-response.json）
-  Resources/Info.plist, PulseEdge.entitlements
-Tests/PulseEdgeCoreTests/             38 个 XCTest
+  Resources/Info.plist, Reverie.entitlements
+Tests/ReverieCoreTests/             38 个 XCTest
 scripts/build-app.sh, run-app.sh, test.sh
 scripts/quality-ab-test.sh, image-quality-compare.swift  live OFF/ON 画质对比
 scripts/preset-live-capture.sh       1.2.0 四预设 live 受控画布截图

@@ -24,7 +24,7 @@ run_capture() {
     local log="$1"; shift
     local wait_seconds="$1"; shift
     rm -f "$log" "$screenshot"
-    (PULSEEDGE_DIRECT=1 "$ROOT/scripts/run-app.sh" "$@" --log "$log" >/dev/null 2>&1) &
+    (REVERIE_DIRECT=1 "$ROOT/scripts/run-app.sh" "$@" --log "$log" >/dev/null 2>&1) &
     local pid=$!
     for _ in $(seq 1 600); do
         grep -q "$marker" "$log" 2>/dev/null && break
@@ -50,7 +50,7 @@ run_capture "Capture ready" "$OUT/on-pulse.png" "$OUT/on-pulse.log" 2.5 \
     --exclude-audio-app com.apple.Music --report "$OUT/on-pulse.json"
 
 echo "[ab] GPU quality, module A/B, motion tests"
-PULSEEDGE_DIRECT=1 "$ROOT/scripts/run-app.sh" --stage 6 --fx-quality-self-test \
+REVERIE_DIRECT=1 "$ROOT/scripts/run-app.sh" --stage 6 --fx-quality-self-test \
     --report "$OUT/fx-quality-selftest.json" --log "$OUT/fx-quality-selftest.log" >/dev/null 2>&1
 
 echo "[ab] Compile image comparator"

@@ -1,11 +1,11 @@
-# Reverie 设置界面（1.2.6 / build 14）
+# Reverie 设置界面（1.2.7 / build 15）
 
 1.2.1 在菜单栏增加了实时视觉配置界面；1.2.2 把 **Audio Response** 调参也合并进同一窗口。
 1.2.3 让每个滑块右侧的数值都可点击直接编辑。1.2.4 将窗口正式命名为 **Settings**，
 并移除旧的菜单栏 `Audio Response` 子菜单（音频调整统一到「音频响应」页与 CLI）。
-1.2.5 把采集帧率与分辨率比例加入「采集」页（重启后生效）。1.2.6 将产品名由 PulseEdge 改为 Reverie：
-菜单/窗口/保存默认名/数据目录改为 Reverie（旧数据目录自动迁移）；Bundle ID 仍为 `com.pulseedge.PulseEdge`
-以保留 TCC 授权。
+1.2.5 把采集帧率与分辨率比例加入「采集」页（重启后生效）。1.2.6 将产品名改为 Reverie；
+1.2.7 彻底改名：Bundle ID 为 **`com.reverie.Reverie`**，Swift 包/模块/源码目录为 `Reverie` / `ReverieCore`，
+**Bundle ID 变了，需重新给 Reverie 授权屏幕与系统音频录制。**
 入口位于菜单栏波形图标菜单：
 
 ```text
@@ -145,7 +145,7 @@ Settings → **采集** 页提供：
   [预设页](quality/evidence/ui/settings-preset.jpg)、
   [局部亮度页](quality/evidence/ui/settings-luminance.jpg)、
   [边缘与色彩页](quality/evidence/ui/settings-edge-color.jpg)。
-- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.6 / 14。
+- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.7 / 15。
 - UI 交互烟测（macOS System Events，实际点击非模拟代码）：
   1. `--open-settings` 启动，窗口出现在受控画布/overlay 之上，可读取界面元素。
   2. 点击「模块与氛围」页，点击第 6 个复选框（Chromatic Aberration）→ app 日志出现
