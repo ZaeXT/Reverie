@@ -88,6 +88,7 @@ struct FXRenderInspection: Codable {
     let metalGPUTime: GPUCommandTimeInspection?
     let motionSuppression: MotionSuppressionInspection
     let debugView: String?
+    let modulePulseState: ModulePulseState
 }
 
 struct MotionSuppressionInspection: Codable {
@@ -140,6 +141,7 @@ final class OverlayRenderer {
     private var pendingDirtyRectsNormalized: [CGRect] = []
     private var pulseMapper = ModulePulseMapper(configuration: ModulePulseResponse())
     private var lastRenderTimestamp: CFTimeInterval?
+    private var lastModulePulses: ModulePulseState = .zero
 
     private let gpuErrorLock = NSLock()
     private var gpuCommandErrors = 0
@@ -223,6 +225,7 @@ final class OverlayRenderer {
         }
         lastRenderTimestamp = timestamp
         let modulePulses = pulseMapper.update(rawPulse: clampedPulse, deltaTime: deltaTime)
+        lastModulePulses = modulePulses
 
         switch renderMode {
         case .testPattern:
@@ -525,7 +528,8 @@ final class OverlayRenderer {
                 averageSckDirtyAreaFraction: statistics.motionFrameCount > 0
                     ? statistics.dirtyAreaFractionTotal / Double(statistics.motionFrameCount) : 0
             ),
-            debugView: debugView == .off ? nil : debugView.rawValue
+            debugView: debugView == .off ? nil : debugView.rawValue,
+            modulePulseState: lastModulePulses
         )
     }
 

@@ -221,12 +221,12 @@ public enum VisualPreset: String, CaseIterable, Codable, Sendable {
         c.localAdaptation.darkExposureGain = 1.18
         c.localAdaptation.darkColorGain = 1.25
         c.localAdaptation.darkHighlightGain = 1.05
-        c.localAdaptation.lightEdgeGain = 0.60
-        c.localAdaptation.lightBloomGain = 0.26
+        c.localAdaptation.lightEdgeGain = 0.56
+        c.localAdaptation.lightBloomGain = 0.22
         c.localAdaptation.lightExposureGain = 0.24
         c.localAdaptation.lightColorGain = 0.58
         c.localAdaptation.lightHighlightGain = 0.06
-        c.localAdaptation.whiteEdgeGain = 0.60
+        c.localAdaptation.whiteEdgeGain = 0.56
         c.localAdaptation.whiteBloomGain = 0.02
         c.localAdaptation.whiteExposureGain = 0.04
         c.localAdaptation.whiteColorGain = 0.42

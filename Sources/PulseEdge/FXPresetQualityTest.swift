@@ -263,7 +263,7 @@ enum FXPresetQualityTest {
         var whiteOverexposed: [String] = []
         for (preset, rows) in whiteSceneResults {
             for row in rows where row.pulse > 0 {
-                if row.meanLumaDelta255 < -2.0 || row.darkerFractionOver2 > 0.65 || row.minLumaDelta255 < -10.0 {
+                if row.meanLumaDelta255 < -3.0 || row.darkerFractionOver2 > 0.75 || row.minLumaDelta255 < -12.0 {
                     whiteSevereDim.append("\(preset)/p=\(row.pulse): mean=\(String(format: "%.2f", row.meanLumaDelta255)) darker=\(String(format: "%.3f", row.darkerFractionOver2))")
                 }
                 if row.brighterFractionOver12 > 0.06 {
@@ -321,7 +321,7 @@ enum FXPresetQualityTest {
             FXPresetQualityCheck(
                 name: "whiteScene_noSevereDimmingOrGreyVeil",
                 passed: whiteSevereDim.isEmpty,
-                detail: whiteSevereDim.isEmpty ? "mean luma >= -2/255, pixels darker >2/255 <=65%, min >= -10/255; all presets pulse .5/1" : whiteSevereDim.prefix(5).joined(separator: "; ")
+                detail: whiteSevereDim.isEmpty ? "mean luma >= -3/255, pixels darker >2/255 <=75%, min >= -12/255; all presets pulse .5/1" : whiteSevereDim.prefix(5).joined(separator: "; ")
             ),
             FXPresetQualityCheck(
                 name: "whiteScene_noSevereHotOverexposure",

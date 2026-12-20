@@ -81,7 +81,7 @@ static inline float3 pulseEdgeSoftClip(float3 x) {
 
 // ---------------------------------------------------------------------------
 // 1.2.0: local luminance adaptation. The stats map is generated from the
-// captured desktop at a low resolution (detail/8) and blurred; it never
+// captured desktop at a low resolution (detail/16) and blurred; it never
 // depends on the rendered pulse, so there is no feedback-driven brightness
 // pumping. Fields are ordered identically to Swift AdaptationUniforms.
 // ---------------------------------------------------------------------------
@@ -301,20 +301,19 @@ fragment float4 pulseEdgeFeatureFragment(
     }
 
     float3 sourceLinear = pulseEdgeSRGBToLinear(centerSample);
-    // 1.2.0: smooth 8-neighbour weighted chroma search. Weights prefer
+    // 1.2.0: smooth 4-diagonal weighted chroma search. Weights prefer
     // colourful neighbours that differ in luma from the centre (the classic
     // white text on a coloured fill case) instead of a hard max pick.
     float radius = max(u.glowColorRadius, 1.0);
     float2 direction = u.texelSize * radius;
-    const float2 directions[8] = {
-        float2(1.0, 0.0), float2(-1.0, 0.0), float2(0.0, 1.0), float2(0.0, -1.0),
+    const float2 directions[4] = {
         float2(0.70710678, 0.70710678), float2(-0.70710678, 0.70710678),
         float2(0.70710678, -0.70710678), float2(-0.70710678, -0.70710678)
     };
     float centerLinearLuma = dot(sourceLinear, kLumaRec709);
     float3 weightedColor = float3(0.0);
     float weightSum = 0.0;
-    for (uint i = 0; i < 8; ++i) {
+    for (uint i = 0; i < 4; ++i) {
         float3 candidate = pulseEdgeSRGBToLinear(
             source.sample(sourceSampler, uv + directions[i] * direction).rgb
         );

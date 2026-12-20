@@ -54,7 +54,7 @@ public struct ModulePulseResponse: Codable, Equatable, Sendable {
     }
 }
 
-public struct ModulePulseState: Equatable, Sendable {
+public struct ModulePulseState: Codable, Equatable, Sendable {
     public var edge: Float
     public var bloom: Float
     public var exposure: Float

@@ -211,8 +211,8 @@ final class PostFXProcessor {
         self.featureHeight = max(featureSize.height, 2)
         self.motionWidth = max(2, self.featureWidth / 4)
         self.motionHeight = max(2, self.featureHeight / 4)
-        self.adaptationWidth = max(2, self.featureWidth / 8)
-        self.adaptationHeight = max(2, self.featureHeight / 8)
+        self.adaptationWidth = max(2, self.featureWidth / 16)
+        self.adaptationHeight = max(2, self.featureHeight / 16)
         self.storageMode = storageMode
         let library = try MetalEdgeFactory.loadLibrary(device: device)
         self.pipelines = try MetalEdgeFactory.makeEdgePipelines(device: device, library: library)
@@ -394,7 +394,7 @@ final class PostFXProcessor {
         sourceTexture: MTLTexture,
         commandBuffer: MTLCommandBuffer
     ) -> Bool {
-        // 1) 9-tap prefilter at detail/8 produces (mean luma, luma stddev,
+        // 1) 9-tap prefilter at detail/16 produces (mean luma, luma stddev,
         //    mean saturation). 2) separable 9-tap Gaussian blurs the map so
         //    thresholds transition smoothly across dark/light region borders.
         guard let encoder = commandBuffer.makeRenderCommandEncoder(

@@ -4,10 +4,13 @@ PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptur
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，质量修复版 `1.1.0 (build 7)`。**
-第二轮人工验收画质修复（零脉冲透明、纯光效合成、60 FPS/原生细节采集、
-运动自适应抑制、六模块 A/B 测试）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)；
-第一轮分阶段实测记录见 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.0 (build 8)`。**
+1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
+运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
+1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
+见 [docs/quality/1.2.0-REPORT.md](docs/quality/1.2.0-REPORT.md) 与
+[docs/VISUAL-PRESETS.md](docs/VISUAL-PRESETS.md)。第一轮分阶段记录见
+[docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
 
 ## 1. 环境与产物
@@ -28,12 +31,19 @@ cd /Users/akaze/Pulse
 # Release 构建 → 组装 .app → 签名 → codesign --verify
 ./scripts/build-app.sh
 
-# 31 个核心单元测试（Swift Testing/XCTest，无第三方依赖）
+# 37 个核心单元测试（Swift Testing/XCTest，无第三方依赖）
 ./scripts/test.sh
 
 # 画质回归自测：零脉冲严格透明、ambient、六模块 A/B、滚动/移动/切换运动抑制
 PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --fx-quality-self-test \
   --report "$PWD/docs/logs/my-fx-quality.json"
+
+# 1.2.0：4 预设 × 8 场景 × 3 脉冲矩阵 + 运动/白区/色相检查；可同时导出调试 PNG
+PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --fx-preset-self-test \
+  --report "$PWD/docs/logs/my-preset-quality.json" --debug-dump-dir "$PWD/docs/tmp/debug"
+
+# 1.2.0 四预设 live 受控画布截图（pulse=.5）；以及选一个预设正常使用
+PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --preset dark-neon --duration 20
 
 # 真实屏幕 Effect OFF/ON 对比（受控静态画布；截图 + 数值比较）
 ./scripts/quality-ab-test.sh "$PWD/docs/quality/final-ab"
@@ -102,7 +112,7 @@ Chromatic Aberration 并加强 Bloom/色度，用于验证模块开关。
 | Audio-reactive Exposure | overlay +0.70 EV / post +0.35 EV at pulse=1 | `exp2(pulse×EV)`；覆盖层用 `1-exp(-x)` 软肩，全帧模式用 0.75 拐点 soft-clip |
 | Multi-scale Bloom | 3 级 1/2、1/4、1/8；权重 .45/.33/.22；强度 1.10 | 4-tap downsample + 可分离 9-tap Gaussian；仅新采集帧计算并缓存 |
 | Dynamic Color Grading | overlay sat 1.22+pulse×.26、+pulse×.08 暖色；post sat 1.06+pulse×.12… | 覆盖层**只分级生成的光**；`--post-process` 才分级源帧像素 |
-| Source-color-aware Edge Glow | 10 px 半径取最饱和邻色，85% 邻色 + 15% 边缘色，色度×1.65，冷色 accent 0.14 | Scharr 3×3 阈值 .055/.20；RGBA16F 光层（RGB 光，A 边缘强度）；不使用统一颜色粗线 |
+| Source-color-aware Edge Glow | 10–14 px 半径、4 对角平滑加权邻色；源色×1.65–2.05 + 可旋转 accent；1.2.0 增原色增益/背景借色 | Scharr 3×3 阈值 .045–.065 / .17–.21；RGBA16F 光层（RGB 光，A 边缘强度）；不使用统一颜色粗线 |
 | Optional Chromatic Aberration | 默认关闭；showcase 中 overlay 3.5 px @pulse=1 | R/B 通道径向偏移，随 pulse 缩放；覆盖层只偏移光层，不碰桌面像素 |
 
 **1.1.0 画质修复对默认值的调整**（以下以 `docs/fx-default.json` 为准；上表是模块参数量级）：
@@ -114,8 +124,8 @@ Chromatic Aberration 并加强 Bloom/色度，用于验证模块开关。
   Overlay 路径不绑定/不采样 source 纹理；source 只供独立的 `--post-process` 全帧模式使用。
 - **默认采集**：60 FPS 目标、原生 6016×3384 细节层（`--capture-fps`、`--capture-scale` 可调）；
   Bloom 仍为独立低分辨率金字塔 3008×1692 → 1504×846 → 752×423。
-- **运动自适应**：`motionSuppression={enabled:true, differenceLow:0.015, differenceHigh:0.055,
-  dilationTexels:6, strength:1.0}`；逐帧低分辨率 luma 差分（两张 luma ping-pong、不累加历史），
+- **运动自适应**：`motionSuppression={enabled:true, differenceLow:0.008, differenceHigh:0.030,
+  dilationTexels:8, strength:1.0}`；逐帧低分辨率 luma 差分（两张 luma ping-pong、不累加历史），
   变化区光效归零；`--no-motion-suppression` 可关闭。SCK dirtyRects 对全屏 layer-backed demo
   会退化成全屏，不用于抑制（见质量报告）。
 - **六模块开关**：`--fx-disable highlight,exposure,bloom,grading,edge,chromatic`（或 `all`）；
@@ -129,6 +139,26 @@ Chromatic Aberration 并加强 Bloom/色度，用于验证模块开关。
 **独立全帧后处理模式**：`--post-process` 是显式 opt-in 的独立模式。它把采集帧重新显示并经
 全帧动态色彩分级、CA、Bloom 与曝光。它**不再满足“不重画桌面”的默认约束**，因此延迟与
 亮度表现单独记录（见 POC-03 报告）；默认 overlay 不受影响。
+
+### 3.2.1 1.2.0 局部亮度自适应与视觉配置
+
+- **算法**：仅在新采集帧上由 GPU 计算 detail/16（6K 下 376×211）的 RGBA16F 局部统计图
+  （R=局部平均 luma、G=局部 luma 标准差、B=局部平均饱和度；9-tap 预筛 + H/V 9-tap Gaussian），
+  feature 与 composite 采样同一张图，纯前馈、无历史、不读合成输出，因此不会亮度泵动。
+  暗/亮/近白三段连续 smoothstep 权重分别调整 edge、bloom、exposure、highlight、color 增益；
+  暗区高对比/高饱和再加成；white 近白区把 bloom/highlight/exposure 压到近零，只留细边光。
+- **源色 Edge Glow**：平滑加权 4 对角邻色、背景亮时提高借色比例、`originalColorGain` 原色增强、
+  `accentHueDegrees` 可配置辅助色色相偏移；白字/高亮仍走 hot-luma 保护，绝不重绘源像素。
+- **脉冲层次**：同一份音频包络经 `ModulePulseMapper` 生成 edge（快）、bloom（柔）、exposure
+  （短/峰值偏向）、grading（平滑）、chromatic（强瞬态阈值）各自的活动；六个模块仍独立开关。
+- **四预设**：`--preset balanced|dark-neon|light-adaptive|immersive` 或 `--config docs/presets/<name>.json`。
+  Balanced 默认；Immersive 默认 Ambient level .10（可选，`--no-ambient` 后零脉冲严格透明）。
+  参数表见 [docs/VISUAL-PRESETS.md](docs/VISUAL-PRESETS.md) 与 `docs/presets/*.json`。
+- **调试视图**：`--debug-view luminance|adaptation|edge|bloom|light|motion`（opaque 诊断图；
+  默认 off；`adaptation` 图例 R=暗区权重、G=局部对比度、B=亮区权重）。`--fx-preset-self-test`
+  （可加 `--debug-dump-dir`）输出 4×8×3=96 个受控样本 + 16 个运动样本的完整 JSON 与 PNG。
+- **兼容性**：配置 schema 3；1.1.0 的 schema 2 遇到的新字段自动补默认并升级。1.1.0 的
+  60 FPS/原生细节/独立 Bloom/运动抑制/鼠标穿透/系统音频 DSP 全部保留。
 
 ### 3.3 音频响应与固定节拍
 
@@ -174,6 +204,9 @@ Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（�
 `--fx-disable LIST`、`--ambient` / `--no-ambient`、`--motion-suppression` /
 `--no-motion-suppression`、`--fx-quality-self-test`、`--effects-off`、
 `--demo-canvas-static`、`--pulse-override F`（画质 A/B 诊断用固定 pulse）。
+1.2.0 新增：`--preset NAME`（balanced / dark-neon / light-adaptive / immersive）、
+`--debug-view MODE`（luminance / adaptation / edge / bloom / light / motion，off 为默认）、
+`--fx-preset-self-test`、`--debug-dump-dir DIR`（配合 preset self-test 导出 PNG 调试视图）。
 
 ## 4. 目录结构
 
@@ -189,6 +222,9 @@ Sources/PulseEdgeCore/               纯算法核心（可单测）
   AudioResponseTuning.swift          音频 tuning JSON（支持 partial decode + clamp）
   BiquadFilter.swift                 4 阶可配置带通（Double 精度）
   AudioReactiveAnalyzer.swift        带通→RMS→自适应瞬态→envelope，线程安全实时更新
+  LocalLuminanceAdaptation.swift     1.2.0 局部亮度/对比度/饱和度自适应配置
+  VisualPulseResponse.swift          PulseCurve / ModulePulseState / ModulePulseMapper
+  FXPresets.swift                    Balanced/Dark Neon/Light Adaptive/Immersive 内置预设
 Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
   main.swift, CLIOptions.swift, AppDelegate.swift, StatusBarController.swift
   OverlayWindow.swift, OverlayMetalView.swift, OverlayController.swift
@@ -206,13 +242,18 @@ Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
   PerformanceMonitor.swift           CPU/内存/GPU/FPS 采样
   GPUEdgeSelfTest.swift              无窗口 Metal 管线自检
   FXQualitySelfTest.swift            画质回归：零脉冲/ambient/模块 A/B/运动抑制
+  FXPresetQualityTest.swift          1.2.0 4 预设 × 8 场景 × 3 pulse + 运动矩阵
   Resources/Info.plist, PulseEdge.entitlements
-Tests/PulseEdgeCoreTests/             31 个 XCTest
+Tests/PulseEdgeCoreTests/             37 个 XCTest
 scripts/build-app.sh, run-app.sh, test.sh
 scripts/quality-ab-test.sh, image-quality-compare.swift  live OFF/ON 画质对比
+scripts/preset-live-capture.sh       1.2.0 四预设 live 受控画布截图
 docs/POC-REPORT.md                    分阶段技术验证报告（本文件是摘要）
 docs/quality/QUALITY-REPORT.md        1.1.0 画质根因/证据/修复/对比报告
-docs/quality/evidence/                画质修复证据图（OFF/ON、运动抑制）
+docs/quality/1.2.0-REPORT.md          1.2.0 自适应算法/预设/测试/性能回归报告
+docs/VISUAL-PRESETS.md                四预设与全部新参数的视觉配置指南
+docs/presets/*.json                   四个完整 schema3 预设配置
+docs/quality/evidence/                画质证据图（OFF/ON、运动、预设 contact sheet、debug/）
 docs/fx-default.json, fx-showcase.json, audio-tuning-default.json
 docs/fixtures/pulse_120bpm_80hz_12s.wav
 docs/evidence/                        受控画布截图、波形图、对照图
@@ -221,6 +262,15 @@ docs/logs/                            每阶段 JSON / 日志 / CSV / 性能采�
 
 ## 5. 实测结果摘要（详见报告）
 
+- **视觉优化版 1.2.0 默认 Balanced（同机 1.1.0 worktree 交替 live，15 s + 受控 WAV）**：
+  `--fx-preset-self-test` **11/11**（4 预设×8 场景×3 pulse=96 样本 + 16 运动样本）；
+  live OFF/ON：pulse=0 平均通道差 **0.00172/255**、>2/255 像素 0.0106%；pulse=1
+  Scharr 清晰度 **1.289×**、平均亮度 **+1.522/255**、min −7.358/255。性能两轮
+  render **59.74 / 60.00 FPS**、capture 53.17 / 51.79 FPS、CPU 19.26 / 20.49% 单核、
+  Footprint 718.5 / 719.2 MB、App Metal 9.09 / 10.49 ms/帧；1.1.0 对照 59.89 / 59.38、
+  54.38 / 52.09、20.08 / 18.79、713.9 / 735.7、9.04 / 7.71 → App Metal 平均增加
+  **+1.41 ms（约 +17%）**，60 FPS 目标保持。一次外部性异常轮 50.25 FPS（见报告 6.6）。
+  **1.2.0 尚未经过真实桌面人工验收**；详情 [1.2.0-REPORT](docs/quality/1.2.0-REPORT.md)。
 - **质量修复版 1.1.0 默认（17 s live，60 FPS 目标 / 1.0× 原生细节）**：
   `passed=true`；capture 6016×3384、实测 **54.50 FPS**；render 59.85 FPS；
   handoff 894 提交 = 894 消费（replaced 0）；App Metal 6.83 ms/帧（≈40.9% 60 Hz 预算）；
@@ -230,7 +280,8 @@ docs/logs/                            每阶段 JSON / 日志 / CSV / 性能采�
   **零脉冲 OFF/ON 在 9,413,391 个像素上 0 像素不同；pulse=1 的 Scharr 清晰度比 1.25、
   平均亮度 +1.39/255、无变暗/糊化。** 60×1.0 默认稳态：render 60.00 / capture 54.93 FPS；
   全矩阵与逐模块 A/B 见 [QUALITY-REPORT](docs/quality/QUALITY-REPORT.md)。
-- **单测**：31/31 通过；`--fx-quality-self-test` 12/12；GPU 自检 13/13；
+- **单测**：37/37 通过；`--fx-quality-self-test` 12/12；`--fx-preset-self-test` 11/11；
+  1.2.0 GPU 自检 13/13；1.1.0 GPU 自检 13/13；
   POC-01 overlay 合成点击 1/1 命中下方窗口。
 - **排除**：洋红探针 0/35,391 匹配；SCK 枚举自身窗口后显式 `excludingWindows`，捕获 dump 无 overlay。
 - **视觉**：质量修复见上；历史 POC-03 的“始终带 baseLevel 雾化”已由纯节拍默认取代，
@@ -259,6 +310,13 @@ docs/logs/                            每阶段 JSON / 日志 / CSV / 性能采�
   RMS/Attack/Release 与约 100 ms 峰值延迟），延迟数据以本机轨迹为准。
 - 单显示器、单一分辨率/刷新率；未验证长时间 soak、热节流、系统休眠唤醒、多显示器。
 - 没有完整设置 UI（用 JSON + 菜单实时调参）；没有 BPM 检测；`--post-process` 是显式独立模式。
+- **1.2.0 仍待真实桌面人工验收**；局部亮度自适应当前依赖 detail/16 的平滑统计图，
+  更细窄的深浅区域可能得到较宽的中间增益。高对比度白字在 pulse=1 时 Scharr 比会随预设
+  降至约 .73–.93（Bloom 填黑边是预期效果）；亮白页面仍有有界的细边光变暗（平均 <1/255，
+  white 区 bloom/highlight/exposure 已压到近零）。1.2 的 App Metal 成本平均比 1.1.0 高
+  +1.41 ms/帧（约 +17%），仍以 60 FPS 为目标；一次 50.25 FPS 外部性异常已记录。
+  1.2 默认 Immersive 带 Ambient .10（可选 `--no-ambient`），不是零脉冲全透明预设。
 - 不把编译通过/自动测试通过当作人工视觉验收通过；最终人工验收清单与标准在
   [docs/POC-REPORT.md](docs/POC-REPORT.md) 第 5 节与
-  [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md) 第 5 节。
+  [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md) 第 5 节，
+  以及 [docs/quality/1.2.0-REPORT.md](docs/quality/1.2.0-REPORT.md) 第 7 节。
