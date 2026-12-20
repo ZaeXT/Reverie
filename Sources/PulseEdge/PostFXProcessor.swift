@@ -2,6 +2,37 @@ import Foundation
 import Metal
 import PulseEdgeCore
 
+struct AdaptationUniforms {
+    var enabled: Float
+    var strength: Float
+    var darkLuma: Float
+    var midLuma: Float
+    var brightLuma: Float
+    var whiteLuma: Float
+    var contrastLow: Float
+    var contrastHigh: Float
+    var saturationLow: Float
+    var saturationHigh: Float
+    var darkEdgeGain: Float
+    var darkBloomGain: Float
+    var darkExposureGain: Float
+    var darkColorGain: Float
+    var darkHighlightGain: Float
+    var lightEdgeGain: Float
+    var lightBloomGain: Float
+    var lightExposureGain: Float
+    var lightColorGain: Float
+    var lightHighlightGain: Float
+    var whiteEdgeGain: Float
+    var whiteBloomGain: Float
+    var whiteExposureGain: Float
+    var whiteColorGain: Float
+    var whiteHighlightGain: Float
+    var contrastEdgeBoost: Float
+    var contrastBloomBoost: Float
+    var saturationColorBoost: Float
+}
+
 struct FeatureUniforms {
     var texelSize: SIMD2<Float>
     var edgeEnabled: Float
@@ -17,7 +48,12 @@ struct FeatureUniforms {
     var glowCoolAccent: Float
     var glowColorRadius: Float
     var glowNeighborMix: Float
+    var glowOriginalColorGain: Float
+    var glowBackgroundInfluence: Float
+    var glowAccentHueRadians: Float
+    var glowAccentStrength: Float
     var pad2: Float = 0
+    var adaptation: AdaptationUniforms
 }
 
 struct BloomDownsampleUniforms {
@@ -40,6 +76,11 @@ struct MotionAnalysisUniforms {
     var pad2: Float = 0
 }
 
+struct LuminancePrefilterUniforms {
+    var stepUV: SIMD2<Float>
+    var pad: SIMD2<Float> = .zero
+}
+
 struct CompositeUniforms {
     var pulse: Float
     var featureInvW: Float
@@ -55,7 +96,9 @@ struct CompositeUniforms {
     var bloomWeight1: Float
     var bloomWeight2: Float
     var exposureGain: Float
-    var baseActivity: Float
+    var edgeActivity: Float
+    var bloomActivity: Float
+    var exposureActivity: Float
     var gradeSaturation: Float
     var gradeTemperature: Float
     var gradeContrast: Float
@@ -72,8 +115,7 @@ struct CompositeUniforms {
     var maxAlpha: Float
     var motionEnabled: Float
     var motionStrength: Float
-    var pad0: Float = 0
-    var pad1: Float = 0
+    var adaptation: AdaptationUniforms
 }
 
 struct BloomLevel {
@@ -107,6 +149,10 @@ final class PostFXProcessor {
     let lumaTextures: [MTLTexture]
     let motionWidth: Int
     let motionHeight: Int
+    let adaptationWidth: Int
+    let adaptationHeight: Int
+    let luminanceStatsTexture: MTLTexture
+    let luminanceStatsScratch: MTLTexture
     let bloomLevels: [BloomLevel]
     let featureWidth: Int
     let featureHeight: Int
@@ -127,6 +173,8 @@ final class PostFXProcessor {
         self.featureHeight = max(featureSize.height, 2)
         self.motionWidth = max(2, self.featureWidth / 4)
         self.motionHeight = max(2, self.featureHeight / 4)
+        self.adaptationWidth = max(2, self.featureWidth / 8)
+        self.adaptationHeight = max(2, self.featureHeight / 8)
         self.storageMode = storageMode
         let library = try MetalEdgeFactory.loadLibrary(device: device)
         self.pipelines = try MetalEdgeFactory.makeEdgePipelines(device: device, library: library)
@@ -170,6 +218,20 @@ final class PostFXProcessor {
             lumas.append(luma)
         }
         self.lumaTextures = lumas
+        self.luminanceStatsTexture = try Self.makeLightTexture(
+            device: device,
+            width: self.adaptationWidth,
+            height: self.adaptationHeight,
+            label: "PulseEdge.FX.LuminanceStats",
+            storageMode: storageMode
+        )
+        self.luminanceStatsScratch = try Self.makeLightTexture(
+            device: device,
+            width: self.adaptationWidth,
+            height: self.adaptationHeight,
+            label: "PulseEdge.FX.LuminanceStats.Scratch",
+            storageMode: storageMode
+        )
 
         var levels: [BloomLevel] = []
         var levelWidth = self.featureWidth
@@ -230,6 +292,11 @@ final class PostFXProcessor {
             return false
         }
 
+        guard encodeLuminanceStats(
+            sourceTexture: sourceTexture,
+            commandBuffer: commandBuffer
+        ) else { return false }
+
         guard let featureEncoder = commandBuffer.makeRenderCommandEncoder(
             descriptor: colorPass(target: featureTexture, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0))
         ) else {
@@ -243,6 +310,7 @@ final class PostFXProcessor {
         )
         featureEncoder.setRenderPipelineState(pipelines.featureExtract)
         featureEncoder.setFragmentTexture(sourceTexture, index: 0)
+        featureEncoder.setFragmentTexture(luminanceStatsTexture, index: 1)
         featureEncoder.setFragmentSamplerState(linearSampler, index: 0)
         featureEncoder.setFragmentBytes(&featureUniforms, length: MemoryLayout<FeatureUniforms>.stride, index: 0)
         featureEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
@@ -281,6 +349,48 @@ final class PostFXProcessor {
         }
 
         hasSourceState = true
+        return true
+    }
+
+    private func encodeLuminanceStats(
+        sourceTexture: MTLTexture,
+        commandBuffer: MTLCommandBuffer
+    ) -> Bool {
+        // 1) 9-tap prefilter at detail/8 produces (mean luma, luma stddev,
+        //    mean saturation). 2) separable 9-tap Gaussian blurs the map so
+        //    thresholds transition smoothly across dark/light region borders.
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(
+            descriptor: colorPass(target: luminanceStatsTexture, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0))
+        ) else { return false }
+        encoder.label = "FX.LuminancePrefilter"
+        var uniforms = LuminancePrefilterUniforms(
+            stepUV: SIMD2<Float>(
+                0.85 / Float(max(adaptationWidth, 1)),
+                0.85 / Float(max(adaptationHeight, 1))
+            ),
+            pad: .zero
+        )
+        encoder.setRenderPipelineState(pipelines.luminancePrefilter)
+        encoder.setFragmentTexture(sourceTexture, index: 0)
+        encoder.setFragmentSamplerState(linearSampler, index: 0)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<LuminancePrefilterUniforms>.stride, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+
+        guard encodeBlur(
+            source: luminanceStatsTexture,
+            destination: luminanceStatsScratch,
+            direction: SIMD2<Float>(1, 0),
+            commandBuffer: commandBuffer,
+            label: "FX.LuminanceStats.H"
+        ) else { return false }
+        guard encodeBlur(
+            source: luminanceStatsScratch,
+            destination: luminanceStatsTexture,
+            direction: SIMD2<Float>(0, 1),
+            commandBuffer: commandBuffer,
+            label: "FX.LuminanceStats.V"
+        ) else { return false }
         return true
     }
 
@@ -428,8 +538,10 @@ final class PostFXProcessor {
             // a source texture. The default overlay must not sample/re-display it.
             encoder.setFragmentTexture(sourceTexture, index: 4)
             encoder.setFragmentTexture(motionMaskTexture, index: 5)
+            encoder.setFragmentTexture(luminanceStatsTexture, index: 6)
         } else {
             encoder.setFragmentTexture(motionMaskTexture, index: 4)
+            encoder.setFragmentTexture(luminanceStatsTexture, index: 5)
         }
         encoder.setFragmentSamplerState(linearSampler, index: 0)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<CompositeUniforms>.stride, index: 0)
@@ -449,6 +561,39 @@ final class PostFXProcessor {
 
     // MARK: - Uniform construction
 
+    static func makeAdaptationUniforms(_ a: LocalLuminanceAdaptation) -> AdaptationUniforms {
+        AdaptationUniforms(
+            enabled: a.enabled ? 1 : 0,
+            strength: min(max(a.strength, 0), 1),
+            darkLuma: min(max(a.darkLuma, 0), 0.95),
+            midLuma: min(max(a.midLuma, a.darkLuma + 0.01), 0.98),
+            brightLuma: min(max(a.brightLuma, 0), 0.99),
+            whiteLuma: min(max(a.whiteLuma, a.brightLuma + 0.01), 0.995),
+            contrastLow: max(a.contrastLow, 0),
+            contrastHigh: max(a.contrastHigh, a.contrastLow + 0.001),
+            saturationLow: max(a.saturationLow, 0),
+            saturationHigh: max(a.saturationHigh, a.saturationLow + 0.001),
+            darkEdgeGain: max(a.darkEdgeGain, 0),
+            darkBloomGain: max(a.darkBloomGain, 0),
+            darkExposureGain: max(a.darkExposureGain, 0),
+            darkColorGain: max(a.darkColorGain, 0),
+            darkHighlightGain: max(a.darkHighlightGain, 0),
+            lightEdgeGain: max(a.lightEdgeGain, 0),
+            lightBloomGain: max(a.lightBloomGain, 0),
+            lightExposureGain: max(a.lightExposureGain, 0),
+            lightColorGain: max(a.lightColorGain, 0),
+            lightHighlightGain: max(a.lightHighlightGain, 0),
+            whiteEdgeGain: max(a.whiteEdgeGain, 0),
+            whiteBloomGain: max(a.whiteBloomGain, 0),
+            whiteExposureGain: max(a.whiteExposureGain, 0),
+            whiteColorGain: max(a.whiteColorGain, 0),
+            whiteHighlightGain: max(a.whiteHighlightGain, 0),
+            contrastEdgeBoost: max(a.contrastEdgeBoost, 0),
+            contrastBloomBoost: max(a.contrastBloomBoost, 0),
+            saturationColorBoost: max(a.saturationColorBoost, 0)
+        )
+    }
+
     static func makeFeatureUniforms(
         configuration: PulseFXConfiguration,
         featureWidth: Int,
@@ -460,6 +605,7 @@ final class PostFXProcessor {
         let high = min(max(edge.highThreshold, low + 0.002), 1.5)
         let hlLow = min(max(highlight.lumaLow, 0.0), 0.98)
         let hlHigh = min(max(highlight.lumaHigh, hlLow + 0.002), 1.5)
+        let style = configuration.edgeColorStyle
         return FeatureUniforms(
             texelSize: SIMD2<Float>(1.0 / Float(max(featureWidth, 1)), 1.0 / Float(max(featureHeight, 1))),
             edgeEnabled: edge.enabled ? 1 : 0,
@@ -474,7 +620,12 @@ final class PostFXProcessor {
             glowSaturation: max(0, edge.saturationBoost),
             glowCoolAccent: min(max(edge.coolAccent, 0), 1),
             glowColorRadius: max(1, edge.colorSampleRadiusPixels),
-            glowNeighborMix: min(max(edge.neighborColorMix, 0), 1)
+            glowNeighborMix: min(max(edge.neighborColorMix, 0), 1),
+            glowOriginalColorGain: style.enabled ? max(0.01, style.originalColorGain) : 1,
+            glowBackgroundInfluence: style.enabled ? min(max(style.backgroundInfluence, 0), 1) : 0,
+            glowAccentHueRadians: style.enabled ? style.accentHueDegrees * .pi / 180 : 0,
+            glowAccentStrength: style.enabled ? max(0, style.accentStrength) : 1,
+            adaptation: Self.makeAdaptationUniforms(configuration.localAdaptation)
         )
     }
 
@@ -556,7 +707,9 @@ final class PostFXProcessor {
             bloomWeight1: weights.1,
             bloomWeight2: weights.2,
             exposureGain: exposureGain,
-            baseActivity: activity,
+            edgeActivity: activity,
+            bloomActivity: activity,
+            exposureActivity: activity,
             gradeSaturation: enabledGrade ? saturation : 1,
             gradeTemperature: enabledGrade ? temperature : 0,
             gradeContrast: enabledGrade ? contrast : 1,
@@ -572,7 +725,8 @@ final class PostFXProcessor {
             glowOpacity: min(max(configuration.overlayBlend.glowOpacity, 0), 1),
             maxAlpha: min(max(configuration.overlayBlend.maxAlpha, 0), 1),
             motionEnabled: configuration.motionSuppression.enabled ? 1 : 0,
-            motionStrength: min(max(configuration.motionSuppression.strength, 0), 1)
+            motionStrength: min(max(configuration.motionSuppression.strength, 0), 1),
+            adaptation: Self.makeAdaptationUniforms(configuration.localAdaptation)
         )
     }
 }

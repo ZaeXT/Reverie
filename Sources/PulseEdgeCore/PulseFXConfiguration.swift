@@ -22,12 +22,18 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
     /// Overlay-only alpha/compositing controls. They change how generated light
     /// is source-over blended, never the original desktop pixels.
     public var overlayBlend: OverlayBlend
+    /// 1.2.0: GPU local luminance adaptation (dark / neutral / bright / white zones).
+    public var localAdaptation: LocalLuminanceAdaptation
+    /// 1.2.0: improved source-colour-aware edge glow colour selection.
+    public var edgeColorStyle: EdgeColorStyle
+    /// 1.2.0: per-visual-module response curves over the shared audio envelope.
+    public var modulePulseResponse: ModulePulseResponse
     /// Scales the additive light layers in the independent --post-process mode
     /// so the re-rendered frame stays close to the original desktop exposure.
     public var postProcessEffectStrength: Float
 
     public init(
-        schemaVersion: Int = 2,
+        schemaVersion: Int = 3,
         highlightExtraction: HighlightExtraction = HighlightExtraction(),
         audioReactiveExposure: AudioReactiveExposure = AudioReactiveExposure(),
         multiScaleBloom: MultiScaleBloom = MultiScaleBloom(),
@@ -37,7 +43,10 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         postProcessEffectStrength: Float = 0.55,
         ambient: AmbientMode = AmbientMode(),
         motionSuppression: MotionSuppression = MotionSuppression(),
-        overlayBlend: OverlayBlend = OverlayBlend()
+        overlayBlend: OverlayBlend = OverlayBlend(),
+        localAdaptation: LocalLuminanceAdaptation = LocalLuminanceAdaptation(),
+        edgeColorStyle: EdgeColorStyle = EdgeColorStyle(),
+        modulePulseResponse: ModulePulseResponse = ModulePulseResponse()
     ) {
         self.schemaVersion = schemaVersion
         self.highlightExtraction = highlightExtraction
@@ -50,6 +59,36 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         self.ambient = ambient
         self.motionSuppression = motionSuppression
         self.overlayBlend = overlayBlend
+        self.localAdaptation = localAdaptation
+        self.edgeColorStyle = edgeColorStyle
+        self.modulePulseResponse = modulePulseResponse
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, highlightExtraction, audioReactiveExposure, multiScaleBloom
+        case dynamicColorGrading, sourceColorAwareEdgeGlow, chromaticAberration
+        case postProcessEffectStrength, ambient, motionSuppression, overlayBlend
+        case localAdaptation, edgeColorStyle, modulePulseResponse
+    }
+
+    /// Schema 2 (1.1.0) documents do not contain the three 1.2.0 keys. Decode
+    /// them as their defaults so existing customised presets keep loading.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        highlightExtraction = try container.decode(HighlightExtraction.self, forKey: .highlightExtraction)
+        audioReactiveExposure = try container.decode(AudioReactiveExposure.self, forKey: .audioReactiveExposure)
+        multiScaleBloom = try container.decode(MultiScaleBloom.self, forKey: .multiScaleBloom)
+        dynamicColorGrading = try container.decode(DynamicColorGrading.self, forKey: .dynamicColorGrading)
+        sourceColorAwareEdgeGlow = try container.decode(SourceColorAwareEdgeGlow.self, forKey: .sourceColorAwareEdgeGlow)
+        chromaticAberration = try container.decode(ChromaticAberration.self, forKey: .chromaticAberration)
+        postProcessEffectStrength = try container.decodeIfPresent(Float.self, forKey: .postProcessEffectStrength) ?? 0.55
+        ambient = try container.decodeIfPresent(AmbientMode.self, forKey: .ambient) ?? AmbientMode()
+        motionSuppression = try container.decodeIfPresent(MotionSuppression.self, forKey: .motionSuppression) ?? MotionSuppression()
+        overlayBlend = try container.decodeIfPresent(OverlayBlend.self, forKey: .overlayBlend) ?? OverlayBlend()
+        localAdaptation = try container.decodeIfPresent(LocalLuminanceAdaptation.self, forKey: .localAdaptation) ?? LocalLuminanceAdaptation()
+        edgeColorStyle = try container.decodeIfPresent(EdgeColorStyle.self, forKey: .edgeColorStyle) ?? EdgeColorStyle()
+        modulePulseResponse = try container.decodeIfPresent(ModulePulseResponse.self, forKey: .modulePulseResponse) ?? ModulePulseResponse()
     }
 
     public static let `default` = PulseFXConfiguration()
@@ -57,10 +96,13 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
     public static func load(from url: URL) throws -> PulseFXConfiguration {
         let data = try Data(contentsOf: url)
         let decoder = JSONDecoder()
-        let config = try decoder.decode(PulseFXConfiguration.self, from: data)
-        guard config.schemaVersion == 2 else {
+        var config = try decoder.decode(PulseFXConfiguration.self, from: data)
+        guard (2...3).contains(config.schemaVersion) else {
             throw PulseFXConfigurationError.unsupportedSchema(config.schemaVersion)
         }
+        // Upgrade schema-2 documents transparently; new keys were filled with
+        // their 1.2.0 defaults by init(from:) above.
+        config.schemaVersion = 3
         return config
     }
 
@@ -194,7 +236,7 @@ public enum PulseFXConfigurationError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unsupportedSchema(let version):
-            return "Unsupported FX configuration schemaVersion \(version); expected 2 (regenerate with --write-default-config)"
+            return "Unsupported FX configuration schemaVersion \(version); expected 2 or 3 (regenerate with --write-default-config)"
         }
     }
 }

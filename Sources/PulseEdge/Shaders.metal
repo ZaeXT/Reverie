@@ -80,6 +80,144 @@ static inline float3 pulseEdgeSoftClip(float3 x) {
 }
 
 // ---------------------------------------------------------------------------
+// 1.2.0: local luminance adaptation. The stats map is generated from the
+// captured desktop at a low resolution (detail/8) and blurred; it never
+// depends on the rendered pulse, so there is no feedback-driven brightness
+// pumping. Fields are ordered identically to Swift AdaptationUniforms.
+// ---------------------------------------------------------------------------
+
+struct AdaptationUniforms {
+    float enabled;
+    float strength;
+    float darkLuma;
+    float midLuma;
+    float brightLuma;
+    float whiteLuma;
+    float contrastLow;
+    float contrastHigh;
+    float saturationLow;
+    float saturationHigh;
+    float darkEdgeGain;
+    float darkBloomGain;
+    float darkExposureGain;
+    float darkColorGain;
+    float darkHighlightGain;
+    float lightEdgeGain;
+    float lightBloomGain;
+    float lightExposureGain;
+    float lightColorGain;
+    float lightHighlightGain;
+    float whiteEdgeGain;
+    float whiteBloomGain;
+    float whiteExposureGain;
+    float whiteColorGain;
+    float whiteHighlightGain;
+    float contrastEdgeBoost;
+    float contrastBloomBoost;
+    float saturationColorBoost;
+};
+
+struct AdaptationGains {
+    float edge;
+    float bloom;
+    float exposure;
+    float highlight;
+    float color;
+};
+
+static inline AdaptationGains pulseEdgeAdaptationGains(
+    float3 stats,
+    constant AdaptationUniforms &a
+) {
+    AdaptationGains g = { 1.0, 1.0, 1.0, 1.0, 1.0 };
+    if (a.enabled < 0.5 || a.strength <= 0.00001) {
+        return g;
+    }
+
+    float localLuma = saturate(stats.r);
+    float contrast = saturate(stats.g);
+    float saturation = saturate(stats.b);
+    float dark = 1.0 - smoothstep(a.darkLuma, a.midLuma, localLuma);
+    float bright = smoothstep(a.brightLuma, a.whiteLuma, localLuma);
+    float white = smoothstep(a.whiteLuma, 1.0, localLuma);
+    float structure = smoothstep(a.contrastLow, a.contrastHigh, contrast);
+    float colorful = smoothstep(a.saturationLow, a.saturationHigh, saturation);
+
+    float edgeGain = mix(1.0, mix(a.darkEdgeGain, a.lightEdgeGain, bright), dark);
+    float bloomGain = mix(1.0, mix(a.darkBloomGain, a.lightBloomGain, bright), dark);
+    float exposureGain = mix(1.0, mix(a.darkExposureGain, a.lightExposureGain, bright), dark);
+    float colorGain = mix(1.0, mix(a.darkColorGain, a.lightColorGain, bright), dark);
+    float highlightGain = mix(1.0, mix(a.darkHighlightGain, a.lightHighlightGain, bright), dark);
+
+    edgeGain *= 1.0 + a.contrastEdgeBoost * structure * dark;
+    bloomGain *= 1.0 + a.contrastBloomBoost * structure * dark;
+    colorGain *= 1.0 + a.saturationColorBoost * colorful * dark;
+
+    // Near-white SDR headroom guard. Only a fine edge rim survives; exposure,
+    // highlight and Bloom are collapsed toward zero instead of trying to add
+    // light that a clipped white pixel cannot represent.
+    edgeGain = mix(edgeGain, a.whiteEdgeGain, white);
+    bloomGain = mix(bloomGain, a.whiteBloomGain, white);
+    exposureGain = mix(exposureGain, a.whiteExposureGain, white);
+    colorGain = mix(colorGain, a.whiteColorGain, white);
+    highlightGain = mix(highlightGain, a.whiteHighlightGain, white);
+
+    float s = saturate(a.strength);
+    g.edge = mix(1.0, edgeGain, s);
+    g.bloom = mix(1.0, bloomGain, s);
+    g.exposure = mix(1.0, exposureGain, s);
+    g.highlight = mix(1.0, highlightGain, s);
+    g.color = mix(1.0, colorGain, s);
+    return g;
+}
+
+static inline float3 pulseEdgeRotateHue(float3 color, float angleRadians) {
+    // Rodrigues rotation around the neutral (1,1,1)/sqrt(3) axis; a small
+    // colour-offset control for the auxiliary accent, not a colour-space claim.
+    const float3 axis = float3(0.57735026919, 0.57735026919, 0.57735026919);
+    float cs = cos(angleRadians);
+    float sn = sin(angleRadians);
+    return max(color * cs + cross(axis, color) * sn
+        + axis * dot(axis, color) * (1.0 - cs), 0.0);
+}
+
+struct LuminancePrefilterUniforms {
+    float2 stepUV;
+    float2 pad;
+};
+
+fragment float4 pulseEdgeLuminancePrefilterFragment(
+    FullscreenVertexOut in [[stage_in]],
+    texture2d<float> source [[texture(0)]],
+    sampler sourceSampler [[sampler(0)]],
+    constant LuminancePrefilterUniforms &u [[buffer(0)]]
+) {
+    float2 d = u.stepUV;
+    float2 uvs[9] = {
+        in.uv,
+        in.uv + float2(d.x, 0.0), in.uv - float2(d.x, 0.0),
+        in.uv + float2(0.0, d.y), in.uv - float2(0.0, d.y),
+        in.uv + float2(d.x, d.y), in.uv + float2(-d.x, d.y),
+        in.uv + float2(d.x, -d.y), in.uv + float2(-d.x, -d.y)
+    };
+    float sum = 0.0;
+    float sumSquared = 0.0;
+    float saturationSum = 0.0;
+    for (uint i = 0; i < 9; ++i) {
+        float3 c = saturate(source.sample(sourceSampler, uvs[i]).rgb);
+        float l = dot(c, kLumaRec709);
+        sum += l;
+        sumSquared += l * l;
+        float mx = max(c.r, max(c.g, c.b));
+        float mn = min(c.r, min(c.g, c.b));
+        saturationSum += mx > 0.0001 ? (mx - mn) / mx : 0.0;
+    }
+    float mean = sum / 9.0;
+    float variance = max(sumSquared / 9.0 - mean * mean, 0.0);
+    return float4(mean, sqrt(variance), saturationSum / 9.0, 1.0);
+}
+
+// ---------------------------------------------------------------------------
 // POC-03 module 1/5: Scharr edge + luminance highlight extraction +
 // source-colour-aware glow source. Output is linear HDR light in RGB and
 // edge strength in A.
@@ -100,7 +238,12 @@ struct FeatureUniforms {
     float glowCoolAccent;
     float glowColorRadius;
     float glowNeighborMix;
+    float glowOriginalColorGain;
+    float glowBackgroundInfluence;
+    float glowAccentHueRadians;
+    float glowAccentStrength;
     float pad2;
+    AdaptationUniforms adaptation;
 };
 
 static inline float pulseEdgeSaturation(float3 color) {
@@ -112,6 +255,7 @@ static inline float pulseEdgeSaturation(float3 color) {
 fragment float4 pulseEdgeFeatureFragment(
     FullscreenVertexOut in [[stage_in]],
     texture2d<float> source [[texture(0)]],
+    texture2d<float> luminanceStats [[texture(1)]],
     sampler sourceSampler [[sampler(0)]],
     constant FeatureUniforms &u [[buffer(0)]]
 ) {
@@ -133,45 +277,60 @@ fragment float4 pulseEdgeFeatureFragment(
     float gx = 3.0 * (tr - tl) + 10.0 * (mr - ml) + 3.0 * (br - bl);
     float gy = 3.0 * (bl - tl) + 10.0 * (bc - tc) + 3.0 * (br - tr);
     float magnitude = sqrt(gx * gx + gy * gy) / 16.0;
-    float edge = u.edgeEnabled * smoothstep(u.edgeLow, u.edgeHigh, magnitude);
+    float3 localStats = saturate(luminanceStats.sample(sourceSampler, uv).rgb);
+    AdaptationGains adapt = pulseEdgeAdaptationGains(localStats, u.adaptation);
+    float edge = u.edgeEnabled * smoothstep(u.edgeLow, u.edgeHigh, magnitude) * adapt.edge;
 
     // Rec.709 luminance highlight extraction, soft thresholds.
     float centerLuma = dot(centerSample, kLumaRec709);
     float highlight = 0.0;
     if (u.highlightEnabled > 0.5) {
-        highlight = smoothstep(u.highlightLow, u.highlightHigh, centerLuma) * u.highlightStrength;
+        highlight = smoothstep(u.highlightLow, u.highlightHigh, centerLuma) * u.highlightStrength * adapt.highlight;
     }
 
     float3 sourceLinear = pulseEdgeSRGBToLinear(centerSample);
-    // A white icon outline sitting on a blue fill would otherwise produce a
-    // white glow. Search a few pixels around the edge for the most chromatic
-    // material and borrow that chroma for the glow.
+    // 1.2.0: smooth 8-neighbour weighted chroma search. Weights prefer
+    // colourful neighbours that differ in luma from the centre (the classic
+    // white text on a coloured fill case) instead of a hard max pick.
     float radius = max(u.glowColorRadius, 1.0);
-    float3 neighborR = pulseEdgeSRGBToLinear(source.sample(sourceSampler, uv + dx * radius).rgb);
-    float3 neighborL = pulseEdgeSRGBToLinear(source.sample(sourceSampler, uv - dx * radius).rgb);
-    float3 neighborB = pulseEdgeSRGBToLinear(source.sample(sourceSampler, uv + dy * radius).rgb);
-    float3 neighborT = pulseEdgeSRGBToLinear(source.sample(sourceSampler, uv - dy * radius).rgb);
-    float3 bestColor = sourceLinear;
-    float bestSaturation = pulseEdgeSaturation(sourceLinear);
-    float candidateSaturation = pulseEdgeSaturation(neighborR);
-    if (candidateSaturation > bestSaturation) { bestColor = neighborR; bestSaturation = candidateSaturation; }
-    candidateSaturation = pulseEdgeSaturation(neighborL);
-    if (candidateSaturation > bestSaturation) { bestColor = neighborL; bestSaturation = candidateSaturation; }
-    candidateSaturation = pulseEdgeSaturation(neighborB);
-    if (candidateSaturation > bestSaturation) { bestColor = neighborB; bestSaturation = candidateSaturation; }
-    candidateSaturation = pulseEdgeSaturation(neighborT);
-    if (candidateSaturation > bestSaturation) { bestColor = neighborT; bestSaturation = candidateSaturation; }
-    float3 glowBase = mix(sourceLinear, bestColor, saturate(u.glowNeighborMix));
+    float2 direction = u.texelSize * radius;
+    const float2 directions[8] = {
+        float2(1.0, 0.0), float2(-1.0, 0.0), float2(0.0, 1.0), float2(0.0, -1.0),
+        float2(0.70710678, 0.70710678), float2(-0.70710678, 0.70710678),
+        float2(0.70710678, -0.70710678), float2(-0.70710678, -0.70710678)
+    };
+    float centerLinearLuma = dot(sourceLinear, kLumaRec709);
+    float3 weightedColor = float3(0.0);
+    float weightSum = 0.0;
+    for (uint i = 0; i < 8; ++i) {
+        float3 candidate = pulseEdgeSRGBToLinear(
+            source.sample(sourceSampler, uv + directions[i] * direction).rgb
+        );
+        float candidateSaturation = pulseEdgeSaturation(candidate);
+        float candidateLuma = dot(candidate, kLumaRec709);
+        float separation = smoothstep(0.015, 0.18, abs(candidateLuma - centerLinearLuma));
+        float weight = candidateSaturation * candidateSaturation * (0.35 + 0.65 * separation);
+        weightedColor += candidate * weight;
+        weightSum += weight;
+    }
+    float3 neighborColor = weightSum > 0.00001 ? weightedColor / weightSum : sourceLinear;
+    float localLuma = localStats.r;
+    float backgroundBright = smoothstep(u.adaptation.brightLuma, u.adaptation.whiteLuma, localLuma);
+    float neighborMix = saturate(
+        u.glowNeighborMix + u.glowBackgroundInfluence * backgroundBright * (1.0 - u.glowNeighborMix)
+    );
+    float3 glowBase = mix(sourceLinear, neighborColor, neighborMix);
 
     float linearLuma = dot(glowBase, kLumaRec709);
     float3 chroma = glowBase - float3(linearLuma);
-    float3 colorful = max(float3(linearLuma) + chroma * u.glowSaturation, 0.0);
+    float3 colorful = max(float3(linearLuma) + chroma * u.glowSaturation * u.glowOriginalColorGain, 0.0);
     float saturation = pulseEdgeSaturation(colorful);
 
     const float3 coolAccent = float3(0.0, 0.48, 1.0);
+    float3 accent = pulseEdgeRotateHue(coolAccent, u.glowAccentHueRadians);
     float3 sourceGlow = colorful * u.glowSourceMix
-        + coolAccent * (u.glowCoolAccent * (0.35 + 0.65 * (1.0 - saturation)));
-    float3 fallbackGlow = coolAccent * 0.80;
+        + accent * (u.glowCoolAccent * u.glowAccentStrength * (0.35 + 0.65 * (1.0 - saturation)));
+    float3 fallbackGlow = accent * 0.80;
     float3 glowColor = (u.glowEnabled > 0.5) ? sourceGlow : fallbackGlow;
 
     float3 edgeLight = glowColor * edge;
@@ -252,7 +411,9 @@ struct CompositeUniforms {
     float bloomWeight1;
     float bloomWeight2;
     float exposureGain;
-    float baseActivity;
+    float edgeActivity;
+    float bloomActivity;
+    float exposureActivity;
     float gradeSaturation;
     float gradeTemperature;
     float gradeContrast;
@@ -269,8 +430,7 @@ struct CompositeUniforms {
     float maxAlpha;
     float motionEnabled;
     float motionStrength;
-    float pad0;
-    float pad1;
+    AdaptationUniforms adaptation;
 };
 
 struct MotionAnalysisUniforms {
@@ -351,26 +511,37 @@ fragment float4 pulseEdgeOverlayCompositeFragment(
     texture2d<float> bloom1 [[texture(2)]],
     texture2d<float> bloom2 [[texture(3)]],
     texture2d<float> motionMask [[texture(4)]],
+    texture2d<float> luminanceStats [[texture(5)]],
     sampler linearSampler [[sampler(0)]],
     constant CompositeUniforms &u [[buffer(0)]]
 ) {
     float2 uv = in.uv;
-    float activity = saturate(u.baseActivity);
-    if (activity <= 0.00001) {
+    float edgeAct = saturate(u.edgeActivity);
+    float bloomAct = saturate(u.bloomActivity);
+    float exposureAct = saturate(u.exposureActivity);
+    float maxAct = max(edgeAct, max(bloomAct, exposureAct));
+    if (maxAct <= 0.00001) {
         return float4(0.0, 0.0, 0.0, 0.0);
     }
     if (u.motionEnabled > 0.5) {
         float unstable = saturate(motionMask.sample(linearSampler, uv).r);
-        activity *= 1.0 - saturate(unstable * u.motionStrength);
+        float stability = 1.0 - saturate(unstable * u.motionStrength);
+        edgeAct *= stability;
+        bloomAct *= stability;
+        exposureAct *= stability;
+        maxAct *= stability;
     }
-    if (activity <= 0.00001) {
+    if (maxAct <= 0.00001) {
         return float4(0.0, 0.0, 0.0, 0.0);
     }
 
     float2 radial = uv - 0.5;
-    float2 caUV = float2(radial.x * u.caPixels / max(u.dstWidth, 1.0),
-                         radial.y * u.caPixels / max(u.dstHeight, 1.0)) * 2.0;
-    float ca = u.caEnabled;
+    float3 stats = saturate(luminanceStats.sample(linearSampler, uv).rgb);
+    AdaptationGains gains = pulseEdgeAdaptationGains(stats, u.adaptation);
+    float localCAPixels = u.caPixels * gains.color;
+    float2 caUV = float2(radial.x * localCAPixels / max(u.dstWidth, 1.0),
+                         radial.y * localCAPixels / max(u.dstHeight, 1.0)) * 2.0;
+    float ca = (u.caEnabled > 0.5 && localCAPixels > 0.001) ? 1.0 : 0.0;
 
     float4 featureCenter = featureTexture.sample(linearSampler, uv);
     float3 featureRGB = featureCenter.rgb;
@@ -390,15 +561,23 @@ fragment float4 pulseEdgeOverlayCompositeFragment(
     }
 
     // Overlay mode consumes ONLY the feature/bloom light layers. The source
-    // texture is neither bound nor sampled by this pipeline.
-    float3 light = (featureRGB + bloomRGB * u.bloomStrength) * u.exposureGain * activity;
+    // texture is neither bound nor sampled by this pipeline. Per-module pulse
+    // activities and the local luminance gains are applied to their own layers.
+    float3 light = featureRGB * edgeAct;
+    if (u.bloomEnabled > 0.5) {
+        light += bloomRGB * u.bloomStrength * bloomAct * gains.bloom;
+    }
+    float localExposureGain = pow(max(u.exposureGain, 0.001), gains.exposure);
+    light *= localExposureGain;
 
     // Dynamic colour grading of generated light only. The desktop pixels under
     // the transparent overlay remain untouched.
     if (u.gradeEnabled > 0.5) {
+        float localSaturation = 1.0 + (u.gradeSaturation - 1.0) * gains.color;
+        float localTemperature = u.gradeTemperature * gains.color;
         float luma = dot(light, kLumaRec709);
-        light = max(mix(float3(luma), light, u.gradeSaturation), 0.0);
-        light *= float3(1.0 + 0.20 * u.gradeTemperature, 1.0, 1.0 - 0.24 * u.gradeTemperature);
+        light = max(mix(float3(luma), light, localSaturation), 0.0);
+        light *= float3(1.0 + 0.20 * localTemperature, 1.0, 1.0 - 0.24 * localTemperature);
         light = max(light, 0.0);
     }
 
@@ -410,11 +589,11 @@ fragment float4 pulseEdgeOverlayCompositeFragment(
     }
 
     float edgeCore = saturate(featureCenter.a) * step(0.5, u.edgeEnabled);
-    float edgeAlpha = edgeCore * u.edgeOpacity * activity;
+    float edgeAlpha = edgeCore * u.edgeOpacity * edgeAct;
     float mappedLuma = dot(toneMapped, kLumaRec709);
     float glowAlpha = saturate(mappedLuma) * u.glowOpacity;
     float alpha = saturate(max(edgeAlpha, glowAlpha));
-    alpha = min(alpha, u.maxAlpha * activity);
+    alpha = min(alpha, u.maxAlpha * maxAct);
 
     // A colored overlay with too little luminance can replace bright desktop
     // pixels with a dimmer color (the old "grey haze" bug). Keep subtle glows
@@ -442,6 +621,7 @@ fragment float4 pulseEdgePostCompositeFragment(
     texture2d<float> bloom2 [[texture(3)]],
     texture2d<float> sourceTexture [[texture(4)]],
     texture2d<float> motionMask [[texture(5)]],
+    texture2d<float> luminanceStats [[texture(6)]],
     sampler linearSampler [[sampler(0)]],
     constant CompositeUniforms &u [[buffer(0)]]
 ) {
@@ -482,8 +662,16 @@ fragment float4 pulseEdgePostCompositeFragment(
         float unstable = saturate(motionMask.sample(linearSampler, uv).r);
         stability = 1.0 - saturate(unstable * u.motionStrength);
     }
-    float3 light = (featureRGB + bloomRGB * u.bloomStrength) * u.baseActivity * stability;
-    float3 combined = (sourceRGB + light) * u.exposureGain;
+    float3 stats = saturate(luminanceStats.sample(linearSampler, uv).rgb);
+    AdaptationGains gains = pulseEdgeAdaptationGains(stats, u.adaptation);
+    float edgeAct = saturate(u.edgeActivity) * stability;
+    float bloomAct = saturate(u.bloomActivity) * stability;
+    float3 light = featureRGB * edgeAct;
+    if (u.bloomEnabled > 0.5) {
+        light += bloomRGB * u.bloomStrength * bloomAct * gains.bloom;
+    }
+    float localExposureGain = pow(max(u.exposureGain, 0.001), gains.exposure);
+    float3 combined = (sourceRGB + light) * localExposureGain;
     combined = pulseEdgeSoftClip(combined);
     float3 encoded = pulseEdgeLinearToSRGB(combined);
     if (u.gradeEnabled > 0.5) {

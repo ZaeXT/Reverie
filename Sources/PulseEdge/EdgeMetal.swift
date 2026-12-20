@@ -10,6 +10,7 @@ struct EdgeMetalPipelines {
     let postComposite: MTLRenderPipelineState
     let motionLuma: MTLRenderPipelineState
     let motionMask: MTLRenderPipelineState
+    let luminancePrefilter: MTLRenderPipelineState
 }
 
 enum MetalEdgeFactory {
@@ -82,6 +83,11 @@ enum MetalEdgeFactory {
                 label: "FX Motion Difference Mask (r8Unorm)",
                 fragmentName: "pulseEdgeMotionMaskFragment",
                 pixelFormat: .r8Unorm
+            ),
+            luminancePrefilter: try makePipeline(
+                label: "FX Luminance Stats Prefilter (RGBA16F)",
+                fragmentName: "pulseEdgeLuminancePrefilterFragment",
+                pixelFormat: .rgba16Float
             )
         )
     }

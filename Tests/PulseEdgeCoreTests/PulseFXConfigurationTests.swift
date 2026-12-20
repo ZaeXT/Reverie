@@ -34,7 +34,7 @@ final class PulseFXConfigurationTests: XCTestCase {
 
     func testQualityDefaultsUsePureBeatAndBoundedOverlay() {
         let config = PulseFXConfiguration.default
-        XCTAssertEqual(config.schemaVersion, 2)
+        XCTAssertEqual(config.schemaVersion, 3)
         XCTAssertFalse(config.ambient.enabled, "legacy haze must be opt-in")
         XCTAssertEqual(config.ambient.level, 0.18, accuracy: 1e-6)
         XCTAssertTrue(config.motionSuppression.enabled)

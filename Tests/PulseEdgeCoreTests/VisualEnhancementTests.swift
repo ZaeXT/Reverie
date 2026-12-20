@@ -1,0 +1,105 @@
+import XCTest
+@testable import PulseEdgeCore
+
+final class VisualEnhancementTests: XCTestCase {
+    func testLocalAdaptationDefaultsAreOrderedAndDirectional() {
+        let a = LocalLuminanceAdaptation()
+        XCTAssertTrue(a.enabled)
+        XCTAssertLessThan(a.darkLuma, a.midLuma)
+        XCTAssertLessThan(a.midLuma, a.brightLuma)
+        XCTAssertLessThan(a.brightLuma, a.whiteLuma)
+        XCTAssertLessThan(a.contrastLow, a.contrastHigh)
+        XCTAssertLessThan(a.saturationLow, a.saturationHigh)
+
+        // Dark: stronger glow; bright: restrained; near-white: SDR headroom guard.
+        XCTAssertGreaterThan(a.darkEdgeGain, 1)
+        XCTAssertGreaterThan(a.darkBloomGain, 1)
+        XCTAssertGreaterThan(a.darkExposureGain, 1)
+        XCTAssertLessThan(a.lightEdgeGain, 1)
+        XCTAssertLessThan(a.lightBloomGain, a.lightEdgeGain)
+        XCTAssertLessThan(a.lightExposureGain, 1)
+        XCTAssertLessThan(a.lightHighlightGain, a.lightBloomGain)
+        XCTAssertLessThan(a.whiteBloomGain, a.lightBloomGain)
+        XCTAssertEqual(a.whiteHighlightGain, 0, accuracy: 1e-6)
+        XCTAssertGreaterThan(a.whiteEdgeGain, a.whiteBloomGain)
+        XCTAssertGreaterThan(a.contrastEdgeBoost, 0)
+        XCTAssertGreaterThan(a.saturationColorBoost, 0)
+    }
+
+    func testLocalAdaptationAndEdgeStyleRoundTrip() throws {
+        var config = PulseFXConfiguration.default
+        config.localAdaptation.enabled = true
+        config.localAdaptation.darkBloomGain = 1.9
+        config.localAdaptation.whiteLuma = 0.86
+        config.edgeColorStyle.accentHueDegrees = 33
+        config.edgeColorStyle.backgroundInfluence = 0.72
+        config.edgeColorStyle.accentStrength = 1.4
+
+        let data = try JSONEncoder().encode(config)
+        let decoded = try JSONDecoder().decode(PulseFXConfiguration.self, from: data)
+        XCTAssertEqual(decoded, config)
+        XCTAssertEqual(decoded.localAdaptation.darkBloomGain, 1.9, accuracy: 1e-6)
+        XCTAssertEqual(decoded.edgeColorStyle.accentHueDegrees, 33, accuracy: 1e-6)
+    }
+
+    func testSchema2ConfigWithoutNewKeysMigratesToSchema3Defaults() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PulseEdgeSchema2-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appendingPathComponent("fx.json")
+
+        let encoded = try JSONEncoder().encode(PulseFXConfiguration.default)
+        var dictionary = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        dictionary["schemaVersion"] = 2
+        dictionary.removeValue(forKey: "localAdaptation")
+        dictionary.removeValue(forKey: "edgeColorStyle")
+        dictionary.removeValue(forKey: "modulePulseResponse")
+        let oldData = try JSONSerialization.data(withJSONObject: dictionary)
+        try oldData.write(to: url)
+
+        let loaded = try PulseFXConfiguration.load(from: url)
+        XCTAssertEqual(loaded.schemaVersion, 3)
+        XCTAssertEqual(loaded.localAdaptation, LocalLuminanceAdaptation())
+        XCTAssertEqual(loaded.edgeColorStyle, EdgeColorStyle())
+        XCTAssertEqual(loaded.modulePulseResponse, ModulePulseResponse())
+    }
+
+    func testModulePulseTargetsFormADistinctAudioVisualHierarchy() {
+        let response = ModulePulseResponse()
+        let zero = ModulePulseMapper.staticState(rawPulse: 0, response: response)
+        XCTAssertEqual(zero, .zero)
+
+        let mid = ModulePulseMapper.staticState(rawPulse: 0.5, response: response)
+        XCTAssertGreaterThan(mid.edge, mid.bloom)
+        XCTAssertGreaterThan(mid.bloom, mid.exposure)
+        XCTAssertGreaterThan(mid.grading, mid.exposure)
+        XCTAssertEqual(mid.chromatic, 0, "CA is reserved for strong transients")
+
+        let strong = ModulePulseMapper.staticState(rawPulse: 0.85, response: response)
+        XCTAssertGreaterThan(strong.chromatic, 0.3)
+        XCTAssertGreaterThan(strong.edge, strong.bloom)
+
+        let full = ModulePulseMapper.staticState(rawPulse: 1, response: response)
+        XCTAssertGreaterThanOrEqual(full.edge, 0.999)
+        XCTAssertGreaterThanOrEqual(full.bloom, 0.999)
+        XCTAssertGreaterThanOrEqual(full.exposure, 0.999)
+        XCTAssertGreaterThanOrEqual(full.grading, 0.999)
+        XCTAssertGreaterThanOrEqual(full.chromatic, 0.999)
+    }
+
+    func testModulePulseTemporalCurvesDifferAndEventuallySnapToZero() {
+        var mapper = ModulePulseMapper(configuration: ModulePulseResponse())
+        _ = mapper.update(rawPulse: 1, deltaTime: 0.016) // first call starts at target
+        let afterDrop = mapper.update(rawPulse: 0, deltaTime: 0.05)
+        XCTAssertLessThan(afterDrop.edge, afterDrop.bloom)
+        XCTAssertLessThan(afterDrop.bloom, afterDrop.grading)
+        XCTAssertLessThan(afterDrop.exposure, afterDrop.edge)
+        XCTAssertGreaterThan(afterDrop.chromatic, 0)
+
+        for _ in 0..<200 {
+            _ = mapper.update(rawPulse: 0, deltaTime: 0.05)
+        }
+        XCTAssertEqual(mapper.state, .zero, "tiny decay tails snap exactly to zero")
+    }
+}
