@@ -321,7 +321,83 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 1 --duration 3 --input-probe \
 
 ### POC-05 — 真实系统音频低频驱动
 
-尚未实施。
+**实现（按参考素材分析与追加音频响应要求）**
+
+- `AudioSampleDecoder`：ScreenCaptureKit 音频 `CMSampleBuffer` → mono Float32。实测 SCK 返回
+  **48 kHz、2 声道、32-bit float、Non-interleaved（formatFlags=41）**，解码器也支持 interleaved
+  Float32/64 与 16-bit PCM；`capturesAudio=true`、`excludesCurrentProcessAudio=true`。
+- `BandPassFilter`：**可配置 4 阶带通**（两级 high-pass biquad 级联 + 两级 low-pass biquad 级联，
+  每侧 24 dB/oct，Double 精度 Transposed DF-II，系数随采样率计算）。初始 **60–110 Hz**。
+  单元测试用 80 Hz 正弦通过，30 Hz 与 300 Hz 稳态 RMS 均被衰减到 in-band 的 1/10 以下。
+- 短时 RMS：**30 ms 滑动窗**，默认 **5 ms hop**（200 帧/秒），`sqrt(mean(x²))` 更新。
+- 自适应瞬态检测：`AudioReactiveAnalyzer` 维护
+  - 启动 220 ms warmup（基线快速适应，避免持续音开头单次误触发）；
+  - 快速上升/慢下降的自适应 baseline（默认 rise 380 ms / fall 180 ms）；
+  - 自适应 noise floor（下降快、上升 0.75 dB/s，+8 dB gate）；
+  - **动态阈值** `max(baseline × max(1.22, 1.85 − 0.45×sensitivity), gate)`；
+  - 连续 2 个 hop（10 ms）确认、绝对 `minimumBandRMS=0.012` 防底噪；
+  - **重复触发保护**：160 ms refractory（期间拒绝并计数）、触发后 re-arm 需要 RMS 跌到
+    lastPeak×0.55 以下或超时 1.2 s；
+  - 触发强度由超阈值比例与 sensitivity 自适应，之后送入与 POC-04 相同的
+    `TransientPulseEnvelope`（45 ms 对齐延迟、30 ms Attack 到 95%、Release 指数时间常数
+    220 ms）。全部按秒/dt 计算，**不依赖采样率**，且音频路径不硬编码 BPM、不使用全频段音量。
+- **实时调音**：菜单栏 `Audio Response` 子菜单提供 Sensitivity ±0.10、Attack ±5 ms、
+  Release ±20 ms、Reset；也支持 CLI `--sensitivity/--attack-ms/--release-ms/--low-hz/--high-hz/--rms-ms`
+  与 `--audio-tuning PATH`（partial JSON）。`AudioReactiveAnalyzer.updateTuning` 线程安全；
+  菜单修改立即作用于正在运行的音频分析器并更新菜单读数。
+- **音频停止保护**：SCK 在所有应用静音时可能不再交付 PCM buffer。若超过 80 ms 没收到
+  audio callback，`feedSilenceIfAudioStopped` 以 60 Hz 向分析器送入对应时长的数字静音，
+  让 envelope 继续走完 Release，避免脉冲冻结在最后值。
+- **测试隔离说明**：本机用户正在用 Apple Music 播放音乐（系统显示名「音乐」，
+  `com.apple.Music`），默认全系统音频捕获会把 Music 与测试 WAV 混合，导致额外的低频触发
+  （最初 live 测试出现 30 次触发而不是 20 次，这是混合系统音频的预期行为）。为避免暂停/改动
+  用户 Music，定量验收使用额外的 **test-isolation** 选项
+  `--exclude-audio-app com.apple.Music`：`SCContentFilter(display:excludingApplications:exceptingWindows:)`
+  同时排除 PulseEdge（覆盖层）和 Music，并把受控 demo canvas 作为例外窗口保留在画面里。
+  干净验收运行报告了 `excludedApplicationsMatched=["音乐"]`、`strategy=excludingApplications`。
+  **默认运行仍然捕获全部系统音频**，此选项仅用于可重复验证。
+
+**编译与自动测试**
+
+- `swift test`：**30/30 通过**。新增 `AudioReactiveAnalyzerTests` 9 个：4 阶带通选择性、
+  sliding RMS、120 BPM 8 拍触发且不被 30/300/1000/1200 Hz 等 off-band 内容触发、
+  持续纯音/静音不触发（稳态、无硬编码 BPM）、400 ms refractory 阻止连击并正确 re-arm、
+  sensitivity 提高弱拍响应、运行中更新 Attack/Release/Sensitivity、
+  44.1k vs 48k 采样率一致性、partial tuning JSON 默认值。日志 `docs/logs/poc05-tests.log`。
+  其中 120 BPM 仿真记录：trigger→pulsePeak = **75 ms**，band RMS peak→pulsePeak = **40–45 ms**。
+- `./scripts/build-app.sh`：通过；日志 `docs/logs/poc05-build.log`。
+- **受控系统音频 live（干净验收）**：
+  `--stage 5 --duration 18 --demo-canvas --exclude-audio-app com.apple.Music --pulse-trace ...`
+  （direct 启动；`docs/logs/poc05-selfcheck.json`，**passed=true**）：
+  - SCK audio：**867 callbacks / 867 decoded buffers / 0 decode failures / 832,320 samples**，
+    48 kHz、2 ch、32-bit float non-interleaved，首包 latency 约 0.2 s；
+  - `AudioReactiveAnalyzer`：3576 个分析帧，处理 859,633 samples（包含音频停止后的静音推进），
+    **20 次触发**，`maxBandRMS=0.1897`，`maxPulse=0.9556`，退出前 `lastPulse≈6.7e-14`；
+  - 用 `docs/fixtures/pulse_120bpm_80hz_12s.wav`（20 个 120 BPM 的 80 Hz kick，+30 Hz sub、
+    300/420/1000/1200 Hz 的 off-band 持续音/hats；10.0 s 后 2.5 s 静音）：音频分析器 20 次
+    触发间隔平均 **500.000 ms**（min/max 499.999999/500.000000 ms）；overlay 记录的触发
+    间隔平均 500.22 ms；`pulseDynamics.triggerCount=20`；
+  - 从 overlay 记录到的音频触发时刻到 GPU 输出脉冲峰值的 20 次平均 **94.1 ms**
+    （min 85.6 ms，max 103.2 ms）——接近参考视频观察的约 100 ms；该数值是 live 轨迹统计，
+    并未声称与参考素材做过逐帧同步；
+  - FX source updates 504、composites 1045、`gpuCommandErrors=0`；渲染 59.85 FPS、
+    采集 28.96 FPS；源显示时间戳→合成提交 13.29 ms（不含扫描输出）。
+  - 音频在 12.5 s 结束、2.5 s 静音后，pulse trace 最后 3 s 的最大值为 0.0；
+    `poc05-audio-pulse-envelope.png` 由真实 CSV 绘制，可见 20 个等间隔脉冲与尾部平滑归零。
+- **实时调音 live 探针**：`--tuning-probe` 在运行 3 s 后通过与菜单相同的
+  `adjustAudioTuning` 路径依次调整 Sensitivity +0.10、Attack −5 ms、Release −20 ms：
+  `docs/logs/poc05-tuning-probe.json` **passed=true**；退出时
+  `sensitivity=1.10, attackMs=25, releaseMs=200`；仍检测到 20 次触发，overlay 平均触发间隔
+  500.76 ms，`maxPulse≈0.956`，`lastPulse≈8.9e-11`。说明运行中更新无需重启音频管线。
+- **视觉证据（audio-driven）**：`docs/evidence/poc05-audio-pulse-demo.jpg` 是在干净运行中
+  第 8 个音频触发后约 55 ms 抓取的屏幕帧：受控画布正常显示，边缘/Bloom 光晕处于高脉冲；
+  右上角系统通知已遮盖。`docs/evidence/poc05-audio-pulse-envelope.png` 为同一运行的
+  60 Hz pulse CSV 曲线（20 个周期、尾部衰减为零）。
+
+**阶段结论**：编译通过；30 个单测通过；真实 ScreenCaptureKit 系统音频端到端验收通过
+（20/20 拍、500 ms 间隔、低通带外抑制由单测/离线和 live 数据相互印证）；
+运行中调参路径通过；停止后平滑衰减到 0 通过。仍需人工确认：关闭隔离选项、在普通桌面
+音乐播放时 Apple Music 单独驱动的主观效果（自动化测试时 Music 与测试音轨叠加，无法单独归因）。
 
 ### POC-06 — 性能测量与优化
 
@@ -333,8 +409,12 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 1 --duration 3 --input-probe \
   首次启动多几十毫秒，当前不将着色器编译放到后台。
 - 覆盖层 level 为 3（`.floating`）：位于普通窗口之上，但系统菜单栏、Dock、
   系统权限/安全弹窗位于其上。这是有意选择，避免挡住用户操作与权限确认。
-- PoC 只针对主显示器；不实现多显示器管理、设置界面、BPM 检测、Bloom。
+- PoC 只针对主显示器；不实现多显示器管理、复杂设置界面、BPM 检测。
 - POC-01 的 `--input-probe` 依赖 Accessibility 授权的合成事件；正式运行路径不需要该授权。
+- 默认系统音频捕获会混合机器上所有非 PulseEdge 应用的声音（例如用户正在播放的 Apple Music
+  会和验证 WAV 叠加）。`--exclude-audio-app` 是测试隔离选项，不是默认音量/应用过滤功能。
+- 参考视频/音轨本体未随任务提供；音频参数按消息中的定量描述（120 BPM、60–110 Hz、
+  RMS/Attack/Release 范围、约 100 ms 峰值延迟）设置，延迟结论以本机轨迹为准。
 
 ## 5. 人工验收清单（POC-01）
 

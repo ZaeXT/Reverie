@@ -27,6 +27,21 @@ do {
         fxConfiguration = .default
     }
 
+    var audioTuning = AudioResponseTuning()
+    if let tuningPath = options.audioOverrides.tuningPath {
+        let data = try Data(contentsOf: URL(fileURLWithPath: tuningPath))
+        audioTuning = try JSONDecoder().decode(AudioResponseTuning.self, from: data)
+    }
+    audioTuning = options.audioOverrides.applying(to: audioTuning)
+    PulseLog.shared.info(
+        String(
+            format: "Audio response tuning: band=%.0f-%.0fHz rms=%.0fms attack=%.0fms release=%.0fms sensitivity=%.2f refractory=%.0fms peakDelay=%.0fms",
+            audioTuning.lowCutHz, audioTuning.highCutHz, audioTuning.rmsWindowMs,
+            audioTuning.attackMs, audioTuning.releaseMs, audioTuning.sensitivity,
+            audioTuning.refractoryMs, audioTuning.peakAlignmentDelayMs
+        )
+    )
+
     if options.gpuSelfTest {
         let report = try GPUEdgeSelfTest.run()
         if let reportPath = options.reportPath {
@@ -48,7 +63,7 @@ do {
     PulseLog.shared.info("PulseEdge \(PulseEdgeConstants.version) (build \(PulseEdgeConstants.build)); options: stage=\(options.stage) duration=\(durationText) postProcess=\(options.postProcess)")
 
     let application = NSApplication.shared
-    let delegate = AppDelegate(options: options, fxConfiguration: fxConfiguration)
+    let delegate = AppDelegate(options: options, fxConfiguration: fxConfiguration, audioTuning: audioTuning)
     application.delegate = delegate
     application.setActivationPolicy(.accessory)
     application.run()

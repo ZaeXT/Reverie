@@ -9,6 +9,9 @@ struct CaptureConfiguration {
     let displayID: CGDirectDisplayID
     let excludingWindowNumbers: Set<Int>
     let exceptionWindowNumbers: Set<Int>
+    /// Test-isolation only: named running applications (case-insensitive
+    /// display name or bundle id) are excluded from video and audio capture.
+    let excludingApplicationNames: Set<String>
     let outputWidth: Int
     let outputHeight: Int
     let framesPerSecond: Int
@@ -21,6 +24,7 @@ struct CaptureConfiguration {
         displayID: CGDirectDisplayID,
         excludingWindowNumbers: Set<Int>,
         exceptionWindowNumbers: Set<Int> = [],
+        excludingApplicationNames: Set<String> = [],
         outputWidth: Int,
         outputHeight: Int,
         framesPerSecond: Int = 30,
@@ -32,6 +36,7 @@ struct CaptureConfiguration {
         self.displayID = displayID
         self.excludingWindowNumbers = excludingWindowNumbers
         self.exceptionWindowNumbers = exceptionWindowNumbers
+        self.excludingApplicationNames = Set(excludingApplicationNames.map { $0.lowercased() })
         self.outputWidth = outputWidth
         self.outputHeight = outputHeight
         self.framesPerSecond = framesPerSecond
@@ -47,6 +52,8 @@ struct CaptureExclusionInspection: Codable {
     let ownProcessWindowsSeenInShareableContent: [Int]
     let matchingWindowsFound: Int
     let strategy: String
+    let excludedApplicationsRequested: [String]
+    let excludedApplicationsMatched: [String]
     let shareableContentFetchAttempts: Int
     let ownApplicationFoundInShareableContent: Bool
     let includedApplicationsContainOwnApplication: Bool?
@@ -90,6 +97,21 @@ struct CaptureStatusCounts: Codable {
     let missingImageBuffer: Int
 }
 
+struct AudioCaptureInspection: Codable {
+    let requested: Bool
+    let callbacks: Int
+    let decodedBuffers: Int
+    let decodeFailures: Int
+    let samplesDelivered: Int
+    let firstCallbackLatencySeconds: Double?
+    let sampleRate: Double?
+    let channels: Int?
+    let bitsPerChannel: Int?
+    let formatFlags: UInt32?
+    let nonInterleaved: Bool?
+    let lastError: String?
+}
+
 struct CaptureInspection: Codable {
     let started: Bool
     let startError: String?
@@ -111,6 +133,7 @@ struct CaptureInspection: Codable {
     let stoppedCleanly: Bool
     let stopTimedOut: Bool
     let stopError: String?
+    let audio: AudioCaptureInspection?
 }
 
 struct CaptureStopOutcome {
@@ -136,6 +159,18 @@ private struct CaptureMutableMetrics {
     var lastFrameHeight: Int?
     var lastFramePixelFormat: OSType?
     var unexpectedStopError: String?
+    var audioStartWallTime: CFTimeInterval?
+    var audioFirstCallbackWallTime: CFTimeInterval?
+    var audioCallbacks = 0
+    var audioDecodedBuffers = 0
+    var audioDecodeFailures = 0
+    var audioSamplesDelivered = 0
+    var audioSampleRate: Double?
+    var audioChannels: Int?
+    var audioBitsPerChannel: Int?
+    var audioFormatFlags: UInt32?
+    var audioNonInterleaved: Bool?
+    var audioLastError: String?
 }
 
 /// Owns one SCStream. Video arrives on a dedicated serial queue; audio (from
@@ -217,11 +252,29 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
         let exceptionWindows = content.windows.filter {
             configuration.exceptionWindowNumbers.contains(Int($0.windowID))
         }
+        let matchedExcludedApplications = content.applications.filter { application in
+            let name = application.applicationName.lowercased()
+            let bundle = (application.bundleIdentifier ?? "").lowercased()
+            return configuration.excludingApplicationNames.contains(name)
+                || configuration.excludingApplicationNames.contains(bundle)
+        }
         log.info("SCShareableContent attempts=\(fetchAttempts): displays=\(content.displays.count) windows=\(content.windows.count) ownProcessWindows=\(ownProcessWindows.map { Int($0.windowID) }) matchedExclusions=\(excludedNumbers) ownApp=\(ownApplication?.applicationName ?? "nil") exceptionWindows=\(exceptionWindows.map { Int($0.windowID) })")
 
         let filter: SCContentFilter
         let exclusionStrategy: String
-        if !excludedWindows.isEmpty {
+        if !configuration.excludingApplicationNames.isEmpty, let ownApplication {
+            // Test isolation path: exclude PulseEdge (overlay) and named apps
+            // from both video and audio, while explicitly excepting the demo
+            // canvas window owned by PulseEdge.
+            let appsToExclude = [ownApplication] + matchedExcludedApplications
+            filter = SCContentFilter(
+                display: display,
+                excludingApplications: appsToExclude,
+                exceptingWindows: exceptionWindows
+            )
+            exclusionStrategy = "excludingApplications"
+            log.info("Application-isolation capture filter: excluding apps \(appsToExclude.map(\.applicationName)) excepting windows \(exceptionWindows.map { Int($0.windowID) })")
+        } else if !excludedWindows.isEmpty {
             filter = SCContentFilter(display: display, excludingWindows: excludedWindows)
             exclusionStrategy = "excludingWindows"
         } else if let ownApplication {
@@ -295,6 +348,7 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
 
         _ = withStateLock {
             metrics.startWallTime = CACurrentMediaTime()
+            metrics.audioStartWallTime = metrics.startWallTime
         }
         try await stream.startCapture()
         let latency = CACurrentMediaTime() - startTime
@@ -304,6 +358,8 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
             ownProcessWindowsSeenInShareableContent: ownProcessWindows.map { Int($0.windowID) }.sorted(),
             matchingWindowsFound: excludedWindows.count,
             strategy: exclusionStrategy,
+            excludedApplicationsRequested: configuration.excludingApplicationNames.sorted(),
+            excludedApplicationsMatched: matchedExcludedApplications.map(\.applicationName).sorted(),
             shareableContentFetchAttempts: fetchAttempts,
             ownApplicationFoundInShareableContent: ownApplication != nil,
             includedApplicationsContainOwnApplication: includedApplicationsContainOwnApp,
@@ -480,7 +536,8 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
             },
             stoppedCleanly: stopResult.cleanly,
             stopTimedOut: stopResult.timedOut,
-            stopError: stopResult.error
+            stopError: stopResult.error,
+            audio: configuration.capturesAudio ? makeAudioInspection(from: current) : nil
         )
     }
 
@@ -564,7 +621,60 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
     }
 
     private func handleAudioSample(_ sampleBuffer: CMSampleBuffer) {
-        // Implemented in POC-05.
+        let now = CACurrentMediaTime()
+        stateLock.lock()
+        metrics.audioCallbacks += 1
+        if metrics.audioFirstCallbackWallTime == nil {
+            metrics.audioFirstCallbackWallTime = now
+        }
+        stateLock.unlock()
+
+        switch AudioSampleDecoder.decode(sampleBuffer) {
+        case .success(let decoded):
+            stateLock.lock()
+            metrics.audioDecodedBuffers += 1
+            metrics.audioSamplesDelivered += decoded.samples.count
+            metrics.audioSampleRate = decoded.sampleRate
+            metrics.audioChannels = decoded.channels
+            metrics.audioBitsPerChannel = decoded.bitsPerChannel
+            metrics.audioFormatFlags = decoded.formatFlags
+            metrics.audioNonInterleaved = decoded.nonInterleaved
+            stateLock.unlock()
+            onAudioSamples?(decoded.samples, decoded.sampleRate)
+
+        case .failure(let error):
+            stateLock.lock()
+            metrics.audioDecodeFailures += 1
+            let isFirstError = metrics.audioLastError == nil
+            metrics.audioLastError = error.localizedDescription
+            stateLock.unlock()
+            if isFirstError {
+                log.error("Audio sample decode failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func makeAudioInspection(from metrics: CaptureMutableMetrics) -> AudioCaptureInspection {
+        let firstLatency: Double?
+        if let audioStart = metrics.audioStartWallTime, let first = metrics.audioFirstCallbackWallTime {
+            firstLatency = max(0, first - audioStart)
+        } else {
+            firstLatency = nil
+        }
+        return AudioCaptureInspection(
+            requested: configuration.capturesAudio,
+            callbacks: metrics.audioCallbacks,
+            decodedBuffers: metrics.audioDecodedBuffers,
+            decodeFailures: metrics.audioDecodeFailures,
+            samplesDelivered: metrics.audioSamplesDelivered,
+            firstCallbackLatencySeconds: firstLatency,
+            sampleRate: metrics.audioSampleRate,
+            channels: metrics.audioChannels,
+            bitsPerChannel: metrics.audioBitsPerChannel,
+            formatFlags: metrics.audioFormatFlags,
+            nonInterleaved: metrics.audioNonInterleaved,
+            lastError: metrics.audioLastError
+        )
     }
 
     // MARK: - SCStreamDelegate

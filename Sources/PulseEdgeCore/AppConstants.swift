@@ -5,14 +5,16 @@ import Foundation
 public enum PulseEdgeConstants {
     public static let bundleIdentifier = "com.pulseedge.PulseEdge"
     public static let displayName = "PulseEdge"
-    public static let version = "0.4.0"
-    public static let build = "4"
+    public static let version = "0.5.0"
+    public static let build = "5"
 
     public static let captureFramesPerSecond = 30
     public static let renderFramesPerSecond = 60
     public static let captureResolutionFraction = 0.5
 
-    public static let lowFrequencyRangeHz: ClosedRange<Double> = 40.0...150.0
+    public static let lowFrequencyRangeHz: ClosedRange<Double> = 60.0...110.0
+    public static let audioSampleRate = 48_000
+    public static let audioChannelCount = 2
     public static let pulseReleaseSeconds = 0.2
     public static let pulseAttackSeconds = 0.012
 }

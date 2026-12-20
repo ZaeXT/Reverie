@@ -23,6 +23,9 @@ public struct AudioResponseTuning: Codable, Equatable, Sendable {
     public var noiseFloorRiseDbPerSecond: Double = 0.75
     public var noiseGateDb: Double = 8.0
     public var confirmFrames: Int = 2
+    /// Absolute band-RMS floor (linear) below which no trigger is allowed. This
+    /// prevents residual/noise-floor ripples from producing visual pulses.
+    public var minimumBandRMS: Double = 0.012
 
     public init() {}
 
@@ -48,6 +51,7 @@ public struct AudioResponseTuning: Codable, Equatable, Sendable {
         result.noiseFloorRiseDbPerSecond = min(max(noiseFloorRiseDbPerSecond.isFinite ? noiseFloorRiseDbPerSecond : 0.75, 0), 20)
         result.noiseGateDb = min(max(noiseGateDb.isFinite ? noiseGateDb : 8, 0), 40)
         result.confirmFrames = min(max(confirmFrames, 1), 8)
+        result.minimumBandRMS = min(max(minimumBandRMS.isFinite ? minimumBandRMS : 0.012, 0), 0.25)
         return result
     }
 
@@ -56,7 +60,7 @@ public struct AudioResponseTuning: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case lowCutHz, highCutHz, rmsWindowMs, hopMs, attackMs, releaseMs, sensitivity,
              refractoryMs, peakAlignmentDelayMs, warmupMs, baselineRiseMs, baselineFallMs,
-             noiseFloorRiseDbPerSecond, noiseGateDb, confirmFrames
+             noiseFloorRiseDbPerSecond, noiseGateDb, confirmFrames, minimumBandRMS
     }
 
     public init(from decoder: Decoder) throws {
@@ -77,6 +81,7 @@ public struct AudioResponseTuning: Codable, Equatable, Sendable {
         noiseFloorRiseDbPerSecond = try container.decodeIfPresent(Double.self, forKey: .noiseFloorRiseDbPerSecond) ?? defaults.noiseFloorRiseDbPerSecond
         noiseGateDb = try container.decodeIfPresent(Double.self, forKey: .noiseGateDb) ?? defaults.noiseGateDb
         confirmFrames = try container.decodeIfPresent(Int.self, forKey: .confirmFrames) ?? defaults.confirmFrames
+        minimumBandRMS = try container.decodeIfPresent(Double.self, forKey: .minimumBandRMS) ?? defaults.minimumBandRMS
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -96,6 +101,6 @@ public struct AudioResponseTuning: Codable, Equatable, Sendable {
         try container.encode(noiseFloorRiseDbPerSecond, forKey: .noiseFloorRiseDbPerSecond)
         try container.encode(noiseGateDb, forKey: .noiseGateDb)
         try container.encode(confirmFrames, forKey: .confirmFrames)
+        try container.encode(minimumBandRMS, forKey: .minimumBandRMS)
     }
 }
-

@@ -1,0 +1,39 @@
+[build] Swift package (release)
+Building for production...
+[3 / 10] PulseEdgeCore
+[5 / 11] PulseEdgeCore
+[8 / 9] PulseEdge-product
+/Users/akaze/Pulse/Sources/PulseEdge/ScreenCaptureController.swift:257:56: warning: left side of nil coalescing operator '??' has non-optional type 'String', so the right side is never used
+255 |         let matchedExcludedApplications = content.applications.filter { application in
+256 |             let name = application.applicationName.lowercased()
+257 |             let bundle = (application.bundleIdentifier ?? "").lowercased()
+    |                                                        `- warning: left side of nil coalescing operator '??' has non-optional type 'String', so the right side is never used
+258 |             return configuration.excludingApplicationNames.contains(name)
+259 |                 || configuration.excludingApplicationNames.contains(bundle)
+
+/Users/akaze/Pulse/Sources/PulseEdge/ScreenCaptureController.swift:338:9: warning: using '_' to ignore the result of a Void-returning function is redundant
+336 | 
+337 |         let stream = SCStream(filter: filter, configuration: streamConfiguration, delegate: self)
+338 |         _ = withStateLock {
+    |         `- warning: using '_' to ignore the result of a Void-returning function is redundant
+339 |             self.stream = stream
+340 |             self.isStopping = false
+
+/Users/akaze/Pulse/Sources/PulseEdge/ScreenCaptureController.swift:349:9: warning: using '_' to ignore the result of a Void-returning function is redundant
+347 |         }
+348 | 
+349 |         _ = withStateLock {
+    |         `- warning: using '_' to ignore the result of a Void-returning function is redundant
+350 |             metrics.startWallTime = CACurrentMediaTime()
+351 |             metrics.audioStartWallTime = metrics.startWallTime
+[9 / 10] PulseEdge-product
+[12 / 14] PulseEdge-product
+[13 / 14] PulseEdge-product
+Build complete! (9.21 sec)
+[build] Assemble app bundle
+[build] Code sign
+[build] Signing with: Apple Development: zaext@outlook.com (Q89775T4V5)
+/Users/akaze/Pulse/build/PulseEdge.app: replacing existing signature
+/Users/akaze/Pulse/build/PulseEdge.app: valid on disk
+/Users/akaze/Pulse/build/PulseEdge.app: satisfies its Designated Requirement
+[build] Built: /Users/akaze/Pulse/build/PulseEdge.app

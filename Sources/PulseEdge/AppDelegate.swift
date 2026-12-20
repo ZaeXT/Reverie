@@ -44,6 +44,7 @@ struct PulseEdgeReport: Codable {
     let textureBridge: CaptureTextureBridgeInspection?
     let fxRender: FXRenderInspection?
     let pulseDynamics: PulseDynamicsInspection?
+    let audioAnalyzer: AudioAnalyzerSnapshot?
     let notes: [String]
 }
 
@@ -74,6 +75,7 @@ struct InputProbeInspection: Codable {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let options: CLIOptions
     private let fxConfiguration: PulseFXConfiguration
+    private var audioTuning: AudioResponseTuning
     private let log = PulseLog.shared
 
     private var geometry: ScreenGeometry?
@@ -95,14 +97,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var captureStartError: String?
     private var captureUnexpectedStopError: String?
     private var captureStopOutcome = CaptureStopOutcome(cleanly: true, timedOut: false, error: nil)
+    private var audioAnalyzer: AudioReactiveAnalyzer?
+    private var silenceFeederTimer: Timer?
+    private let audioCallbackLock = NSLock()
+    private var lastAudioCallbackTime: CFTimeInterval?
+    private var lastSilenceFeedTime: CFTimeInterval?
 
     private var usesDemoCanvas: Bool {
         options.demoCanvas || options.exclusionProbe
     }
 
-    init(options: CLIOptions, fxConfiguration: PulseFXConfiguration) {
+    init(options: CLIOptions, fxConfiguration: PulseFXConfiguration, audioTuning: AudioResponseTuning) {
         self.options = options
         self.fxConfiguration = fxConfiguration
+        self.audioTuning = audioTuning.clamped()
         super.init()
     }
 
@@ -115,7 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.geometry = geometry
             log.info("Primary display: id=\(geometry.displayID) name=\(geometry.localizedName) points=\(geometry.pointSize.width)x\(geometry.pointSize.height) frame=\(NSStringFromRect(geometry.frame)) scale=\(geometry.backingScale) native=\(geometry.nativePixelSize.width)x\(geometry.nativePixelSize.height) capture=\(geometry.capturePixelSize.width)x\(geometry.capturePixelSize.height) refresh=\(geometry.refreshRate)Hz")
 
-            let overlay = try OverlayController(geometry: geometry, stage: options.stage)
+            let overlay = try OverlayController(geometry: geometry, stage: options.stage, tuning: audioTuning)
             self.overlay = overlay
             if usesDemoCanvas {
                 let canvas = DemoCanvasController(frame: geometry.frame)
@@ -133,17 +141,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let statusBar = StatusBarController(
                 stage: options.stage,
                 includePulseAction: options.stage == 4,
+                includeAudioTuning: options.stage >= 4,
                 onToggle: { [weak overlay] in
                     overlay?.toggleEffects() ?? false
                 },
                 onPulse: { [weak overlay] in
                     overlay?.triggerInternalPulseNow()
                 },
+                onAudioAdjust: { [weak self] adjustment in
+                    self?.adjustAudioTuning(adjustment)
+                },
                 onQuit: {
                     NSApp.terminate(nil)
                 }
             )
             self.statusBar = statusBar
+            statusBar.updateAudioTuning(audioTuning)
 
             overlay.show()
             statusBar.updateEffectsEnabled(overlay.effectsEnabled)
@@ -166,6 +179,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             installSignalHandlers()
             scheduleDurationTimerIfNeeded()
+            if options.tuningProbe && options.stage >= 5 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak self] in
+                    self?.adjustAudioTuning(.sensitivity(0.10))
+                    self?.adjustAudioTuning(.attackMs(-5))
+                    self?.adjustAudioTuning(.releaseMs(-20))
+                }
+            }
         } catch {
             shutdownError = error.localizedDescription
             log.error("Startup failed: \(error.localizedDescription)")
@@ -189,10 +209,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             displayID: geometry.displayID,
             excludingWindowNumbers: [overlay.window.windowNumber],
             exceptionWindowNumbers: exceptionWindowNumbers,
+            excludingApplicationNames: options.excludedAudioAppNames,
             outputWidth: geometry.capturePixelSize.width,
             outputHeight: geometry.capturePixelSize.height,
             framesPerSecond: PulseEdgeConstants.captureFramesPerSecond,
-            capturesAudio: false
+            capturesAudio: options.stage >= 5
         )
         let controller = ScreenCaptureController(configuration: configuration)
         controller.onVideoFrame = { [weak handoff, weak diagnostics] pixelBuffer, presentationTime, sourceDisplayTime in
@@ -206,6 +227,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.onUnexpectedStop = { [weak self] message in
             self?.captureUnexpectedStopError = message
             self?.log.error("Screen capture stopped unexpectedly: \(message)")
+        }
+        if options.stage >= 5 {
+            let analyzer = AudioReactiveAnalyzer(
+                sampleRate: Double(configuration.sampleRate),
+                tuning: audioTuning
+            )
+            self.audioAnalyzer = analyzer
+            controller.onAudioSamples = { [weak self, weak overlay, weak analyzer] samples, sampleRate in
+                guard let analyzer, let overlay else { return }
+                self?.noteAudioCallback(at: CACurrentMediaTime())
+                let frames = analyzer.process(samples: samples)
+                guard let latest = frames.last else { return }
+                let now = CACurrentMediaTime()
+                for frame in frames where frame.triggered {
+                    overlay.recordExternalTrigger(at: now)
+                    PulseLog.shared.info(
+                        String(
+                            format: "Audio trigger #%d: bandRMS=%.4f threshold=%.4f excess=%.2f pulse=%.3f inputRate=%.0f",
+                            frame.triggerCount, frame.bandRMS, frame.dynamicThreshold,
+                            frame.transientExcess, frame.pulse, sampleRate
+                        )
+                    )
+                }
+                overlay.setExternalPulse(latest.pulse)
+            }
+            lastSilenceFeedTime = CACurrentMediaTime()
+            let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+                self?.feedSilenceIfAudioStopped()
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            silenceFeederTimer = timer
         }
         self.captureController = controller
         log.info("Starting ScreenCaptureKit stream with \(configuration.outputWidth)x\(configuration.outputHeight)@\(configuration.framesPerSecond), excluding windows \(configuration.excludingWindowNumbers.sorted())")
@@ -238,6 +290,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         log.info("PulseEdge terminating")
         durationTimer?.invalidate()
         durationTimer = nil
+        silenceFeederTimer?.invalidate()
+        silenceFeederTimer = nil
         signalSources.forEach { $0.cancel() }
         signalSources.removeAll()
         clickThroughProbe?.cancel()
@@ -286,6 +340,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         captureController = nil
         frameHandoff = nil
         captureDiagnostics = nil
+        audioAnalyzer = nil
         log.info("PulseEdge cleanup complete")
     }
 
@@ -303,6 +358,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             source.resume()
             signalSources.append(source)
+        }
+    }
+
+    private func adjustAudioTuning(_ adjustment: AudioTuningAdjustment) {
+        var tuning = audioTuning
+        switch adjustment {
+        case .sensitivity(let delta): tuning.sensitivity += delta
+        case .attackMs(let delta): tuning.attackMs += delta
+        case .releaseMs(let delta): tuning.releaseMs += delta
+        case .reset: tuning = AudioResponseTuning()
+        }
+        tuning = tuning.clamped()
+        audioTuning = tuning
+        audioAnalyzer?.updateTuning(tuning)
+        overlay?.updateAudioTuning(tuning)
+        statusBar?.updateAudioTuning(tuning)
+        log.info(
+            String(
+                format: "Audio tuning updated: sensitivity=%.2f attack=%.0fms release=%.0fms band=%.0f-%.0fHz rms=%.0fms",
+                tuning.sensitivity, tuning.attackMs, tuning.releaseMs,
+                tuning.lowCutHz, tuning.highCutHz, tuning.rmsWindowMs
+            )
+        )
+    }
+
+    private func noteAudioCallback(at timestamp: CFTimeInterval) {
+        audioCallbackLock.lock()
+        lastAudioCallbackTime = timestamp
+        audioCallbackLock.unlock()
+    }
+
+    /// ScreenCaptureKit may stop delivering audio buffers when all apps go
+    /// silent. Feeding digital silence keeps the analyzer clock and envelope
+    /// running so the overlay fades out smoothly instead of freezing at its last
+    /// sample.
+    private func feedSilenceIfAudioStopped() {
+        guard options.stage >= 5, let analyzer = audioAnalyzer else { return }
+        let now = CACurrentMediaTime()
+        audioCallbackLock.lock()
+        let lastCallback = lastAudioCallbackTime
+        audioCallbackLock.unlock()
+        if let lastCallback, now - lastCallback < 0.08 {
+            return
+        }
+        let previousFeed = lastSilenceFeedTime ?? now
+        let delta = min(max(now - previousFeed, 1.0 / 240.0), 0.05)
+        lastSilenceFeedTime = now
+        let count = max(1, Int(analyzer.sampleRate * delta))
+        let frames = analyzer.process(samples: [Float](repeating: 0, count: count))
+        if let last = frames.last {
+            overlay?.setExternalPulse(last.pulse)
         }
     }
 
@@ -418,6 +524,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case "excludingWindows":
                     exclusionIsEnforced = exclusion?.excludedWindowMatchedOverlayNumber == true
                         && exclusion?.includedWindowsContainExcludedOverlay == false
+                case "excludingApplications":
+                    exclusionIsEnforced = exclusion?.includedApplicationsContainOwnApplication == false
+                        && exclusion?.includedWindowsContainExcludedOverlay == false
                 case "excludingApplicationExceptingWindows":
                     exclusionIsEnforced = exclusion?.includedApplicationsContainOwnApplication == false
                 default:
@@ -455,6 +564,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let fxInspection: FXRenderInspection? = options.stage >= 3 ? overlay.renderer.fxInspection() : nil
         let pulseDynamics: PulseDynamicsInspection? = options.stage >= 3 ? overlay.pulseDynamicsInspection() : nil
+        let audioSnapshot: AudioAnalyzerSnapshot? = options.stage >= 5 ? audioAnalyzer?.snapshot() : nil
         if let fxInspection {
             passed = passed
                 && fxInspection.sourceUpdates > 0
@@ -473,6 +583,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 && pulseDynamics.renderedPulseMaximum >= 0.85
                 && pulseDynamics.renderedPulseMinimum <= 0.55
                 && interval >= 450 && interval <= 550
+        }
+        if options.stage >= 5 {
+            let audioCapture = captureInspection?.audio
+            notes.append("POC-05 captures system audio through ScreenCaptureKit (48 kHz stereo, current-process audio excluded), converts it to mono, runs a configurable 60–110 Hz 4th-order band-pass, 30 ms sliding RMS, adaptive baseline/noise floor, dynamic transient threshold, confirmation + refractory guard, and the same TransientPulseEnvelope (30 ms attack / 220 ms release / 45 ms alignment delay).")
+            notes.append("Sensitivity, Attack and Release remain adjustable at runtime from the Audio Response menu; the audio path never uses full-band volume or a hard-coded BPM.")
+            let audioOK: Bool
+            if let audioCapture, let audioSnapshot {
+                audioOK = audioCapture.requested
+                    && audioCapture.callbacks > 0
+                    && audioCapture.decodedBuffers > 0
+                    && audioCapture.samplesDelivered > 0
+                    && audioCapture.decodeFailures == 0
+                    && audioCapture.sampleRate == Double(PulseEdgeConstants.audioSampleRate)
+                    && audioSnapshot.framesEmitted > 0
+                    && audioSnapshot.samplesProcessed > 0
+                    && audioSnapshot.triggerCount >= 2
+                    && audioSnapshot.maxPulse > 0.5
+                    && audioSnapshot.lastPulse < 0.30
+                    && pulseDynamics?.sourceMode == "externalAudio"
+                    && (pulseDynamics?.triggerCount ?? 0) >= 2
+                    && (!options.tuningProbe
+                        || (abs(audioSnapshot.tuning.sensitivity - 1.10) < 0.001
+                            && abs(audioSnapshot.tuning.attackMs - 25) < 0.001
+                            && abs(audioSnapshot.tuning.releaseMs - 200) < 0.001))
+            } else {
+                audioOK = false
+            }
+            passed = passed && audioOK
         }
 
         if let shutdownError {
@@ -520,6 +658,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             textureBridge: bridgeInspection,
             fxRender: fxInspection,
             pulseDynamics: pulseDynamics,
+            audioAnalyzer: audioSnapshot,
             notes: notes
         )
     }

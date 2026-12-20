@@ -1,0 +1,18 @@
+{
+  "lowCutHz": 60,
+  "highCutHz": 110,
+  "rmsWindowMs": 30,
+  "hopMs": 5,
+  "attackMs": 30,
+  "releaseMs": 220,
+  "sensitivity": 1.0,
+  "refractoryMs": 160,
+  "peakAlignmentDelayMs": 45,
+  "warmupMs": 220,
+  "baselineRiseMs": 380,
+  "baselineFallMs": 180,
+  "noiseFloorRiseDbPerSecond": 0.75,
+  "noiseGateDb": 8.0,
+  "confirmFrames": 2,
+  "minimumBandRMS": 0.012
+}

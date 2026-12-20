@@ -1,28 +1,42 @@
 import AppKit
+import PulseEdgeCore
+
+enum AudioTuningAdjustment {
+    case sensitivity(Double)
+    case attackMs(Double)
+    case releaseMs(Double)
+    case reset
+}
 
 final class StatusBarController: NSObject {
     private let statusItem: NSStatusItem
     private let titleItem: NSMenuItem
     private let toggleItem: NSMenuItem
     private let pulseItem: NSMenuItem?
+    private let audioInfoItem: NSMenuItem?
     private let onToggle: () -> Bool
     private let onPulse: (() -> Void)?
+    private let onAudioAdjust: ((AudioTuningAdjustment) -> Void)?
     private let onQuit: () -> Void
 
     init(
         stage: Int,
         includePulseAction: Bool = false,
+        includeAudioTuning: Bool = false,
         onToggle: @escaping () -> Bool,
         onPulse: (() -> Void)? = nil,
+        onAudioAdjust: ((AudioTuningAdjustment) -> Void)? = nil,
         onQuit: @escaping () -> Void
     ) {
         self.onToggle = onToggle
         self.onPulse = onPulse
+        self.onAudioAdjust = onAudioAdjust
         self.onQuit = onQuit
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         self.titleItem = NSMenuItem(title: "PulseEdge · POC-0\(stage)", action: nil, keyEquivalent: "")
         self.toggleItem = NSMenuItem(title: "Effects: On", action: nil, keyEquivalent: "")
         self.pulseItem = includePulseAction ? NSMenuItem(title: "Trigger Test Pulse", action: nil, keyEquivalent: "") : nil
+        self.audioInfoItem = includeAudioTuning ? NSMenuItem(title: "Audio Response", action: nil, keyEquivalent: "") : nil
 
         super.init()
 
@@ -48,6 +62,27 @@ final class StatusBarController: NSObject {
             menu.addItem(pulseItem)
         }
 
+        if includeAudioTuning, let audioInfoItem {
+            audioInfoItem.isEnabled = false
+            audioInfoItem.title = "Sens 1.00 · Atk 30 ms · Rel 220 ms"
+            let audioMenu = NSMenu(title: "Audio Response")
+            audioMenu.addItem(audioInfoItem)
+            audioMenu.addItem(.separator())
+            addAudioItem("Sensitivity +0.10", tag: 1, to: audioMenu)
+            addAudioItem("Sensitivity −0.10", tag: 2, to: audioMenu)
+            audioMenu.addItem(.separator())
+            addAudioItem("Attack +5 ms", tag: 3, to: audioMenu)
+            addAudioItem("Attack −5 ms", tag: 4, to: audioMenu)
+            audioMenu.addItem(.separator())
+            addAudioItem("Release +20 ms", tag: 5, to: audioMenu)
+            addAudioItem("Release −20 ms", tag: 6, to: audioMenu)
+            audioMenu.addItem(.separator())
+            addAudioItem("Reset Audio Tuning", tag: 7, to: audioMenu)
+            let audioParent = NSMenuItem(title: "Audio Response", action: nil, keyEquivalent: "")
+            audioParent.submenu = audioMenu
+            menu.addItem(audioParent)
+        }
+
         menu.addItem(.separator())
         let quitItem = NSMenuItem(title: "Quit PulseEdge", action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
@@ -57,8 +92,24 @@ final class StatusBarController: NSObject {
         statusItem.menu = menu
     }
 
+    private func addAudioItem(_ title: String, tag: Int, to menu: NSMenu) {
+        let item = NSMenuItem(title: title, action: #selector(adjustAudio(_:)), keyEquivalent: "")
+        item.target = self
+        item.tag = tag
+        menu.addItem(item)
+    }
+
     func updateEffectsEnabled(_ enabled: Bool) {
         toggleItem.title = enabled ? "Effects: On" : "Effects: Off"
+    }
+
+    func updateAudioTuning(_ tuning: AudioResponseTuning) {
+        audioInfoItem?.title = String(
+            format: "Sens %.2f · Atk %.0f ms · Rel %.0f ms",
+            tuning.sensitivity,
+            tuning.attackMs,
+            tuning.releaseMs
+        )
     }
 
     func remove() {
@@ -73,6 +124,19 @@ final class StatusBarController: NSObject {
 
     @objc private func triggerPulse() {
         onPulse?()
+    }
+
+    @objc private func adjustAudio(_ sender: NSMenuItem) {
+        switch sender.tag {
+        case 1: onAudioAdjust?(.sensitivity(0.10))
+        case 2: onAudioAdjust?(.sensitivity(-0.10))
+        case 3: onAudioAdjust?(.attackMs(5))
+        case 4: onAudioAdjust?(.attackMs(-5))
+        case 5: onAudioAdjust?(.releaseMs(20))
+        case 6: onAudioAdjust?(.releaseMs(-20))
+        case 7: onAudioAdjust?(.reset)
+        default: break
+        }
     }
 
     @objc private func quit() {

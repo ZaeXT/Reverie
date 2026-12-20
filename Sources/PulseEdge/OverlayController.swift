@@ -52,6 +52,7 @@ final class OverlayController {
     private(set) var pulseTrace: [PulseTraceSample] = []
     private var triggerTimes: [CFTimeInterval] = []
     private var traceOrigin: CFTimeInterval?
+    private let triggerLock = NSLock()
 
     init(
         geometry: ScreenGeometry,
@@ -155,7 +156,10 @@ final class OverlayController {
     /// Called for each detected audio transient in POC-05 (already on the audio
     /// queue; timestamps are converted to trace-relative seconds under a lock).
     func recordExternalTrigger(at timestamp: CFTimeInterval) {
-        triggerTimes.append(max(0, timestamp - (traceOrigin ?? timestamp)))
+        triggerLock.lock()
+        let origin = traceOrigin ?? timestamp
+        triggerTimes.append(max(0, timestamp - origin))
+        triggerLock.unlock()
     }
 
     /// Called from the audio analysis queue for POC-05. The value is clamped and
@@ -178,9 +182,9 @@ final class OverlayController {
 
     private func displayLinkFired(at timestamp: CFTimeInterval) {
         guard effectsEnabled else { return }
-        if traceOrigin == nil {
-            traceOrigin = timestamp
-        }
+        triggerLock.lock()
+        if traceOrigin == nil { traceOrigin = timestamp }
+        triggerLock.unlock()
         let deltaTime: CFTimeInterval
         if let lastTickTime {
             deltaTime = min(max(timestamp - lastTickTime, 1.0 / 240.0), 0.1)
@@ -216,10 +220,11 @@ final class OverlayController {
     }
 
     private func recordTrigger(at timestamp: CFTimeInterval) {
-        if traceOrigin == nil {
-            traceOrigin = timestamp
-        }
-        triggerTimes.append(max(0, timestamp - (traceOrigin ?? timestamp)))
+        triggerLock.lock()
+        if traceOrigin == nil { traceOrigin = timestamp }
+        let origin = traceOrigin ?? timestamp
+        triggerTimes.append(max(0, timestamp - origin))
+        triggerLock.unlock()
     }
 
     private func render(pulse: Double, timestamp: CFTimeInterval) {
@@ -239,10 +244,13 @@ final class OverlayController {
 
     func pulseDynamicsInspection() -> PulseDynamicsInspection {
         let pulses = pulseTrace.map(\.pulse)
-        let triggerCount = triggerTimes.count
+        triggerLock.lock()
+        let timesCopy = triggerTimes
+        triggerLock.unlock()
+        let triggerCount = timesCopy.count
         let averageIntervalMs: Double?
-        if triggerTimes.count >= 2 {
-            let intervals = zip(triggerTimes.dropFirst(), triggerTimes).map { $0 - $1 }
+        if timesCopy.count >= 2 {
+            let intervals = zip(timesCopy.dropFirst(), timesCopy).map { $0 - $1 }
             averageIntervalMs = (intervals.reduce(0, +) / Double(intervals.count)) * 1000.0
         } else {
             averageIntervalMs = nil
@@ -254,7 +262,7 @@ final class OverlayController {
             renderedPulseMaximum: pulses.max() ?? 0,
             renderedPulseFinal: pulses.last ?? 0,
             triggerCount: triggerCount,
-            triggerTimesSeconds: triggerTimes.map { ($0 * 1000).rounded() / 1000 },
+            triggerTimesSeconds: timesCopy.map { ($0 * 1000).rounded() / 1000 },
             averageTriggerIntervalMs: averageIntervalMs,
             tuning: audioTuning
         )
