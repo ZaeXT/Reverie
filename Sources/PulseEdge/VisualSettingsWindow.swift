@@ -128,7 +128,7 @@ final class VisualSettingsModel: ObservableObject {
         onAudioTuningChanged(next)
     }
 
-    /// Sync model when the old Audio Response menu adjusts the same tuning.
+    /// Sync model when another runtime path (e.g. --tuning-probe) adjusts tuning.
     func refreshAudioTuning(_ tuning: AudioResponseTuning) {
         let clamped = tuning.clamped()
         guard clamped != audioTuning else { return }
@@ -279,7 +279,7 @@ final class VisualSettingsWindowController: NSObject {
                 rootView: VisualSettingsView(model: model, initialTab: initialTab)
             )
             let panel = NSWindow(contentViewController: hosting)
-            panel.title = "PulseEdge · Visual Settings"
+            panel.title = "PulseEdge · Settings"
             panel.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             panel.setContentSize(NSSize(width: 920, height: 700))
             panel.minSize = NSSize(width: 780, height: 540)

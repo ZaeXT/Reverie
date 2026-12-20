@@ -4,14 +4,14 @@ PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptur
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.3 (build 11)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.4 (build 12)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
 见 [docs/quality/1.2.0-REPORT.md](docs/quality/1.2.0-REPORT.md) 与
 [docs/VISUAL-PRESETS.md](docs/VISUAL-PRESETS.md)。1.2.1 新增 app 内实时视觉配置界面，
-1.2.2 把 **Audio Response** 调参也合并进同一窗口（菜单栏 **Open Visual Settings…** 的
-「音频响应」页），1.2.3 为所有滑块的数值增加点击直接输入精确值；见
+1.2.2 把 **Audio Response** 调参也合并进同一窗口的「音频响应」页，1.2.3 为所有滑块数值增加点击直接输入精确值；
+1.2.4 将窗口正式命名为 **Settings…** 并移除旧的菜单栏 Audio Response 子菜单；见
 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)。
 第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
@@ -59,8 +59,8 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --gpu-self-test \
 # 正常启动（经 LaunchServices；默认 stage 6 = 完整音频驱动特效）
 ./scripts/run-app.sh
 
-# 打开实时视觉配置窗口（与菜单栏 Open Visual Settings… 相同；见配置界面文档）
-./scripts/run-app.sh --open-visual-settings --duration 60
+# 打开实时设置窗口（与菜单栏 Settings… 相同；见设置界面文档）
+./scripts/run-app.sh --open-settings --duration 60
 ```
 
 **权限（首次通过 LaunchServices 运行必须人工完成）**
@@ -74,8 +74,7 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --gpu-self-test \
 3. 授权后从菜单栏退出并重新运行 `./scripts/run-app.sh`。**不需要麦克风、辅助功能或网络权限**；
    常规运行不上传任何屏幕/音频数据。
 4. 菜单栏图标（LSUIElement，无 Dock 图标）提供：`Effects: On/Off`、
-   `Audio Response`（Sensitivity ±0.10、Attack ±5 ms、Release ±20 ms、Reset）、
-   `Open Screen Recording Settings…`、**`Open Visual Settings…`（实时视觉配置界面）**、
+   `Open Screen Recording Settings…`、**`Settings…`（实时设置窗口；含音频响应）**、
    `Quit PulseEdge (⌘Q)`。
    只有 `--stage 4` 额外提供 `Trigger Test Pulse`。
 
@@ -178,8 +177,8 @@ Chromatic Aberration 并加强 Bloom/色度，用于验证模块开关。
 - 音频路径不使用全频段音量，不硬编码 BPM；BPM 只出现在测试 WAV/固定节拍模拟器的输入里。
 - 固定节拍模拟保留：`--stage 4` 用 2 Hz 确定性触发走同一个 `TransientPulseEnvelope`，
   用于独立 GPU/包络/延迟测试。
-- 实时调音：菜单 `Audio Response`，或 API `AudioReactiveAnalyzer.updateTuning(_:)`；
-  CLI 可 `--sensitivity N --attack-ms N --release-ms N --low-hz N --high-hz N --rms-ms N`
+- 实时调音：Settings →「音频响应」页，或 API `AudioReactiveAnalyzer.updateTuning(_:)`；
+  原菜单栏 Audio Response 子菜单已在 1.2.4 移除。CLI 可 `--sensitivity N --attack-ms N --release-ms N --low-hz N --high-hz N --rms-ms N`
   或 `--audio-tuning docs/audio-tuning-default.json`。
 - 音频静默保护：超过 80 ms 没收到 SCK PCM 时，60 Hz 静音 feeder 继续推进分析器与 envelope，
   避免脉冲卡在最后一帧。
@@ -215,7 +214,8 @@ Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（�
 1.2.0 新增：`--preset NAME`（balanced / dark-neon / light-adaptive / immersive）、
 `--debug-view MODE`（luminance / adaptation / edge / bloom / light / motion，off 为默认）、
 `--fx-preset-self-test`、`--debug-dump-dir DIR`（配合 preset self-test 导出 PNG 调试视图）。
-1.2.1 新增：`--open-visual-settings`（启动时打开配置窗口）、`--ignore-user-settings`
+1.2.1 新增（1.2.4 起规范名为 `--open-settings`，旧 `--open-visual-settings` 仍作为兼容别名）：
+`--open-settings`（启动时打开 Settings 窗口）、`--ignore-user-settings`
 （忽略界面保存的启动默认）；配置界面写出的启动默认在
 `~/Library/Application Support/PulseEdge/visual-settings.json`，普通启动时在无
 `--config` / `--preset` 的情况下自动载入（见 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)）。

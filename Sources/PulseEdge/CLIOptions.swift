@@ -77,7 +77,7 @@ struct CLIOptions {
                 [--pulse-override F]
                 [--preset balanced|dark-neon|light-adaptive|immersive]
                 [--debug-view off|luminance|adaptation|edge|bloom|light|motion]
-                [--ignore-user-settings] [--open-visual-settings]
+                [--ignore-user-settings] [--open-settings]
                 [--fx-preset-self-test] [--debug-dump-dir PATH]
       PulseEdge --help
 
@@ -145,9 +145,8 @@ struct CLIOptions {
       --ignore-user-settings
                          Do not load the UI-saved startup default JSON; use the
                          built-in preset/default for this run.
-      --open-visual-settings
-                         Open the live Visual Settings window at launch (also
-                         available from the menu: Open Visual Settings…).
+      --open-settings    Open the live Settings window at launch (also
+                         available from the menu: Settings…).
       --fx-preset-self-test
                          Headless 4-preset × 3-pulse luminance matrix (black,
                          dark gray, white, mixed, text, colour, window, motion);
@@ -384,7 +383,7 @@ struct CLIOptions {
             case "--ignore-user-settings":
                 ignoreUserSettings = true
                 index += 1
-            case "--open-visual-settings":
+            case "--open-settings", "--open-visual-settings": // old alias kept for CLI compatibility
                 openVisualSettings = true
                 index += 1
             default:

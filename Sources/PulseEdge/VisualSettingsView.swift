@@ -16,7 +16,7 @@ struct VisualSettingsView: View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("PulseEdge 视觉配置")
+                    Text("PulseEdge 设置")
                         .font(.title2.weight(.semibold))
                     Text("本地实时预览 · Overlay 仍只输出光效分量，不重绘桌面")
                         .font(.caption)
@@ -61,7 +61,7 @@ struct VisualSettingsView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Text("PulseEdge 1.2.3")
+                Text("PulseEdge 1.2.4")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -431,9 +431,9 @@ struct VisualSettingsView: View {
     private var audioTab: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                GroupBox("Audio Response（实时，与菜单 Audio Response 同步）") {
+                GroupBox("Audio Response（实时）") {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("这里的滑块直接调用与菜单 Audio Response 相同的 AudioReactiveAnalyzer.updateTuning 路径；只更新参数，不重构音频检测/包络。默认：60–110 Hz、30 ms RMS、Attack 30 ms、Release 220 ms、PeakDelay 45 ms、Sensitivity 1.0。")
+                        Text("这里的滑块直接调用 AudioReactiveAnalyzer.updateTuning 运行路径；只更新参数，不重构音频检测/包络。默认：60–110 Hz、30 ms RMS、Attack 30 ms、Release 220 ms、PeakDelay 45 ms、Sensitivity 1.0。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -487,7 +487,7 @@ struct VisualSettingsView: View {
                     .padding(6)
                 }
 
-                Text("修改即时生效并作用于当前运行的 SCK 音频输入。启动默认保存（预设页）同时包含视觉配置与 Audio Response；--audio-tuning 和 --sensitivity/--attack-ms/--release-ms 等 CLI 覆盖仍优先。旧的菜单 Audio Response 快捷步进仍保留。")
+                Text("修改即时生效并作用于当前运行的 SCK 音频输入。启动默认保存（预设页）同时包含视觉配置与 Audio Response；--audio-tuning 和 --sensitivity/--attack-ms/--release-ms 等 CLI 覆盖仍优先。原菜单栏的 Audio Response 子菜单已移除，音频调整统一在此页与 CLI。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -1,24 +1,24 @@
-# PulseEdge 视觉配置界面（1.2.3 / build 11）
+# PulseEdge 设置界面（1.2.4 / build 12）
 
 1.2.1 在菜单栏增加了实时视觉配置界面；1.2.2 把 **Audio Response** 调参也合并进同一窗口。
-1.2.3 让每个滑块右侧的数值都可点击直接编辑。
+1.2.3 让每个滑块右侧的数值都可点击直接编辑。1.2.4 将窗口正式命名为 **Settings**，
+并移除旧的菜单栏 `Audio Response` 子菜单（音频调整统一到「音频响应」页与 CLI）。
 入口位于菜单栏波形图标菜单：
 
 ```text
 Effects: On/Off
-Audio Response                    (stage ≥ 4)
 Open Screen Recording Settings…   (stage ≥ 2)
-Open Visual Settings…             ← 新增，紧随屏幕录制权限项
+Settings…                         ← 紧随屏幕录制权限项
 ────────────────────────────────
 Quit PulseEdge (⌘Q)
 ```
 
-也可用 `--open-visual-settings` 在启动时直接打开（仅用于排障/截图）：
+也可用 `--open-settings` 在启动时直接打开（仅用于排障/截图）：
 
 ```bash
 cd /Users/akaze/Pulse
 ./scripts/build-app.sh
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-settings
+PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
 ```
 
 ## 界面内容（6 个页面）
@@ -100,9 +100,10 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
 
 ## 不在这个界面里的设置
 
-- 菜单 `Audio Response` 的 Sensitivity ±0.10 / Attack ±5 ms / Release ±20 ms / Reset 快捷步进
-  **仍然保留**（与界面是同一份运行时 Audio Response 调参；界面中的改动会同步到菜单标题，
-  反之亦然）。音频检测算法/包络结构没有改变，`--audio-tuning` 与既有 CLI 覆盖继续有效。
+- **旧的菜单栏 `Audio Response` 子菜单已在 1.2.4 移除**；音频调整统一到 Settings →「音频响应」页。
+  原先同一路径的 Sensitivity/Attack/Release 步进入口不再存在；精确数值可直接点击输入。
+  音频检测算法/包络结构没有改变，`--audio-tuning` 与既有 CLI 覆盖继续有效；
+  `--tuning-probe` 仍走同一 `AudioReactiveAnalyzer.updateTuning` 运行时路径。
 - `--post-process` 独立全帧模式的参数仍为 JSON/CLI（其既有语义未改；不是默认路径）。
 - 采集分辨率/帧率（`--capture-fps/--capture-scale`）、运动抑制阈值、
   屏幕录制权限（原 `Open Screen Recording Settings…`）不在这个界面；它们可通过既有 CLI/JSON 使用。
@@ -111,13 +112,13 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
 ## 证据与验证
 
 - 界面截图（1.2.1 构建的 5 个视觉页面，受控画布 + Balanced 预设；1.2.2 新增第 6 个音频页，
-  1.2.3 的数值输入框样式较这些旧截图更明显；没有保存整屏截图以免带入用户桌面内容）：
+  1.2.3 的数值输入框与 1.2.4 的 Settings 命名晚于这些截图；没有保存整屏截图以免带入用户桌面内容）：
   [预设页](quality/evidence/ui/settings-preset.jpg)、
   [局部亮度页](quality/evidence/ui/settings-luminance.jpg)、
   [边缘与色彩页](quality/evidence/ui/settings-edge-color.jpg)。
-- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.3 / 11。
+- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.4 / 12。
 - UI 交互烟测（macOS System Events，实际点击非模拟代码）：
-  1. `--open-visual-settings` 启动，窗口出现在受控画布/overlay 之上，可读取界面元素。
+  1. `--open-settings` 启动，窗口出现在受控画布/overlay 之上，可读取界面元素。
   2. 点击「模块与氛围」页，点击第 6 个复选框（Chromatic Aberration）→ app 日志出现
      `Applied visual settings from UI: ... modules(h/e/b/g/edge/ca)=1/1/1/1/1/1`；
      退出报告 `fxRender.configuration.chromaticAberration.enabled=true`。
@@ -132,7 +133,7 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
   `audioAnalyzer.tuning.lowCutHz=61`。用新版界面打开音频页、滑块真实鼠标拖动仍需你主观确认。
   另外写入一个部分 audio-response.json 启动默认，普通启动日志出现
   `Loaded UI-saved startup audio tuning`（band=65-110Hz、sensitivity=1.50），
-  `--ignore-user-settings` 回到默认；测试后已清理。
+  `--ignore-user-settings` 回到默认；测试后已清理。1.2.4 移除菜单后音频页仍保留，未改调参逻辑。
 - 1.2.3 数值直接编辑通过 System Events 找到模块页的 13 个 `AXTextField`；把第一个
   Highlight strength 从 `0.38` 改为 `0.55` 并发送 Return，日志出现
   `Applied visual settings from UI`，退出报告 `highlightExtraction.strength=0.55`。
@@ -151,4 +152,4 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
 - 载入 JSON 不弹预览确认，立即应用当前这次运行；如果误载可恢复预设默认。
 - 启动默认只保存一份，不提供多个用户 profile；多套配置请导出 JSON 手动切换。
 - 不持久化窗口大小/位置之外的其他 UI 状态；窗口位置由 AppKit 的 frame autosave 保存。
-- 1.2.1/1.2.2 UI 与 1.2.0 的渲染算法相同；窗口打开期间的 FPS/GPU 数值不代表关闭窗口后的稳态性能。
+- 1.2.1～1.2.4 UI 与 1.2.0 的渲染算法相同；窗口打开期间的 FPS/GPU 数值不代表关闭窗口后的稳态性能。

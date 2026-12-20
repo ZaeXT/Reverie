@@ -163,7 +163,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let statusBar = StatusBarController(
                 stage: options.stage,
                 includePulseAction: options.stage == 4,
-                includeAudioTuning: options.stage >= 4,
                 includeScreenRecordingSettings: options.stage >= 2,
                 onToggle: { [weak overlay] in
                     overlay?.toggleEffects() ?? false
@@ -171,13 +170,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 onPulse: { [weak overlay] in
                     overlay?.triggerInternalPulseNow()
                 },
-                onAudioAdjust: { [weak self] adjustment in
-                    self?.adjustAudioTuning(adjustment)
-                },
                 onOpenSettings: { [weak self] in
                     self?.openScreenRecordingSettings()
                 },
-                onOpenVisualSettings: { [weak self] in
+                onOpenSettingsWindow: { [weak self] in
                     self?.showVisualSettings()
                 },
                 onQuit: {
@@ -185,7 +181,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             )
             self.statusBar = statusBar
-            statusBar.updateAudioTuning(audioTuning)
 
             overlay.show()
             statusBar.updateEffectsEnabled(overlay.effectsEnabled)
@@ -457,7 +452,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         audioTuning = clamped
         audioAnalyzer?.updateTuning(clamped)
         overlay?.updateAudioTuning(clamped)
-        statusBar?.updateAudioTuning(clamped)
         visualSettingsWindowController?.refreshAudioTuning(clamped)
         let detail = String(
             format: "sensitivity=%.2f attack=%.0fms release=%.0fms band=%.0f-%.0fHz rms=%.0fms",
@@ -711,7 +705,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if options.stage >= 5 {
             let audioCapture = captureInspection?.audio
             notes.append("POC-05 captures system audio through ScreenCaptureKit (48 kHz stereo, current-process audio excluded), converts it to mono, runs a configurable 60–110 Hz 4th-order band-pass, 30 ms sliding RMS, adaptive baseline/noise floor, dynamic transient threshold, confirmation + refractory guard, and the same TransientPulseEnvelope (30 ms attack / 220 ms release / 45 ms alignment delay).")
-            notes.append("Sensitivity, Attack and Release remain adjustable at runtime from the Audio Response menu; the audio path never uses full-band volume or a hard-coded BPM.")
+            notes.append("Sensitivity, Attack and Release remain adjustable at runtime from Settings → 音频响应; the audio path never uses full-band volume or a hard-coded BPM.")
             let audioOK: Bool
             if let audioCapture, let audioSnapshot {
                 audioOK = audioCapture.requested
