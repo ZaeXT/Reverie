@@ -156,6 +156,8 @@ struct CompositeUniforms {
     var adaptation: AdaptationUniforms
     var hueCycleEnabled: Float
     var hueCycleRadians: Float
+    var hdrOutput: Float
+    var hdrPeakGain: Float
 }
 
 struct BloomLevel {
@@ -222,7 +224,8 @@ final class PostFXProcessor {
     init(
         device: MTLDevice,
         featureSize: PixelSize,
-        storageMode: MTLStorageMode = .private
+        storageMode: MTLStorageMode = .private,
+        hdrEnabled: Bool = false
     ) throws {
         self.device = device
         self.featureWidth = max(featureSize.width, 2)
@@ -233,7 +236,11 @@ final class PostFXProcessor {
         self.adaptationHeight = max(2, self.featureHeight / 16)
         self.storageMode = storageMode
         let library = try MetalEdgeFactory.loadLibrary(device: device)
-        self.pipelines = try MetalEdgeFactory.makeEdgePipelines(device: device, library: library)
+        self.pipelines = try MetalEdgeFactory.makeEdgePipelines(
+            device: device,
+            library: library,
+            outputPixelFormat: hdrEnabled ? .rgba16Float : .bgra8Unorm
+        )
 
         let samplerDescriptor = MTLSamplerDescriptor()
         samplerDescriptor.minFilter = .linear
@@ -774,6 +781,7 @@ final class PostFXProcessor {
         postProcessMode: Bool,
         sourceTexture: MTLTexture?,
         hueCycleRadians: Float = 0,
+        hdrPeakGain: Float = 0,
         clear: Bool = true
     ) -> Bool {
         guard hasSourceState else { return false }
@@ -796,6 +804,7 @@ final class PostFXProcessor {
             pulse: pulse,
             modulePulses: modulePulses,
             hueCycleRadians: hueCycleRadians,
+            hdrPeakGain: hdrPeakGain,
             targetWidth: Int(targetSize.width.rounded()),
             targetHeight: Int(targetSize.height.rounded()),
             featureWidth: featureWidth,
@@ -962,6 +971,7 @@ final class PostFXProcessor {
         pulse: Double,
         modulePulses: ModulePulseState? = nil,
         hueCycleRadians: Float = 0,
+        hdrPeakGain: Float = 0,
         targetWidth: Int,
         targetHeight: Int,
         featureWidth: Int,
@@ -1066,7 +1076,9 @@ final class PostFXProcessor {
             motionStrength: min(max(configuration.motionSuppression.strength, 0), 1),
             adaptation: Self.makeAdaptationUniforms(configuration.localAdaptation),
             hueCycleEnabled: configuration.edgeColorStyle.hueCycleEnabled ? 1 : 0,
-            hueCycleRadians: hueCycleRadians
+            hueCycleRadians: hueCycleRadians,
+            hdrOutput: hdrPeakGain > 0 ? 1 : 0,
+            hdrPeakGain: max(1, hdrPeakGain)
         )
     }
 }

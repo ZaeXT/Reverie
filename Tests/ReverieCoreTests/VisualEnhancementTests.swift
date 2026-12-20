@@ -181,4 +181,29 @@ final class VisualEnhancementTests: XCTestCase {
         XCTAssertFalse(decoded.edgeColorStyle.hueCycleEnabled)
         XCTAssertEqual(decoded.edgeColorStyle.hueCyclePeriodSeconds, 30)
     }
+
+    func testHDRSettingsClampAndLegacyDecode() throws {
+        let defaults = HDRSettings()
+        XCTAssertFalse(defaults.enabled)
+        XCTAssertEqual(defaults.peakGain, 2.0)
+        var low = defaults
+        low.peakGain = 0.1
+        XCTAssertEqual(low.clampedPeakGain(), 1.0)
+        var high = defaults
+        high.peakGain = 9
+        XCTAssertEqual(high.clampedPeakGain(), 4.0)
+        var nan = defaults
+        nan.peakGain = .nan
+        XCTAssertEqual(nan.clampedPeakGain(), 2.0)
+        let partial = try JSONDecoder().decode(HDRSettings.self, from: Data("{\"enabled\":true}".utf8))
+        XCTAssertTrue(partial.enabled)
+        XCTAssertEqual(partial.peakGain, 2.0)
+
+        var object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(PulseFXConfiguration.default)) as! [String: Any]
+        object.removeValue(forKey: "hdr")
+        let legacy = try JSONDecoder().decode(PulseFXConfiguration.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertFalse(legacy.hdr.enabled)
+        XCTAssertEqual(legacy.hdr.peakGain, 2.0)
+        XCTAssertFalse(VisualPreset.darkNeon.configuration().hdr.enabled)
+    }
 }

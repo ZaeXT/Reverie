@@ -60,7 +60,8 @@ final class OverlayController {
     init(
         geometry: ScreenGeometry,
         stage: Int,
-        tuning: AudioResponseTuning = AudioResponseTuning()
+        tuning: AudioResponseTuning = AudioResponseTuning(),
+        hdrEnabled: Bool = false
     ) throws {
         self.geometry = geometry
         self.audioTuning = tuning.clamped()
@@ -96,7 +97,8 @@ final class OverlayController {
         let renderer = try OverlayRenderer(
             device: device,
             layer: view.metalLayer,
-            edgeSize: geometry.capturePixelSize
+            edgeSize: geometry.capturePixelSize,
+            hdrEnabled: hdrEnabled
         )
         self.window = window
         self.view = view

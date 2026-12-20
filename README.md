@@ -4,7 +4,7 @@ Reverie 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptureK
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.10 (build 18)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.11 (build 19)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
@@ -26,6 +26,10 @@ Swift 包/模块/源码目录/测试目标改为 `Reverie`、`ReverieCore`、`Re
 [docs/quality/1.2.2-PERFORMANCE-REPORT.md](docs/quality/1.2.2-PERFORMANCE-REPORT.md)。
 1.2.10 **Dark Neon 预设**：生成光层增加可选的 RGB 色相缓慢循环（默认 30 秒一轮，
 只旋转光层，不重构桌面；Settings → 边缘与色彩可调开关和周期），其余预设默认关闭。
+1.2.11 **HDR 输出（EDR）**：可选将光效层切到 rgba16Float / extendedLinearSRGB +
+`wantsExtendedDynamicRangeContent`，用显示器 EDR headroom 呈现更亮的边缘与 Bloom
+（`--hdr --hdr-peak-gain 1–4`，默认 2×；Settings →「采集」页 HDR 组，重启生效）。详见
+[docs/HDR-OUTPUT.md](docs/HDR-OUTPUT.md)。
 第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
@@ -237,6 +241,9 @@ Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（�
 1.2.9 新增：`--performance-mode MODE`（`performance` / `balanced` 默认 / `quality`，独立于
 `--preset`，亦可写入 config 的 `performance` 对象）；`--start-effects-off`（测量用：启动后
 立即关闭 Effect，保留 capture/audio）。Idle/静态/Ambient 跳过默认开启，不需要 CLI。
+
+1.2.11 新增：`--hdr` / `--no-hdr`、`--hdr-peak-gain F`（1–4，默认 2）与 config 的
+`hdr {enabled, peakGain}`。HDR 是显式 opt-in；默认关闭，`--post-process`/debug view 自动回退 SDR。
 
 ## 4. 目录结构
 

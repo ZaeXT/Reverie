@@ -1,0 +1,33 @@
+2026-12-20T14:58:15.042Z [INFO] Loaded visual preset Balanced (balanced)
+2026-12-20T14:58:15.043Z [INFO] HDR override: enabled=true peakGain=2.0
+2026-12-20T14:58:15.043Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T14:58:15.043Z [INFO] Reverie 1.2.11 (build 19); options: stage=6 duration=6.0 postProcess=false captureFPS=60 captureScale=1.0 ambient=false motionSuppression=true fxDisabled=[]
+2026-12-20T14:58:15.193Z [INFO] Reverie stage 6 launching; bundle=com.reverie.Reverie pid=43522
+2026-12-20T14:58:15.194Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=6016x3384 refresh=60.0Hz
+2026-12-20T14:58:15.194Z [INFO] HDR EDR output enabled: rgba16Float extendedLinearSRGB peakGain=2.0 displayMaxEDR=14.050017356872559
+2026-12-20T14:58:15.234Z [INFO] Demo canvas shown (static): window=9832
+2026-12-20T14:58:15.280Z [INFO] Overlay shown: window=9831 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0 pulseSource=externalAudio
+2026-12-20T14:58:15.280Z [INFO] Starting ScreenCaptureKit stream with 6016x3384@60, excluding windows [9831]
+2026-12-20T14:58:15.280Z [INFO] Performance monitor started (1 Hz samples; stage 6)
+2026-12-20T14:58:15.294Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T14:58:15.549Z [INFO] SCShareableContent attempts=2: displays=1 windows=30 ownProcessWindows=[9832, 9831] matchedExclusions=[9831] ownApp=Reverie exceptionWindows=[9832]
+2026-12-20T14:58:15.836Z [INFO] DirtyRects sample 1: count=0 rects=[] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:58:15.839Z [INFO] First captured frame analyzed: size=6016x3384 magentaProbeMatches=0/141564 ratio=0.000000
+2026-12-20T14:58:15.856Z [INFO] DirtyRects sample 2: count=1 rects=["{{0, 0}, {6016, 3384}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:58:15.884Z [INFO] DirtyRects sample 3: count=4 rects=["{{4624, 0}, {48, 6}}", "{{4476, 6}, {122, 48}}", "{{4624, 6}, {48, 48}}", "{{4624, 54}, {48, 6}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:58:15.908Z [INFO] Screen capture started in 0.628s: display=2 output=6016x3384@60 cursor=false strategy=excludingWindows exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T14:58:15.909Z [INFO] Capture ready: output=6016x3384@60 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.628s
+2026-12-20T14:58:15.910Z [INFO] DirtyRects sample 4: count=1 rects=["{{0, 0}, {6016, 3384}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:58:15.911Z [INFO] Audio trigger #1: bandRMS=0.0174 threshold=0.0009 excess=0.95 pulse=0.000 inputRate=48000
+2026-12-20T14:58:16.529Z [INFO] Audio trigger #2: bandRMS=0.0135 threshold=0.0125 excess=0.07 pulse=0.078 inputRate=48000
+2026-12-20T14:58:18.012Z [INFO] Audio trigger #3: bandRMS=0.0194 threshold=0.0084 excess=0.57 pulse=0.001 inputRate=48000
+2026-12-20T14:58:19.058Z [INFO] Audio trigger #4: bandRMS=0.0156 threshold=0.0138 excess=0.12 pulse=0.012 inputRate=48000
+2026-12-20T14:58:20.028Z [INFO] Audio trigger #5: bandRMS=0.0369 threshold=0.0248 excess=0.33 pulse=0.010 inputRate=48000
+2026-12-20T14:58:20.924Z [INFO] Audio trigger #6: bandRMS=0.0195 threshold=0.0172 excess=0.11 pulse=0.022 inputRate=48000
+2026-12-20T14:58:21.287Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T14:58:21.288Z [INFO] Reverie terminating
+2026-12-20T14:58:21.329Z [INFO] Screen capture stopped cleanly
+2026-12-20T14:58:21.329Z [INFO] Performance summary: samples=6 avgRenderFPS=13.16 minRenderFPS=2.00 avgCaptureFPS=20.82 avgCPUoneCore=10.3% peakCPU=24.8% avgFootprint=820.1MB peakFootprint=821.5MB avgSystemGPU=41.2% avgGPUCommand=2.29ms
+2026-12-20T14:58:21.330Z [INFO] Self-check passed=true stage=POC-06 frames=79 renderFPS=13.84 captureFPS=23.69
+2026-12-20T14:58:21.330Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T14:58:21.337Z [INFO] Reverie cleanup complete

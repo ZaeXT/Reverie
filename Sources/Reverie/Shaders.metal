@@ -444,6 +444,8 @@ struct CompositeUniforms {
     AdaptationUniforms adaptation;
     float hueCycleEnabled;
     float hueCycleRadians;
+    float hdrOutput;
+    float hdrPeakGain;
 };
 
 struct MotionAnalysisUniforms {
@@ -624,6 +626,13 @@ fragment float4 pulseEdgeOverlayCompositeFragment(
         encoded = mix(encoded, float3(1.0, 1.0, 1.0), whiten);
     }
 
+    if (u.hdrOutput > 0.5) {
+        // 1.2.11: output linear extended-range light for the rgba16Float
+        // extendedLinearSRGB EDR layer. Same SDR color at gain 1; gains >1
+        // spend the display's EDR headroom on glow/edge highlights only.
+        float3 hdrLinear = pow(max(encoded, 0.0), float3(2.2)) * max(u.hdrPeakGain, 1.0);
+        return float4(hdrLinear * alpha, alpha);
+    }
     return float4(encoded * alpha, alpha);
 }
 

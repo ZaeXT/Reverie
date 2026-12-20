@@ -59,6 +59,8 @@ struct CLIOptions {
     let presetName: String?
     let debugView: String?
     let performanceMode: PerformanceMode?
+    let hdrOverride: Bool?
+    let hdrPeakGainOverride: Float?
     let ignoreUserSettings: Bool
     let openVisualSettings: Bool
     let showHelp: Bool
@@ -151,6 +153,9 @@ struct CLIOptions {
                          Workload mode independent of the visual preset:
                          performance, balanced (default) or quality.
                          Balanced adapts with hysteresis; Quality never degrades.
+      --hdr / --no-hdr   EDR HDR output for the generated light layer (rgba16Float
+                         extendedLinearSRGB; takes effect at startup).
+      --hdr-peak-gain F  Peak light gain above SDR white in HDR mode, 1...4 (default 2).
       --debug-view MODE  Opt-in diagnostic overlay: luminance (local luma map),
                          adaptation (R=dark weight,G=contrast,B=bright weight),
                          edge, bloom, light or motion. Opaque; not normal mode.
@@ -206,6 +211,8 @@ struct CLIOptions {
         var presetName: String?
         var debugView: String?
         var performanceMode: PerformanceMode?
+        var hdrOverride: Bool?
+        var hdrPeakGainOverride: Float?
         var ignoreUserSettings = false
         var openVisualSettings = false
         var showHelp = false
@@ -408,6 +415,19 @@ struct CLIOptions {
                 }
                 performanceMode = selected
                 index += 1
+            case "--hdr":
+                hdrOverride = true
+                index += 1
+            case "--no-hdr":
+                hdrOverride = false
+                index += 1
+            case "--hdr-peak-gain":
+                index += 1
+                guard index < arguments.count, let value = Float(arguments[index]), value.isFinite, (1...4).contains(value) else {
+                    throw CLIError.invalidValue("--hdr-peak-gain requires a number between 1 and 4")
+                }
+                hdrPeakGainOverride = value
+                index += 1
             case "--ignore-user-settings":
                 ignoreUserSettings = true
                 index += 1
@@ -420,7 +440,7 @@ struct CLIOptions {
         }
 
         if showHelp {
-            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, captureFPSExplicit: captureFPSExplicit, captureScaleExplicit: captureScaleExplicit, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, startEffectsOff: startEffectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, performanceMode: performanceMode, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: true)
+            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, captureFPSExplicit: captureFPSExplicit, captureScaleExplicit: captureScaleExplicit, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, startEffectsOff: startEffectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, performanceMode: performanceMode, hdrOverride: hdrOverride, hdrPeakGainOverride: hdrPeakGainOverride, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: true)
         }
 
         let selectedStage = stage ?? defaultStage
@@ -431,7 +451,7 @@ struct CLIOptions {
             throw CLIError.invalidValue("stage \(selectedStage) is not implemented yet; max implemented stage is \(maxImplementedStage)")
         }
 
-        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, captureFPSExplicit: captureFPSExplicit, captureScaleExplicit: captureScaleExplicit, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, startEffectsOff: startEffectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, performanceMode: performanceMode, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: false)
+        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, captureFPSExplicit: captureFPSExplicit, captureScaleExplicit: captureScaleExplicit, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, startEffectsOff: startEffectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, performanceMode: performanceMode, hdrOverride: hdrOverride, hdrPeakGainOverride: hdrPeakGainOverride, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: false)
     }
 }
 

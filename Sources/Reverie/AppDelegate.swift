@@ -139,7 +139,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
 
-            let overlay = try OverlayController(geometry: geometry, stage: options.stage, tuning: audioTuning)
+            let hdrRequested = fxConfiguration.hdr.enabled
+            let hdrActive = hdrRequested
+                && options.stage >= 3
+                && !options.postProcess
+                && !options.exclusionProbe
+                && options.debugView == nil
+            if hdrRequested && !hdrActive {
+                log.warn("HDR requested but not active for this launch (stage < 3, --post-process, --debug-view or --exclusion-probe); using SDR output")
+            }
+            if hdrActive {
+                let maxEDR = NSScreen.main?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1
+                log.info("HDR EDR output enabled: rgba16Float extendedLinearSRGB peakGain=\(fxConfiguration.hdr.clampedPeakGain()) displayMaxEDR=\(maxEDR)")
+            }
+            let overlay = try OverlayController(
+                geometry: geometry,
+                stage: options.stage,
+                tuning: audioTuning,
+                hdrEnabled: hdrActive
+            )
             self.overlay = overlay
             if let pulseOverride = options.pulseOverride {
                 overlay.setPulseOverride(pulseOverride)

@@ -27,7 +27,11 @@ enum MetalEdgeFactory {
         }
     }
 
-    static func makeEdgePipelines(device: MTLDevice, library: MTLLibrary) throws -> EdgeMetalPipelines {
+    static func makeEdgePipelines(
+        device: MTLDevice,
+        library: MTLLibrary,
+        outputPixelFormat: MTLPixelFormat = .bgra8Unorm
+    ) throws -> EdgeMetalPipelines {
         guard let vertexFunction = library.makeFunction(name: "pulseEdgeFullscreenVertex") else {
             throw RendererError.missingFunction("pulseEdgeFullscreenVertex")
         }
@@ -68,12 +72,12 @@ enum MetalEdgeFactory {
             overlayComposite: try makePipeline(
                 label: "FX Overlay Composite (premultiplied BGRA8)",
                 fragmentName: "pulseEdgeOverlayCompositeFragment",
-                pixelFormat: .bgra8Unorm
+                pixelFormat: outputPixelFormat
             ),
             postComposite: try makePipeline(
                 label: "FX Full-frame Post Composite (BGRA8)",
                 fragmentName: "pulseEdgePostCompositeFragment",
-                pixelFormat: .bgra8Unorm
+                pixelFormat: outputPixelFormat
             ),
             motionLuma: try makePipeline(
                 label: "FX Motion Luma Snapshot (r8Unorm)",
@@ -93,7 +97,7 @@ enum MetalEdgeFactory {
             debugView: try makePipeline(
                 label: "FX Diagnostic View (BGRA8, opaque)",
                 fragmentName: "pulseEdgeDebugViewFragment",
-                pixelFormat: .bgra8Unorm
+                pixelFormat: outputPixelFormat
             )
         )
     }

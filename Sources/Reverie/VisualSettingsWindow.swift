@@ -109,6 +109,26 @@ final class VisualSettingsModel: ObservableObject {
         onApply(next)
     }
 
+    func setHDREnabled(_ enabled: Bool) {
+        guard configuration.hdr.enabled != enabled else { return }
+        var next = configuration
+        next.hdr.enabled = enabled
+        configuration = next
+        presetChoice = VisualPresetChoice.match(next)
+        statusMessage = "HDR 开关已写入当前配置；EDR 光影层的像素格式/colorspace 在启动时确定，保存为启动默认并重启 Reverie 后生效。"
+        onApply(next)
+    }
+
+    func setHDRPeakGain(_ value: Float) {
+        var next = configuration
+        next.hdr.peakGain = value
+        guard next != configuration else { return }
+        configuration = next
+        presetChoice = VisualPresetChoice.match(next)
+        statusMessage = "HDR 峰值增益 \(String(format: "%.2f", next.hdr.clampedPeakGain()))× 已写入配置；重启后生效。"
+        onApply(next)
+    }
+
     func setDebugView(_ view: FXDebugView) {
         guard view != debugView else { return }
         debugView = view

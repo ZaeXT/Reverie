@@ -34,6 +34,8 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
     /// 1.2.2 performance stage: independent workload mode and adaptive quality
     /// thresholds. Absent in older documents, where it defaults to balanced.
     public var performance: PerformanceSettings
+    /// 1.2.11: opt-in EDR/HDR output for the generated light layer.
+    public var hdr: HDRSettings
 
     public init(
         schemaVersion: Int = 3,
@@ -50,7 +52,8 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         localAdaptation: LocalLuminanceAdaptation = LocalLuminanceAdaptation(),
         edgeColorStyle: EdgeColorStyle = EdgeColorStyle(),
         modulePulseResponse: ModulePulseResponse = ModulePulseResponse(),
-        performance: PerformanceSettings = PerformanceSettings()
+        performance: PerformanceSettings = PerformanceSettings(),
+        hdr: HDRSettings = HDRSettings()
     ) {
         self.schemaVersion = schemaVersion
         self.highlightExtraction = highlightExtraction
@@ -67,13 +70,14 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         self.edgeColorStyle = edgeColorStyle
         self.modulePulseResponse = modulePulseResponse
         self.performance = performance
+        self.hdr = hdr
     }
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, highlightExtraction, audioReactiveExposure, multiScaleBloom
         case dynamicColorGrading, sourceColorAwareEdgeGlow, chromaticAberration
         case postProcessEffectStrength, ambient, motionSuppression, overlayBlend
-        case localAdaptation, edgeColorStyle, modulePulseResponse, performance
+        case localAdaptation, edgeColorStyle, modulePulseResponse, performance, hdr
     }
 
     /// Schema 2 (1.1.0) documents do not contain the three 1.2.0 keys. Decode
@@ -95,6 +99,7 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         edgeColorStyle = try container.decodeIfPresent(EdgeColorStyle.self, forKey: .edgeColorStyle) ?? EdgeColorStyle()
         modulePulseResponse = try container.decodeIfPresent(ModulePulseResponse.self, forKey: .modulePulseResponse) ?? ModulePulseResponse()
         performance = try container.decodeIfPresent(PerformanceSettings.self, forKey: .performance) ?? PerformanceSettings()
+        hdr = try container.decodeIfPresent(HDRSettings.self, forKey: .hdr) ?? HDRSettings()
     }
 
     public static let `default` = PulseFXConfiguration()

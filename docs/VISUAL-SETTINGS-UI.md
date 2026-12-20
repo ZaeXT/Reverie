@@ -1,4 +1,4 @@
-# Reverie 设置界面（1.2.10 / build 18）
+# Reverie 设置界面（1.2.11 / build 19）
 
 1.2.1 在菜单栏增加了实时视觉配置界面；1.2.2 把 **Audio Response** 调参也合并进同一窗口。
 1.2.3 让每个滑块右侧的数值都可点击直接编辑。1.2.4 将窗口正式命名为 **Settings**，
@@ -9,7 +9,8 @@
 1.2.8 将帧率上限从 60 FPS 提升到 **120 FPS**；显示链路目标跟随显示器刷新率（最高 120Hz）。
 1.2.9 性能专项（Idle/静态复用/Ambient 跳过/性能模式）不改变此设置界面；详见
 [1.2.2 性能报告](quality/1.2.2-PERFORMANCE-REPORT.md)。1.2.10 在「边缘与色彩」→1.2.0 源色样式
-增加 RGB 色相循环开关与周期滑块（默认仅 Dark Neon 预设开启，30 秒/轮）。
+增加 RGB 色相循环开关与周期滑块（默认仅 Dark Neon 预设开启，30 秒/轮）。1.2.11 在「采集」页
+增加 HDR 输出（EDR，重启生效）开关与 hdrPeakGain 滑块；详见 [HDR-OUTPUT.md](HDR-OUTPUT.md)。
 入口位于菜单栏波形图标菜单：
 
 ```text
@@ -155,7 +156,7 @@ render 依然最多 60 FPS（SCK 请求目标 120，实际交付也不保证 120
   [预设页](quality/evidence/ui/settings-preset.jpg)、
   [局部亮度页](quality/evidence/ui/settings-luminance.jpg)、
   [边缘与色彩页](quality/evidence/ui/settings-edge-color.jpg)。
-- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.10 / 18。
+- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.11 / 19。
 - UI 交互烟测（macOS System Events，实际点击非模拟代码）：
   1. `--open-settings` 启动，窗口出现在受控画布/overlay 之上，可读取界面元素。
   2. 点击「模块与氛围」页，点击第 6 个复选框（Chromatic Aberration）→ app 日志出现

@@ -99,6 +99,8 @@ struct FXRenderInspection: Codable {
     let staticSourceReuseFrames: Int
     let compositeRenderSkips: Int
     let adaptiveQuality: AdaptiveQualityInspection
+    let hdrEnabled: Bool
+    let hdrPeakGain: Float
 }
 
 struct AdaptiveQualityInspection: Codable {
@@ -138,6 +140,7 @@ final class OverlayRenderer {
     private let fxProcessor: PostFXProcessor
     private let textureBridge: CaptureTextureBridge
     private let startedAt = CACurrentMediaTime()
+    private let hdrActive: Bool
 
     var frameHandoff: CaptureFrameHandoff?
     var renderMode: OverlayRenderMode = .testPattern
@@ -210,9 +213,11 @@ final class OverlayRenderer {
     private var gpuTimeTotalMs: Double = 0
     private var gpuTimeMaxMs: Double = 0
 
-    init(device: MTLDevice, layer: CAMetalLayer, edgeSize: PixelSize) throws {
+    init(device: MTLDevice, layer: CAMetalLayer, edgeSize: PixelSize, hdrEnabled: Bool = false) throws {
         self.device = device
         self.layer = layer
+        self.hdrActive = hdrEnabled
+        let outputPixelFormat: MTLPixelFormat = hdrEnabled ? .rgba16Float : .bgra8Unorm
 
         guard let queue = device.makeCommandQueue() else {
             throw RendererError.missingCommandQueue
@@ -220,7 +225,7 @@ final class OverlayRenderer {
         queue.label = "Reverie.RenderQueue"
         self.commandQueue = queue
 
-        let fxProcessor = try PostFXProcessor(device: device, featureSize: edgeSize)
+        let fxProcessor = try PostFXProcessor(device: device, featureSize: edgeSize, hdrEnabled: hdrEnabled)
         self.fxProcessor = fxProcessor
         let library = try MetalEdgeFactory.loadLibrary(device: device)
         let vertexFunction = fxProcessor.pipelines.vertexFunction
@@ -236,7 +241,7 @@ final class OverlayRenderer {
         descriptor.label = "POC-01 Test Pattern"
         descriptor.vertexFunction = vertexFunction
         descriptor.fragmentFunction = testFragment
-        descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        descriptor.colorAttachments[0].pixelFormat = outputPixelFormat
         descriptor.colorAttachments[0].isBlendingEnabled = false
         self.testPatternPipeline = try device.makeRenderPipelineState(descriptor: descriptor)
 
@@ -244,7 +249,7 @@ final class OverlayRenderer {
         probeDescriptor.label = "POC-02 Exclusion Probe"
         probeDescriptor.vertexFunction = vertexFunction
         probeDescriptor.fragmentFunction = magentaFragment
-        probeDescriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        probeDescriptor.colorAttachments[0].pixelFormat = outputPixelFormat
         probeDescriptor.colorAttachments[0].isBlendingEnabled = false
         self.exclusionProbePipeline = try device.makeRenderPipelineState(descriptor: probeDescriptor)
 
@@ -255,14 +260,15 @@ final class OverlayRenderer {
         }
 
         layer.device = device
-        layer.pixelFormat = .bgra8Unorm
+        layer.pixelFormat = outputPixelFormat
         layer.framebufferOnly = true
         layer.isOpaque = false
         // Keep double-buffering (instead of the default three drawables): one
         // fewer 6016×3384 BGRA drawable saves ~81 MB of physical footprint at
         // 6K while still covering the ~8–10 ms GPU frame time.
         layer.maximumDrawableCount = 2
-        layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
+        layer.colorspace = CGColorSpace(name: hdrEnabled ? CGColorSpace.extendedLinearSRGB : CGColorSpace.sRGB)
+        layer.wantsExtendedDynamicRangeContent = hdrEnabled
         layer.presentsWithTransaction = false
     }
 
@@ -393,7 +399,8 @@ final class OverlayRenderer {
                         configuration: fxConfiguration,
                         postProcessMode: postProcessMode,
                         sourceTexture: postProcessMode ? currentSourceTexture : nil,
-                        hueCycleRadians: hueCycleRadians(at: timestamp)
+                        hueCycleRadians: hueCycleRadians(at: timestamp),
+                        hdrPeakGain: hdrActive ? fxConfiguration.hdr.clampedPeakGain() : 0
                     )
                 }
             }
@@ -709,7 +716,9 @@ final class OverlayRenderer {
                 transitions: qualityController.transitions,
                 luminanceStatsStride: qualityController.luminanceStatsStride,
                 bloomUpdateStride: qualityController.bloomUpdateStride
-            )
+            ),
+            hdrEnabled: hdrActive,
+            hdrPeakGain: hdrActive ? fxConfiguration.hdr.clampedPeakGain() : 0
         )
     }
 

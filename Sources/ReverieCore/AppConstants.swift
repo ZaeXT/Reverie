@@ -5,8 +5,8 @@ import Foundation
 public enum ReverieConstants {
     public static let bundleIdentifier = "com.reverie.Reverie"
     public static let displayName = "Reverie"
-    public static let version = "1.2.10"
-    public static let build = "18"
+    public static let version = "1.2.11"
+    public static let build = "19"
 
     public static let captureFramesPerSecond = 60
     public static let renderFramesPerSecond = 60

@@ -35,6 +35,10 @@
     "hueCyclePeriodSeconds" : 30,
     "originalColorGain" : 0.95
   },
+  "hdr" : {
+    "enabled" : false,
+    "peakGain" : 2
+  },
   "highlightExtraction" : {
     "enabled" : true,
     "lumaHigh" : 0.98,

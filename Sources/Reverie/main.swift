@@ -98,6 +98,15 @@ do {
     if let performanceMode = options.performanceMode {
         PulseLog.shared.info("Performance mode override: \(performanceMode.rawValue) (independent of visual preset)")
     }
+    if let hdr = options.hdrOverride {
+        fxConfiguration.hdr.enabled = hdr
+    }
+    if let hdrPeakGain = options.hdrPeakGainOverride {
+        fxConfiguration.hdr.peakGain = hdrPeakGain
+    }
+    if options.hdrOverride != nil || options.hdrPeakGainOverride != nil {
+        PulseLog.shared.info("HDR override: enabled=\(fxConfiguration.hdr.enabled) peakGain=\(fxConfiguration.hdr.clampedPeakGain())")
+    }
 
     var audioTuning = AudioResponseTuning()
     if let tuningPath = options.audioOverrides.tuningPath {

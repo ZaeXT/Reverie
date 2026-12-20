@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import ReverieCore
 
@@ -61,7 +62,7 @@ struct VisualSettingsView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Text("Reverie 1.2.10")
+                Text("Reverie 1.2.11")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -118,6 +119,20 @@ struct VisualSettingsView: View {
         Binding(
             get: { model.captureSettings.captureScale },
             set: { model.setCaptureScale($0) }
+        )
+    }
+
+    private var hdrEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { model.configuration.hdr.enabled },
+            set: { model.setHDREnabled($0) }
+        )
+    }
+
+    private var hdrPeakGainBinding: Binding<Float> {
+        Binding(
+            get: { model.configuration.hdr.peakGain },
+            set: { model.setHDRPeakGain($0) }
         )
     }
 
@@ -388,6 +403,18 @@ struct VisualSettingsView: View {
                         Text("预设页的「设为启动默认」也会一并保存当前捕获设置、视觉配置与 Audio Response。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("HDR 输出（EDR，重启生效）") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Toggle("启用 HDR EDR 光效输出", isOn: hdrEnabledBinding)
+                        FloatSliderRow(title: "hdrPeakGain（SDR 白以上的峰值倍数）", value: hdrPeakGainBinding, range: 1...4, format: "%.2f")
+                        Text("启用后启动时会把 Overlay 的光效层切换为 rgba16Float / extendedLinearSRGB + wantsExtendedDynamicRangeContent，让边缘与 Bloom 光效使用显示器 EDR headroom（峰值 = SDR 白 × hdrPeakGain，1–4×）。不采样、不重绘桌面像素；零脉冲 + Ambient 关仍完全透明。需要 GPU 输出像素格式/管线在启动时确定，所以保存为启动默认并重启后生效；--post-process 与 debug view 下自动回退 SDR。当前显示器最大 EDR headroom: \(String(format: "%.2f", NSScreen.main?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1.0))×。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(6)
                 }
