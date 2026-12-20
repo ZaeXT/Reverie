@@ -26,30 +26,30 @@ public struct LocalLuminanceAdaptation: Codable, Equatable, Sendable {
     public var saturationHigh: Float = 0.55
 
     /// Per-module gains in dark and bright zones at pulse=1.
-    public var darkEdgeGain: Float = 1.28
-    public var darkBloomGain: Float = 1.35
-    public var darkExposureGain: Float = 1.12
+    public var darkEdgeGain: Float = 1.25
+    public var darkBloomGain: Float = 1.25
+    public var darkExposureGain: Float = 1.10
     public var darkColorGain: Float = 1.12
-    public var darkHighlightGain: Float = 1.15
-    public var lightEdgeGain: Float = 0.80
-    public var lightBloomGain: Float = 0.38
-    public var lightExposureGain: Float = 0.35
-    public var lightColorGain: Float = 0.68
-    public var lightHighlightGain: Float = 0.14
+    public var darkHighlightGain: Float = 1.08
+    public var lightEdgeGain: Float = 0.56
+    public var lightBloomGain: Float = 0.24
+    public var lightExposureGain: Float = 0.24
+    public var lightColorGain: Float = 0.56
+    public var lightHighlightGain: Float = 0.06
 
     /// Near-white SDR headroom: exposure/highlight/Bloom collapse to almost
     /// zero; only a fine, bounded edge rim remains. No source re-display is used.
-    public var whiteEdgeGain: Float = 0.85
-    public var whiteBloomGain: Float = 0.04
-    public var whiteExposureGain: Float = 0.08
-    public var whiteColorGain: Float = 0.55
+    public var whiteEdgeGain: Float = 0.58
+    public var whiteBloomGain: Float = 0.02
+    public var whiteExposureGain: Float = 0.04
+    public var whiteColorGain: Float = 0.42
     public var whiteHighlightGain: Float = 0.0
 
     /// Extra dark-zone edge/Bloom gain for high local contrast, and extra
     /// saturation/grading gain for colorful local neighborhoods.
-    public var contrastEdgeBoost: Float = 0.22
-    public var contrastBloomBoost: Float = 0.18
-    public var saturationColorBoost: Float = 0.18
+    public var contrastEdgeBoost: Float = 0.14
+    public var contrastBloomBoost: Float = 0.08
+    public var saturationColorBoost: Float = 0.14
 
     public init() {}
 }

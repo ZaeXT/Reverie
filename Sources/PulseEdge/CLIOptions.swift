@@ -50,7 +50,11 @@ struct CLIOptions {
     let effectsOff: Bool
     let demoCanvasStatic: Bool
     let fxQualitySelfTest: Bool
+    let fxPresetQualitySelfTest: Bool
+    let debugDumpDir: String?
     let pulseOverride: Double?
+    let presetName: String?
+    let debugView: String?
     let showHelp: Bool
 
     static let usage = """
@@ -69,6 +73,9 @@ struct CLIOptions {
                 [--ambient|--no-ambient] [--motion-suppression|--no-motion-suppression]
                 [--effects-off] [--demo-canvas-static] [--fx-quality-self-test]
                 [--pulse-override F]
+                [--preset balanced|dark-neon|light-adaptive|immersive]
+                [--debug-view off|luminance|adaptation|edge|bloom|light|motion]
+                [--fx-preset-self-test] [--debug-dump-dir PATH]
       PulseEdge --help
 
     OPTIONS:
@@ -127,6 +134,18 @@ struct CLIOptions {
                          ambient, module A/B, motion mask); writes --report JSON.
       --pulse-override F Quality-test helper: force rendered pulse to F (0...1),
                          overriding the audio/fixed-beat source.
+      --preset NAME      Visual preset: balanced (default), dark-neon,
+                         light-adaptive, immersive. Cannot be combined with --config.
+      --debug-view MODE  Opt-in diagnostic overlay: luminance (local luma map),
+                         adaptation (R=dark weight,G=contrast,B=bright weight),
+                         edge, bloom, light or motion. Opaque; not normal mode.
+      --fx-preset-self-test
+                         Headless 4-preset × 3-pulse luminance matrix (black,
+                         dark gray, white, mixed, text, colour, window, motion);
+                         checks zero pulse, headroom, adaptation and A/B metrics.
+      --debug-dump-dir DIR
+                         With --fx-preset-self-test, write PNG debug views
+                         (luminance, adaptation, edge, bloom, light, motion).
       --help             Show this help.
 
     Without --duration, PulseEdge runs until "Quit PulseEdge" is chosen from its
@@ -158,7 +177,11 @@ struct CLIOptions {
         var effectsOff = false
         var demoCanvasStatic = false
         var fxQualitySelfTest = false
+        var fxPresetQualitySelfTest = false
+        var debugDumpDir: String?
         var pulseOverride: Double?
+        var presetName: String?
+        var debugView: String?
         var showHelp = false
 
         var index = 0
@@ -316,6 +339,16 @@ struct CLIOptions {
             case "--fx-quality-self-test":
                 fxQualitySelfTest = true
                 index += 1
+            case "--fx-preset-self-test":
+                fxPresetQualitySelfTest = true
+                index += 1
+            case "--debug-dump-dir":
+                index += 1
+                guard index < arguments.count else {
+                    throw CLIError.invalidValue("--debug-dump-dir requires a directory path")
+                }
+                debugDumpDir = arguments[index]
+                index += 1
             case "--pulse-override":
                 index += 1
                 guard index < arguments.count, let value = Double(arguments[index]), value.isFinite, (0...1).contains(value) else {
@@ -323,13 +356,27 @@ struct CLIOptions {
                 }
                 pulseOverride = value
                 index += 1
+            case "--preset":
+                index += 1
+                guard index < arguments.count else {
+                    throw CLIError.invalidValue("--preset requires a name: balanced, dark-neon, light-adaptive or immersive")
+                }
+                presetName = arguments[index]
+                index += 1
+            case "--debug-view":
+                index += 1
+                guard index < arguments.count else {
+                    throw CLIError.invalidValue("--debug-view requires a mode: off, luminance, adaptation, edge, bloom, light or motion")
+                }
+                debugView = arguments[index]
+                index += 1
             default:
                 throw CLIError.unknownArgument(argument)
             }
         }
 
         if showHelp {
-            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, pulseOverride: pulseOverride, showHelp: true)
+            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, showHelp: true)
         }
 
         let selectedStage = stage ?? defaultStage
@@ -340,7 +387,7 @@ struct CLIOptions {
             throw CLIError.invalidValue("stage \(selectedStage) is not implemented yet; max implemented stage is \(maxImplementedStage)")
         }
 
-        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, pulseOverride: pulseOverride, showHelp: false)
+        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, showHelp: false)
     }
 }
 

@@ -10,21 +10,32 @@ do {
     }
 
     PulseLog.shared.configure(filePath: options.logPath)
-
-    if let path = options.writeDefaultConfigPath {
-        let url = URL(fileURLWithPath: path)
-        try PulseFXConfiguration.default.write(to: url)
-        print("Wrote default FX configuration to \(url.path)")
-        exit(0)
+    if let debugViewName = options.debugView, FXDebugView(cliName: debugViewName) == nil {
+        throw CLIError.invalidValue("Unknown --debug-view '\(debugViewName)'; use off, luminance, adaptation, edge, bloom, light or motion")
     }
 
+    if options.configPath != nil, options.presetName != nil {
+        throw CLIError.invalidValue("--config and --preset cannot be combined")
+    }
     var fxConfiguration: PulseFXConfiguration
     if let configPath = options.configPath {
         let url = URL(fileURLWithPath: configPath)
         fxConfiguration = try PulseFXConfiguration.load(from: url)
         PulseLog.shared.info("Loaded FX configuration from \(url.path) (schemaVersion=\(fxConfiguration.schemaVersion))")
+    } else if let presetName = options.presetName {
+        guard let preset = VisualPreset(cliName: presetName) else {
+            throw PulseFXPresetError.unknownPreset(presetName)
+        }
+        fxConfiguration = preset.configuration()
+        PulseLog.shared.info("Loaded visual preset \(preset.displayName) (\(preset.rawValue))")
     } else {
         fxConfiguration = .default
+    }
+    if let path = options.writeDefaultConfigPath {
+        let url = URL(fileURLWithPath: path)
+        try fxConfiguration.write(to: url)
+        print("Wrote FX configuration to \(url.path)")
+        exit(0)
     }
     for name in options.fxDisabledModules {
         switch name {
@@ -92,6 +103,18 @@ do {
         }
         let passedCount = report.checks.filter(\.passed).count
         let summary = "FX quality self-test: passed=\(report.passed) checks=\(passedCount)/\(report.checks.count)"
+        PulseLog.shared.info(summary)
+        print(summary)
+        exit(report.passed ? 0 : 1)
+    }
+
+    if options.fxPresetQualitySelfTest {
+        let report = try FXPresetQualityTest.run(debugDumpDir: options.debugDumpDir)
+        if let reportPath = options.reportPath {
+            try ReportWriter.write(report, to: reportPath)
+        }
+        let passedCount = report.checks.filter(\.passed).count
+        let summary = "FX preset quality self-test: passed=\(report.passed) checks=\(passedCount)/\(report.checks.count) samples=\(report.results.count)"
         PulseLog.shared.info(summary)
         print(summary)
         exit(report.passed ? 0 : 1)

@@ -26,11 +26,90 @@
     "postProcessSaturation" : 1.06,
     "postProcessTemperature" : 0.03
   },
+  "edgeColorStyle" : {
+    "accentHueDegrees" : 0,
+    "accentStrength" : 1,
+    "backgroundInfluence" : 0.55,
+    "enabled" : true,
+    "originalColorGain" : 1
+  },
   "highlightExtraction" : {
     "enabled" : true,
     "lumaHigh" : 0.97,
     "lumaLow" : 0.76,
     "strength" : 0.38
+  },
+  "localAdaptation" : {
+    "brightLuma" : 0.56,
+    "contrastBloomBoost" : 0.18,
+    "contrastEdgeBoost" : 0.22,
+    "contrastHigh" : 0.2,
+    "contrastLow" : 0.035,
+    "darkBloomGain" : 1.35,
+    "darkColorGain" : 1.12,
+    "darkEdgeGain" : 1.28,
+    "darkExposureGain" : 1.12,
+    "darkHighlightGain" : 1.15,
+    "darkLuma" : 0.16,
+    "enabled" : true,
+    "lightBloomGain" : 0.38,
+    "lightColorGain" : 0.68,
+    "lightEdgeGain" : 0.8,
+    "lightExposureGain" : 0.35,
+    "lightHighlightGain" : 0.14,
+    "midLuma" : 0.48,
+    "saturationColorBoost" : 0.18,
+    "saturationHigh" : 0.55,
+    "saturationLow" : 0.1,
+    "strength" : 1,
+    "whiteBloomGain" : 0.04,
+    "whiteColorGain" : 0.55,
+    "whiteEdgeGain" : 0.85,
+    "whiteExposureGain" : 0.08,
+    "whiteHighlightGain" : 0,
+    "whiteLuma" : 0.9
+  },
+  "modulePulseResponse" : {
+    "bloom" : {
+      "attackSeconds" : 0.045,
+      "ceiling" : 1,
+      "exponent" : 1.1,
+      "releaseSeconds" : 0.17,
+      "softness" : 0.15,
+      "threshold" : 0
+    },
+    "chromatic" : {
+      "attackSeconds" : 0.01,
+      "ceiling" : 1,
+      "exponent" : 1,
+      "releaseSeconds" : 0.08,
+      "softness" : 0.22,
+      "threshold" : 0.55
+    },
+    "edge" : {
+      "attackSeconds" : 0.01,
+      "ceiling" : 1,
+      "exponent" : 0.72,
+      "releaseSeconds" : 0.07,
+      "softness" : 0.15,
+      "threshold" : 0.02
+    },
+    "exposure" : {
+      "attackSeconds" : 0.018,
+      "ceiling" : 1,
+      "exponent" : 1.8,
+      "releaseSeconds" : 0.06,
+      "softness" : 0.15,
+      "threshold" : 0
+    },
+    "grading" : {
+      "attackSeconds" : 0.14,
+      "ceiling" : 1,
+      "exponent" : 1,
+      "releaseSeconds" : 0.36,
+      "softness" : 0.2,
+      "threshold" : 0.05
+    }
   },
   "motionSuppression" : {
     "differenceHigh" : 0.055,
@@ -53,7 +132,7 @@
     "toneScale" : 1.8
   },
   "postProcessEffectStrength" : 0.55,
-  "schemaVersion" : 2,
+  "schemaVersion" : 3,
   "sourceColorAwareEdgeGlow" : {
     "colorSampleRadiusPixels" : 10,
     "coolAccent" : 0.14,

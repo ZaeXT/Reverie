@@ -23,6 +23,7 @@ struct RenderStatistics {
     var fxSourceUpdates: Int = 0
     var fxCompositeFrames: Int = 0
     var fxCachedReuseFrames: Int = 0
+    var debugViewFrames: Int = 0
     var captureToSubmitSamples: Int = 0
     var captureToSubmitTotalMs: Double = 0
     var captureToSubmitMaxMs: Double = 0
@@ -86,6 +87,7 @@ struct FXRenderInspection: Codable {
     let sourceDisplayToSubmitLatency: CaptureLatencyInspection?
     let metalGPUTime: GPUCommandTimeInspection?
     let motionSuppression: MotionSuppressionInspection
+    let debugView: String?
 }
 
 struct MotionSuppressionInspection: Codable {
@@ -119,8 +121,14 @@ final class OverlayRenderer {
 
     var frameHandoff: CaptureFrameHandoff?
     var renderMode: OverlayRenderMode = .testPattern
-    var fxConfiguration: PulseFXConfiguration = .default
+    var fxConfiguration: PulseFXConfiguration = .default {
+        didSet {
+            pulseMapper = ModulePulseMapper(configuration: fxConfiguration.modulePulseResponse)
+            lastRenderTimestamp = nil
+        }
+    }
     var postProcessMode = false
+    var debugView: FXDebugView = .off
 
     private(set) var statistics = RenderStatistics()
     private var currentSourceCVTexture: CVMetalTexture?
@@ -130,6 +138,8 @@ final class OverlayRenderer {
     private var pendingFrameReceivedAt: CFTimeInterval?
     private var pendingFrameSourceDisplayTime: CFTimeInterval?
     private var pendingDirtyRectsNormalized: [CGRect] = []
+    private var pulseMapper = ModulePulseMapper(configuration: ModulePulseResponse())
+    private var lastRenderTimestamp: CFTimeInterval?
 
     private let gpuErrorLock = NSLock()
     private var gpuCommandErrors = 0
@@ -205,6 +215,14 @@ final class OverlayRenderer {
         }
 
         let clampedPulse = Float(min(max(pulse, 0), 1))
+        let deltaTime: Float
+        if let lastTimestamp = lastRenderTimestamp {
+            deltaTime = Float(min(max(timestamp - lastTimestamp, 0), 0.25))
+        } else {
+            deltaTime = 0
+        }
+        lastRenderTimestamp = timestamp
+        let modulePulses = pulseMapper.update(rawPulse: clampedPulse, deltaTime: deltaTime)
 
         switch renderMode {
         case .testPattern:
@@ -243,20 +261,35 @@ final class OverlayRenderer {
             }
 
             var composited = false
+            var debugRendered = false
             if fxStateValid {
-                composited = fxProcessor.encodeComposite(
-                    commandBuffer: commandBuffer,
-                    target: drawable.texture,
-                    targetSize: size,
-                    pulse: pulse,
-                    configuration: fxConfiguration,
-                    postProcessMode: postProcessMode,
-                    sourceTexture: postProcessMode ? currentSourceTexture : nil
-                )
+                if debugView != .off {
+                    debugRendered = fxProcessor.encodeDebugView(
+                        commandBuffer: commandBuffer,
+                        target: drawable.texture,
+                        targetSize: size,
+                        mode: debugView,
+                        configuration: fxConfiguration
+                    )
+                    composited = debugRendered
+                } else {
+                    composited = fxProcessor.encodeComposite(
+                        commandBuffer: commandBuffer,
+                        target: drawable.texture,
+                        targetSize: size,
+                        pulse: pulse,
+                        modulePulses: modulePulses,
+                        configuration: fxConfiguration,
+                        postProcessMode: postProcessMode,
+                        sourceTexture: postProcessMode ? currentSourceTexture : nil
+                    )
+                }
             }
 
             if !composited {
                 encodeClearPass(commandBuffer: commandBuffer, target: drawable.texture)
+            } else if debugRendered {
+                statistics.debugViewFrames += 1
             } else {
                 statistics.fxCompositeFrames += 1
                 if !updatedFXThisTick {
@@ -491,7 +524,8 @@ final class OverlayRenderer {
                 lastSckDirtyAreaFraction: statistics.lastDirtyAreaFraction,
                 averageSckDirtyAreaFraction: statistics.motionFrameCount > 0
                     ? statistics.dirtyAreaFractionTotal / Double(statistics.motionFrameCount) : 0
-            )
+            ),
+            debugView: debugView == .off ? nil : debugView.rawValue
         )
     }
 

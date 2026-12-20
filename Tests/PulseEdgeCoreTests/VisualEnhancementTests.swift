@@ -102,4 +102,38 @@ final class VisualEnhancementTests: XCTestCase {
         }
         XCTAssertEqual(mapper.state, .zero, "tiny decay tails snap exactly to zero")
     }
+
+    func testFourPresetsExistAreDistinctAndEncodeRoundTrip() throws {
+        XCTAssertEqual(VisualPreset.allCases.map(\.rawValue), ["balanced", "dark-neon", "light-adaptive", "immersive"])
+        XCTAssertEqual(VisualPreset.balanced.configuration(), .default)
+        XCTAssertEqual(VisualPreset(cliName: "DARK_NEON"), .darkNeon)
+        XCTAssertEqual(VisualPreset(cliName: "light-adaptive"), .lightAdaptive)
+        XCTAssertNil(VisualPreset(cliName: "does-not-exist"))
+        XCTAssertThrowsError(try VisualPreset.configuration(named: "nope"))
+
+        let configs = VisualPreset.allCases.map { $0.configuration() }
+        for config in configs {
+            let decoded = try JSONDecoder().decode(
+                PulseFXConfiguration.self,
+                from: JSONEncoder().encode(config)
+            )
+            XCTAssertEqual(decoded, config)
+        }
+        XCTAssertEqual(Set(configs.map { try! JSONEncoder().encode($0) }).count, 4)
+
+        let darkNeon = VisualPreset.darkNeon.configuration()
+        let lightAdaptive = VisualPreset.lightAdaptive.configuration()
+        let immersive = VisualPreset.immersive.configuration()
+        XCTAssertFalse(darkNeon.ambient.enabled)
+        XCTAssertFalse(lightAdaptive.ambient.enabled)
+        XCTAssertTrue(immersive.ambient.enabled)
+        XCTAssertLessThan(lightAdaptive.multiScaleBloom.strength, darkNeon.multiScaleBloom.strength)
+        XCTAssertLessThan(lightAdaptive.overlayBlend.glowOpacity, darkNeon.overlayBlend.glowOpacity)
+        XCTAssertGreaterThan(darkNeon.localAdaptation.darkBloomGain, lightAdaptive.localAdaptation.darkBloomGain)
+        XCTAssertLessThan(lightAdaptive.localAdaptation.lightBloomGain, darkNeon.localAdaptation.lightBloomGain)
+        XCTAssertTrue(darkNeon.chromaticAberration.enabled)
+        XCTAssertFalse(lightAdaptive.chromaticAberration.enabled)
+        XCTAssertGreaterThan(darkNeon.edgeColorStyle.accentStrength, 1)
+        XCTAssertNotEqual(darkNeon.edgeColorStyle.accentHueDegrees, lightAdaptive.edgeColorStyle.accentHueDegrees)
+    }
 }

@@ -155,6 +155,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             overlay.renderer.fxConfiguration = fxConfiguration
             overlay.renderer.postProcessMode = options.postProcess && options.stage >= 3 && !options.exclusionProbe
+            if let debugViewName = options.debugView, let debugView = FXDebugView(cliName: debugViewName) {
+                overlay.renderer.debugView = debugView
+            }
 
             let statusBar = StatusBarController(
                 stage: options.stage,

@@ -208,10 +208,10 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         /// Fade strength inside moving regions; 1.0 suppresses light completely.
         public var strength: Float = 1.0
         /// Frame-to-frame luma difference where motion starts / reaches full mask.
-        public var differenceLow: Float = 0.015
-        public var differenceHigh: Float = 0.055
+        public var differenceLow: Float = 0.008
+        public var differenceHigh: Float = 0.030
         /// Dilation radius in low-res motion texels (motion map = detail / 4).
-        public var dilationTexels: Float = 6.0
+        public var dilationTexels: Float = 8.0
 
         public init() {}
     }

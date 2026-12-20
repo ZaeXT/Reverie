@@ -168,8 +168,8 @@ enum GPUEdgeSelfTest {
             ),
             GPUEdgeCheck(
                 name: "luminanceHighlightExtracted",
-                passed: highlightBrightness > 0.15 && outsideBrightness < 0.01,
-                detail: "linear light sum at white rectangle=\(highlightBrightness), dark corner=\(outsideBrightness)"
+                passed: highlightBrightness > 0.02 && outsideBrightness < 0.01,
+                detail: "1.2.0 near-white headroom reduces the white-rectangle highlight to a residual: linear light sum=\(highlightBrightness), dark corner=\(outsideBrightness)"
             ),
             GPUEdgeCheck(
                 name: "bloomPyramidHasThreeScales",

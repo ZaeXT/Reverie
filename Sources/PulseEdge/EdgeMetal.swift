@@ -11,6 +11,7 @@ struct EdgeMetalPipelines {
     let motionLuma: MTLRenderPipelineState
     let motionMask: MTLRenderPipelineState
     let luminancePrefilter: MTLRenderPipelineState
+    let debugView: MTLRenderPipelineState
 }
 
 enum MetalEdgeFactory {
@@ -88,6 +89,11 @@ enum MetalEdgeFactory {
                 label: "FX Luminance Stats Prefilter (RGBA16F)",
                 fragmentName: "pulseEdgeLuminancePrefilterFragment",
                 pixelFormat: .rgba16Float
+            ),
+            debugView: try makePipeline(
+                label: "FX Diagnostic View (BGRA8, opaque)",
+                fragmentName: "pulseEdgeDebugViewFragment",
+                pixelFormat: .bgra8Unorm
             )
         )
     }

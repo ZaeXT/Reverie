@@ -143,11 +143,23 @@ static inline AdaptationGains pulseEdgeAdaptationGains(
     float structure = smoothstep(a.contrastLow, a.contrastHigh, contrast);
     float colorful = smoothstep(a.saturationLow, a.saturationHigh, saturation);
 
-    float edgeGain = mix(1.0, mix(a.darkEdgeGain, a.lightEdgeGain, bright), dark);
-    float bloomGain = mix(1.0, mix(a.darkBloomGain, a.lightBloomGain, bright), dark);
-    float exposureGain = mix(1.0, mix(a.darkExposureGain, a.lightExposureGain, bright), dark);
-    float colorGain = mix(1.0, mix(a.darkColorGain, a.lightColorGain, bright), dark);
-    float highlightGain = mix(1.0, mix(a.darkHighlightGain, a.lightHighlightGain, bright), dark);
+    // Apply the dark and bright zone weights independently. They are disjoint
+    // smoothstep zones (neutral in between) and each accumulates on identity.
+    float edgeGain = 1.0;
+    edgeGain = mix(edgeGain, a.darkEdgeGain, dark);
+    edgeGain = mix(edgeGain, a.lightEdgeGain, bright);
+    float bloomGain = 1.0;
+    bloomGain = mix(bloomGain, a.darkBloomGain, dark);
+    bloomGain = mix(bloomGain, a.lightBloomGain, bright);
+    float exposureGain = 1.0;
+    exposureGain = mix(exposureGain, a.darkExposureGain, dark);
+    exposureGain = mix(exposureGain, a.lightExposureGain, bright);
+    float colorGain = 1.0;
+    colorGain = mix(colorGain, a.darkColorGain, dark);
+    colorGain = mix(colorGain, a.lightColorGain, bright);
+    float highlightGain = 1.0;
+    highlightGain = mix(highlightGain, a.darkHighlightGain, dark);
+    highlightGain = mix(highlightGain, a.lightHighlightGain, bright);
 
     edgeGain *= 1.0 + a.contrastEdgeBoost * structure * dark;
     bloomGain *= 1.0 + a.contrastBloomBoost * structure * dark;
@@ -678,4 +690,62 @@ fragment float4 pulseEdgePostCompositeFragment(
         encoded = saturate((encoded - 0.5) * u.gradeContrast + 0.5);
     }
     return float4(encoded, 1.0);
+}
+
+// ---------------------------------------------------------------------------
+// 1.2.0 diagnostic views (opt-in --debug-view; never used in normal overlay).
+// They are intentionally opaque so the map is readable, and are not part of
+// the zero-pulse transparency path.
+// ---------------------------------------------------------------------------
+
+struct DebugViewUniforms {
+    float mode;
+    float bloomStrength;
+    float bloomWeight0;
+    float bloomWeight1;
+    float bloomWeight2;
+    AdaptationUniforms adaptation;
+};
+
+fragment float4 pulseEdgeDebugViewFragment(
+    FullscreenVertexOut in [[stage_in]],
+    texture2d<float> luminanceStats [[texture(0)]],
+    texture2d<float> featureTexture [[texture(1)]],
+    texture2d<float> bloom0 [[texture(2)]],
+    texture2d<float> bloom1 [[texture(3)]],
+    texture2d<float> bloom2 [[texture(4)]],
+    texture2d<float> motionMask [[texture(5)]],
+    sampler linearSampler [[sampler(0)]],
+    constant DebugViewUniforms &u [[buffer(0)]]
+) {
+    int mode = int(u.mode + 0.5);
+    float3 stats = saturate(luminanceStats.sample(linearSampler, in.uv).rgb);
+    if (mode == 0) {
+        return float4(stats.rrr, 1.0);
+    }
+    if (mode == 1) {
+        float dark = 1.0 - smoothstep(u.adaptation.darkLuma, u.adaptation.midLuma, stats.r);
+        float bright = smoothstep(u.adaptation.brightLuma, u.adaptation.whiteLuma, stats.r);
+        float white = smoothstep(u.adaptation.whiteLuma, 1.0, stats.r);
+        float structure = smoothstep(u.adaptation.contrastLow, u.adaptation.contrastHigh, stats.g);
+        return float4(dark, structure, saturate(max(bright, white)), 1.0);
+    }
+    if (mode == 2) {
+        return float4(featureTexture.sample(linearSampler, in.uv).aaa, 1.0);
+    }
+    float3 bloomRGB = bloom0.sample(linearSampler, in.uv).rgb * u.bloomWeight0
+        + bloom1.sample(linearSampler, in.uv).rgb * u.bloomWeight1
+        + bloom2.sample(linearSampler, in.uv).rgb * u.bloomWeight2;
+    if (mode == 3) {
+        float l = dot(1.0 - exp(-bloomRGB * max(u.bloomStrength, 0.0)), kLumaRec709);
+        return float4(l, l, l, 1.0);
+    }
+    if (mode == 4) {
+        float3 light = featureTexture.sample(linearSampler, in.uv).rgb
+            + bloomRGB * u.bloomStrength;
+        float3 tone = 1.0 - exp(-max(light, 0.0));
+        return float4(pulseEdgeLinearToSRGB(tone), 1.0);
+    }
+    float m = saturate(motionMask.sample(linearSampler, in.uv).r);
+    return float4(m, m, m, 1.0);
 }

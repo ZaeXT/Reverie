@@ -2,6 +2,35 @@ import Foundation
 import Metal
 import PulseEdgeCore
 
+enum FXDebugView: String, CaseIterable {
+    case off
+    case luminance
+    case adaptation
+    case edge
+    case bloom
+    case light
+    case motion
+
+    init?(cliName: String) {
+        let normalized = cliName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard let view = FXDebugView(rawValue: normalized) else { return nil }
+        self = view
+    }
+
+    /// Shader mode index: luminance=0, adaptation=1, edge=2, bloom=3, light=4, motion=5.
+    var shaderMode: Float {
+        switch self {
+        case .off: return -1
+        case .luminance: return 0
+        case .adaptation: return 1
+        case .edge: return 2
+        case .bloom: return 3
+        case .light: return 4
+        case .motion: return 5
+        }
+    }
+}
+
 struct AdaptationUniforms {
     var enabled: Float
     var strength: Float
@@ -79,6 +108,15 @@ struct MotionAnalysisUniforms {
 struct LuminancePrefilterUniforms {
     var stepUV: SIMD2<Float>
     var pad: SIMD2<Float> = .zero
+}
+
+struct DebugViewUniforms {
+    var mode: Float
+    var bloomStrength: Float
+    var bloomWeight0: Float
+    var bloomWeight1: Float
+    var bloomWeight2: Float
+    var adaptation: AdaptationUniforms
 }
 
 struct CompositeUniforms {
@@ -498,6 +536,7 @@ final class PostFXProcessor {
         target: MTLTexture,
         targetSize: CGSize,
         pulse: Double,
+        modulePulses: ModulePulseState? = nil,
         configuration: PulseFXConfiguration,
         postProcessMode: Bool,
         sourceTexture: MTLTexture?,
@@ -521,6 +560,7 @@ final class PostFXProcessor {
         var uniforms = Self.makeCompositeUniforms(
             configuration: configuration,
             pulse: pulse,
+            modulePulses: modulePulses,
             targetWidth: Int(targetSize.width.rounded()),
             targetHeight: Int(targetSize.height.rounded()),
             featureWidth: featureWidth,
@@ -548,6 +588,59 @@ final class PostFXProcessor {
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
         return true
+    }
+
+    @discardableResult
+    func encodeDebugView(
+        commandBuffer: MTLCommandBuffer,
+        target: MTLTexture,
+        targetSize: CGSize,
+        mode: FXDebugView,
+        configuration: PulseFXConfiguration
+    ) -> Bool {
+        guard hasSourceState, mode != .off else { return false }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
+            return false
+        }
+        encoder.label = "FX.DebugView.\(mode.rawValue)"
+        var uniforms = Self.makeDebugViewUniforms(configuration: configuration, mode: mode)
+        encoder.setRenderPipelineState(pipelines.debugView)
+        encoder.setFragmentTexture(luminanceStatsTexture, index: 0)
+        encoder.setFragmentTexture(featureTexture, index: 1)
+        encoder.setFragmentTexture(bloomLevels[0].final, index: 2)
+        encoder.setFragmentTexture(bloomLevels[1].final, index: 3)
+        encoder.setFragmentTexture(bloomLevels[2].final, index: 4)
+        encoder.setFragmentTexture(motionMaskTexture, index: 5)
+        encoder.setFragmentSamplerState(linearSampler, index: 0)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<DebugViewUniforms>.stride, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+        return true
+    }
+
+    static func makeDebugViewUniforms(
+        configuration: PulseFXConfiguration,
+        mode: FXDebugView
+    ) -> DebugViewUniforms {
+        let bloom = configuration.multiScaleBloom
+        let w0 = max(0, bloom.weightFine)
+        let w1 = max(0, bloom.weightMid)
+        let w2 = max(0, bloom.weightWide)
+        let sum = w0 + w1 + w2
+        let weights = sum > 1e-6 ? (w0 / sum, w1 / sum, w2 / sum) : (0, 0, 0)
+        return DebugViewUniforms(
+            mode: mode.shaderMode,
+            bloomStrength: bloom.enabled ? max(0, bloom.strength) : 0,
+            bloomWeight0: weights.0,
+            bloomWeight1: weights.1,
+            bloomWeight2: weights.2,
+            adaptation: makeAdaptationUniforms(configuration.localAdaptation)
+        )
     }
 
     private func colorPass(target: MTLTexture, clear: MTLClearColor) -> MTLRenderPassDescriptor {
@@ -632,6 +725,7 @@ final class PostFXProcessor {
     static func makeCompositeUniforms(
         configuration: PulseFXConfiguration,
         pulse: Double,
+        modulePulses: ModulePulseState? = nil,
         targetWidth: Int,
         targetHeight: Int,
         featureWidth: Int,
@@ -646,13 +740,21 @@ final class PostFXProcessor {
         let bloom = configuration.multiScaleBloom
         let chromatic = configuration.chromaticAberration
 
+        let state = modulePulses ?? ModulePulseMapper.staticState(
+            rawPulse: p,
+            response: configuration.modulePulseResponse
+        )
         let ambientLevel = min(max(configuration.ambient.level, 0), 0.8)
-        let rawActivity = configuration.ambient.enabled
-            ? ambientLevel + (1 - ambientLevel) * p
-            : p
-        let activity = postProcessMode
-            ? rawActivity * min(max(configuration.postProcessEffectStrength, 0), 2)
-            : rawActivity
+        let postStrength = min(max(configuration.postProcessEffectStrength, 0), 2)
+        func activity(_ modulePulse: Float) -> Float {
+            let raw = configuration.ambient.enabled
+                ? ambientLevel + (1 - ambientLevel) * modulePulse
+                : modulePulse
+            return postProcessMode ? raw * postStrength : raw
+        }
+        let edgeActivity = activity(state.edge)
+        let bloomActivity = activity(state.bloom)
+        let exposureActivity = activity(state.exposure)
 
         let rawWeight0 = max(0, bloom.weightFine)
         let rawWeight1 = max(0, bloom.weightMid)
@@ -673,19 +775,19 @@ final class PostFXProcessor {
         let caPixels: Float
 
         if postProcessMode {
-            exposureGain = exposure.enabled ? exp2(p * exposure.postProcessEV) : 1
+            exposureGain = exposure.enabled ? exp2(state.exposure * exposure.postProcessEV) : 1
             enabledGrade = grade.enabled
-            saturation = grade.postProcessSaturation + p * grade.postProcessPulseSaturation
-            temperature = grade.postProcessTemperature + p * grade.postProcessPulseWarmth
+            saturation = grade.postProcessSaturation + state.grading * grade.postProcessPulseSaturation
+            temperature = grade.postProcessTemperature + state.grading * grade.postProcessPulseWarmth
             contrast = grade.postProcessContrast
-            caPixels = chromatic.enabled ? max(0, chromatic.postProcessPixelsAtFullPulse) * p : 0
+            caPixels = chromatic.enabled ? max(0, chromatic.postProcessPixelsAtFullPulse) * state.chromatic : 0
         } else {
-            exposureGain = exposure.enabled ? exp2(p * exposure.overlayEV) : 1
+            exposureGain = exposure.enabled ? exp2(state.exposure * exposure.overlayEV) : 1
             enabledGrade = grade.enabled
-            saturation = grade.overlaySaturation + p * grade.overlayPulseSaturation
-            temperature = grade.overlayTemperature + p * grade.overlayPulseWarmth
+            saturation = grade.overlaySaturation + state.grading * grade.overlayPulseSaturation
+            temperature = grade.overlayTemperature + state.grading * grade.overlayPulseWarmth
             contrast = grade.overlayContrast
-            caPixels = chromatic.enabled ? max(0, chromatic.overlayPixelsAtFullPulse) * p : 0
+            caPixels = chromatic.enabled ? max(0, chromatic.overlayPixelsAtFullPulse) * state.chromatic : 0
         }
 
         let inv0 = bloomLevels.count > 0 ? bloomLevels[0] : nil
@@ -707,9 +809,9 @@ final class PostFXProcessor {
             bloomWeight1: weights.1,
             bloomWeight2: weights.2,
             exposureGain: exposureGain,
-            edgeActivity: activity,
-            bloomActivity: activity,
-            exposureActivity: activity,
+            edgeActivity: edgeActivity,
+            bloomActivity: bloomActivity,
+            exposureActivity: exposureActivity,
             gradeSaturation: enabledGrade ? saturation : 1,
             gradeTemperature: enabledGrade ? temperature : 0,
             gradeContrast: enabledGrade ? contrast : 1,

@@ -1,0 +1,146 @@
+{
+  "ambient" : {
+    "enabled" : true,
+    "level" : 0.1
+  },
+  "audioReactiveExposure" : {
+    "enabled" : true,
+    "overlayEV" : 0.95,
+    "postProcessEV" : 0.42
+  },
+  "chromaticAberration" : {
+    "enabled" : true,
+    "overlayPixelsAtFullPulse" : 3.2,
+    "postProcessPixelsAtFullPulse" : 3
+  },
+  "dynamicColorGrading" : {
+    "enabled" : true,
+    "overlayContrast" : 1.08,
+    "overlayPulseSaturation" : 0.4,
+    "overlayPulseWarmth" : 0.14,
+    "overlaySaturation" : 1.42,
+    "overlayTemperature" : 0.02,
+    "postProcessContrast" : 1.02,
+    "postProcessPulseSaturation" : 0.12,
+    "postProcessPulseWarmth" : 0.05,
+    "postProcessSaturation" : 1.06,
+    "postProcessTemperature" : 0.03
+  },
+  "edgeColorStyle" : {
+    "accentHueDegrees" : 35,
+    "accentStrength" : 1.5,
+    "backgroundInfluence" : 0.65,
+    "enabled" : true,
+    "originalColorGain" : 1.25
+  },
+  "highlightExtraction" : {
+    "enabled" : true,
+    "lumaHigh" : 0.95,
+    "lumaLow" : 0.68,
+    "strength" : 0.46
+  },
+  "localAdaptation" : {
+    "brightLuma" : 0.56,
+    "contrastBloomBoost" : 0.3,
+    "contrastEdgeBoost" : 0.34,
+    "contrastHigh" : 0.2,
+    "contrastLow" : 0.035,
+    "darkBloomGain" : 1.65,
+    "darkColorGain" : 1.32,
+    "darkEdgeGain" : 1.5,
+    "darkExposureGain" : 1.25,
+    "darkHighlightGain" : 1.28,
+    "darkLuma" : 0.16,
+    "enabled" : true,
+    "lightBloomGain" : 0.4,
+    "lightColorGain" : 0.72,
+    "lightEdgeGain" : 0.82,
+    "lightExposureGain" : 0.36,
+    "lightHighlightGain" : 0.14,
+    "midLuma" : 0.48,
+    "saturationColorBoost" : 0.35,
+    "saturationHigh" : 0.55,
+    "saturationLow" : 0.1,
+    "strength" : 1,
+    "whiteBloomGain" : 0.04,
+    "whiteColorGain" : 0.54,
+    "whiteEdgeGain" : 0.85,
+    "whiteExposureGain" : 0.07,
+    "whiteHighlightGain" : 0,
+    "whiteLuma" : 0.9
+  },
+  "modulePulseResponse" : {
+    "bloom" : {
+      "attackSeconds" : 0.06,
+      "ceiling" : 1,
+      "exponent" : 1,
+      "releaseSeconds" : 0.24,
+      "softness" : 0.15,
+      "threshold" : 0
+    },
+    "chromatic" : {
+      "attackSeconds" : 0.01,
+      "ceiling" : 1,
+      "exponent" : 1,
+      "releaseSeconds" : 0.09,
+      "softness" : 0.25,
+      "threshold" : 0.45
+    },
+    "edge" : {
+      "attackSeconds" : 0.009,
+      "ceiling" : 1,
+      "exponent" : 0.68,
+      "releaseSeconds" : 0.07,
+      "softness" : 0.15,
+      "threshold" : 0.02
+    },
+    "exposure" : {
+      "attackSeconds" : 0.018,
+      "ceiling" : 1,
+      "exponent" : 1.7,
+      "releaseSeconds" : 0.07,
+      "softness" : 0.15,
+      "threshold" : 0
+    },
+    "grading" : {
+      "attackSeconds" : 0.14,
+      "ceiling" : 1,
+      "exponent" : 0.9,
+      "releaseSeconds" : 0.42,
+      "softness" : 0.2,
+      "threshold" : 0.03
+    }
+  },
+  "motionSuppression" : {
+    "differenceHigh" : 0.055,
+    "differenceLow" : 0.015,
+    "dilationTexels" : 6,
+    "enabled" : true,
+    "strength" : 1
+  },
+  "multiScaleBloom" : {
+    "enabled" : true,
+    "strength" : 1.5,
+    "weightFine" : 0.36,
+    "weightMid" : 0.34,
+    "weightWide" : 0.3
+  },
+  "overlayBlend" : {
+    "edgeOpacity" : 0.6,
+    "glowOpacity" : 0.42,
+    "maxAlpha" : 0.68,
+    "toneScale" : 2.1
+  },
+  "postProcessEffectStrength" : 0.55,
+  "schemaVersion" : 3,
+  "sourceColorAwareEdgeGlow" : {
+    "colorSampleRadiusPixels" : 14,
+    "coolAccent" : 0.2,
+    "enabled" : true,
+    "highThreshold" : 0.17,
+    "lowThreshold" : 0.045,
+    "neighborColorMix" : 0.92,
+    "saturationBoost" : 2.05,
+    "sourceMix" : 0.86
+  }
+}
