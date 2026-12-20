@@ -331,6 +331,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             visualSettingsWindowController = VisualSettingsWindowController(
                 configuration: fxConfiguration,
                 audioTuning: audioTuning,
+                captureSettings: CaptureSettings(captureFPS: options.captureFPS, captureScale: options.captureScale),
+                nativePixelSize: geometry?.nativePixelSize ?? PixelSize(width: 3008, height: 1692),
                 debugView: overlay.renderer.debugView,
                 onApply: { [weak self] configuration in
                     self?.applyVisualConfigurationFromUI(configuration)

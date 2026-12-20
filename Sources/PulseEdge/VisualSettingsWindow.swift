@@ -51,10 +51,13 @@ enum VisualPresetChoice: String, CaseIterable, Identifiable {
 final class VisualSettingsModel: ObservableObject {
     @Published private(set) var configuration: PulseFXConfiguration
     @Published private(set) var audioTuning: AudioResponseTuning
+    @Published private(set) var captureSettings: CaptureSettings
     @Published private(set) var presetChoice: VisualPresetChoice
     @Published private(set) var debugView: FXDebugView
     @Published private(set) var statusMessage: String
     @Published private(set) var startupDefaultExists: Bool
+    let nativePixelSize: PixelSize
+    let appliedCaptureSettings: CaptureSettings
 
     var onApply: (PulseFXConfiguration) -> Void
     var onDebugViewChanged: (FXDebugView) -> Void
@@ -63,6 +66,8 @@ final class VisualSettingsModel: ObservableObject {
     init(
         configuration: PulseFXConfiguration,
         audioTuning: AudioResponseTuning,
+        captureSettings: CaptureSettings,
+        nativePixelSize: PixelSize,
         debugView: FXDebugView,
         onApply: @escaping (PulseFXConfiguration) -> Void,
         onDebugViewChanged: @escaping (FXDebugView) -> Void,
@@ -70,13 +75,18 @@ final class VisualSettingsModel: ObservableObject {
     ) {
         self.configuration = configuration
         self.audioTuning = audioTuning.clamped()
+        self.captureSettings = captureSettings.clamped()
+        self.appliedCaptureSettings = captureSettings.clamped()
+        self.nativePixelSize = nativePixelSize
         self.debugView = debugView
         self.onApply = onApply
         self.onDebugViewChanged = onDebugViewChanged
         self.onAudioTuningChanged = onAudioTuningChanged
         self.presetChoice = VisualPresetChoice.match(configuration)
         self.statusMessage = "更改会实时应用到当前运行；导出 JSON 可在下次用 --config 载入。"
-        self.startupDefaultExists = VisualSettingsPersistence.exists || VisualSettingsPersistence.audioExists
+        self.startupDefaultExists = VisualSettingsPersistence.exists
+            || VisualSettingsPersistence.audioExists
+            || VisualSettingsPersistence.captureExists
     }
 
     /// Apply a single leaf edit (from a slider/toggle) and keep the preset
@@ -126,6 +136,63 @@ final class VisualSettingsModel: ObservableObject {
         audioTuning = next
         statusMessage = "已重置音频响应为默认（60–110 Hz / 30 ms RMS / Attack 30 ms / Release 220 ms / PeakDelay 45 ms）。"
         onAudioTuningChanged(next)
+    }
+
+    var capturePixelSize: PixelSize {
+        DisplayGeometry.captureSize(
+            nativeWidth: nativePixelSize.width,
+            nativeHeight: nativePixelSize.height,
+            fraction: captureSettings.captureScale
+        )
+    }
+
+    var captureRestartRequired: Bool {
+        captureSettings != appliedCaptureSettings
+    }
+
+    func setCaptureFPS(_ value: Double) {
+        var next = captureSettings
+        next.captureFPS = Int(value.rounded())
+        next = next.clamped()
+        guard next != captureSettings else { return }
+        captureSettings = next
+        statusMessage = "捕获目标帧率已改为 \(next.captureFPS) FPS；保存为启动默认并退出重启后生效。"
+    }
+
+    func setCaptureScale(_ value: Double) {
+        var next = captureSettings
+        next.captureScale = value
+        next = next.clamped()
+        guard next != captureSettings else { return }
+        captureSettings = next
+        statusMessage = "捕获分辨率已改为 \(String(format: "%.2f", next.captureScale))× 原生；保存为启动默认并退出重启后生效。"
+    }
+
+    func resetCaptureSettings() {
+        let next = CaptureSettings()
+        guard next != captureSettings else { return }
+        captureSettings = next
+        statusMessage = "捕获设置已恢复为 60 FPS / 1.0× 原生；保存为启动默认并重启后生效。"
+    }
+
+    func saveCaptureStartupDefault() {
+        do {
+            try VisualSettingsPersistence.saveCapture(captureSettings)
+            startupDefaultExists = VisualSettingsPersistence.exists
+                || VisualSettingsPersistence.audioExists
+                || VisualSettingsPersistence.captureExists
+            statusMessage = "已保存捕获设置（\(captureSettings.captureFPS) FPS，\(String(format: "%.2f", captureSettings.captureScale))×）。退出并重新打开 PulseEdge 后生效。"
+        } catch {
+            statusMessage = "保存捕获设置失败：\(error.localizedDescription)"
+        }
+    }
+
+    func clearCaptureStartupDefault() {
+        VisualSettingsPersistence.clearCapture()
+        startupDefaultExists = VisualSettingsPersistence.exists
+            || VisualSettingsPersistence.audioExists
+            || VisualSettingsPersistence.captureExists
+        statusMessage = "已清除捕获启动默认；下次启动使用内置 60 FPS / 1.0×（除非命令行指定）。"
     }
 
     /// Sync model when another runtime path (e.g. --tuning-probe) adjusts tuning.
@@ -232,8 +299,9 @@ final class VisualSettingsModel: ObservableObject {
         do {
             try VisualSettingsPersistence.save(configuration)
             try VisualSettingsPersistence.saveAudio(audioTuning)
+            try VisualSettingsPersistence.saveCapture(captureSettings)
             startupDefaultExists = true
-            statusMessage = "已设为启动默认（视觉配置 + 音频响应）。下次未指定 --config/--preset 时自动载入；可用下方按钮清除。"
+            statusMessage = "已设为启动默认（视觉配置 + 音频响应 + 捕获设置）。捕获设置与音频参数在下次启动生效；视觉配置下次未指定 --config/--preset 时生效。"
         } catch {
             statusMessage = "保存启动默认失败：\(error.localizedDescription)"
         }
@@ -241,8 +309,10 @@ final class VisualSettingsModel: ObservableObject {
 
     func clearStartupDefault() {
         VisualSettingsPersistence.clearAll()
-        startupDefaultExists = VisualSettingsPersistence.exists || VisualSettingsPersistence.audioExists
-        statusMessage = "已清除启动默认（视觉 + 音频）；下次启动使用内置 Balanced 与默认 Audio Response（除非命令行指定）。"
+        startupDefaultExists = VisualSettingsPersistence.exists
+            || VisualSettingsPersistence.audioExists
+            || VisualSettingsPersistence.captureExists
+        statusMessage = "已清除启动默认（视觉 + 音频 + 捕获）；下次启动使用内置 Balanced、默认 Audio Response 与 60 FPS / 1.0×。"
     }
 }
 
@@ -254,6 +324,8 @@ final class VisualSettingsWindowController: NSObject {
     init(
         configuration: PulseFXConfiguration,
         audioTuning: AudioResponseTuning,
+        captureSettings: CaptureSettings,
+        nativePixelSize: PixelSize,
         debugView: FXDebugView,
         onApply: @escaping (PulseFXConfiguration) -> Void,
         onDebugViewChanged: @escaping (FXDebugView) -> Void,
@@ -262,6 +334,8 @@ final class VisualSettingsWindowController: NSObject {
         self.model = VisualSettingsModel(
             configuration: configuration,
             audioTuning: audioTuning,
+            captureSettings: captureSettings,
+            nativePixelSize: nativePixelSize,
             debugView: debugView,
             onApply: onApply,
             onDebugViewChanged: onDebugViewChanged,

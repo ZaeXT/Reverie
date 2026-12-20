@@ -3,7 +3,7 @@ import Foundation
 import PulseEdgeCore
 
 do {
-    let options = try CLIOptions.parse(Array(CommandLine.arguments.dropFirst()))
+    var options = try CLIOptions.parse(Array(CommandLine.arguments.dropFirst()))
     if options.showHelp {
         print(CLIOptions.usage)
         exit(0)
@@ -23,6 +23,20 @@ do {
         && !options.fxPresetQualitySelfTest
         && !options.effectsOff
         && options.writeDefaultConfigPath == nil
+    if allowUserSavedStartup, let savedCapture = VisualSettingsPersistence.loadCapture() {
+        var used = false
+        if !options.captureFPSExplicit {
+            options.captureFPS = savedCapture.captureFPS
+            used = true
+        }
+        if !options.captureScaleExplicit {
+            options.captureScale = savedCapture.captureScale
+            used = true
+        }
+        if used {
+            PulseLog.shared.info("Loaded UI-saved startup capture settings: captureFPS=\(options.captureFPS) captureScale=\(options.captureScale) (explicit CLI fields keep precedence)")
+        }
+    }
     var fxConfiguration: PulseFXConfiguration
     if let configPath = options.configPath {
         let url = URL(fileURLWithPath: configPath)

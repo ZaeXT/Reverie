@@ -5,11 +5,11 @@ struct VisualSettingsView: View {
     @ObservedObject var model: VisualSettingsModel
     @State private var tab = 0
 
-    private let tabTitles = ["预设", "模块与氛围", "局部亮度", "边缘与色彩", "脉冲曲线", "音频响应"]
+    private let tabTitles = ["预设", "采集", "模块与氛围", "局部亮度", "边缘与色彩", "脉冲曲线", "音频响应"]
 
     init(model: VisualSettingsModel, initialTab: Int = 0) {
         _model = ObservedObject(wrappedValue: model)
-        _tab = State(initialValue: max(0, min(5, initialTab)))
+        _tab = State(initialValue: max(0, min(6, initialTab)))
     }
 
     var body: some View {
@@ -61,7 +61,7 @@ struct VisualSettingsView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Text("PulseEdge 1.2.4")
+                Text("PulseEdge 1.2.5")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -75,10 +75,11 @@ struct VisualSettingsView: View {
     private var tabContent: some View {
         switch tab {
         case 0: presetTab
-        case 1: moduleTab
-        case 2: luminanceTab
-        case 3: edgeColorTab
-        case 4: pulseTab
+        case 1: captureTab
+        case 2: moduleTab
+        case 3: luminanceTab
+        case 4: edgeColorTab
+        case 5: pulseTab
         default: audioTab
         }
     }
@@ -103,6 +104,20 @@ struct VisualSettingsView: View {
         Binding(
             get: { Double(model.audioTuning.confirmFrames) },
             set: { model.setAudioConfirmFrames(Int($0.rounded())) }
+        )
+    }
+
+    private var captureFPSBinding: Binding<Double> {
+        Binding(
+            get: { Double(model.captureSettings.captureFPS) },
+            set: { model.setCaptureFPS($0) }
+        )
+    }
+
+    private var captureScaleBinding: Binding<Double> {
+        Binding(
+            get: { model.captureSettings.captureScale },
+            set: { model.setCaptureScale($0) }
         )
     }
 
@@ -275,6 +290,107 @@ struct VisualSettingsView: View {
                 Text("提示：Highlight 是光源模块，其光随 feature（Edge）活动门控并进入 Bloom；它没有单独的第六条脉冲曲线。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+            .padding(18)
+        }
+    }
+
+    private var captureTab: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                GroupBox("采集帧率与分辨率（下次启动生效）") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("这组参数决定 ScreenCaptureKit 的目标帧率、采集纹理尺寸以及 GPU 细节/局部亮度统计图的分辨率。它们必须在几何/采集/Metal 管线初始化之前生效，因此修改后需要保存为启动默认并退出重启 PulseEdge；当前运行不会中途重建 6K Metal 管线。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if model.captureRestartRequired {
+                            Label("当前有尚未重启生效的捕获更改。", systemImage: "exclamationmark.triangle.fill")
+                                .font(.callout)
+                                .foregroundStyle(.orange)
+                        } else {
+                            Label("当前设置与正在运行的采集一致。", systemImage: "checkmark.circle")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("当前显示器 / 将采用的采集尺寸") {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("原生像素：\(model.nativePixelSize.width) × \(model.nativePixelSize.height)")
+                            .monospacedDigit()
+                        Text("采集纹理：\(model.capturePixelSize.width) × \(model.capturePixelSize.height)（\(String(format: "%.2f", model.captureSettings.captureScale))× 原生）")
+                            .monospacedDigit()
+                            .font(.callout.weight(.semibold))
+                        Text("细节/轮廓层 = 采集纹理尺寸；Bloom 金字塔 = 采集尺寸的 1/2、1/4、1/8；局部亮度统计图 = 采集尺寸 / 16。Overlay 输出 drawable 仍为屏幕原生分辨率。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("帧率（15–60 FPS 目标）") {
+                    VStack(alignment: .leading, spacing: 7) {
+                        DoubleSliderRow(title: "captureFPS（目标帧率）", value: captureFPSBinding, range: 15...60, step: 1, format: "%.0f")
+                        HStack {
+                            Text("常用值")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Button("60 FPS（默认 / 质量优先）") { model.setCaptureFPS(60) }
+                            Button("30 FPS（较轻负载）") { model.setCaptureFPS(30) }
+                        }
+                        Text("目标 60 FPS 不保证 SCK 实际交付 60 FPS；1.2.0 实测 6K 原生约 54–55 FPS、render 约 60 FPS。帧率不会改变采集纹理尺寸。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("分辨率比例（0.25–1.00× 原生）") {
+                    VStack(alignment: .leading, spacing: 7) {
+                        DoubleSliderRow(title: "captureScale（原生比例）", value: captureScaleBinding, range: 0.25...1.0, step: 0.05, format: "%.2f")
+                        HStack {
+                            Text("快速选择")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Button("1.00× 原生细节（默认）") { model.setCaptureScale(1.0) }
+                            Button("0.75×") { model.setCaptureScale(0.75) }
+                            Button("0.50× 轻量") { model.setCaptureScale(0.5) }
+                        }
+                        Text("默认 1.00× 把轮廓细节放在 6016×3384 原生采集上，Bloom 仍使用独立的低分辨率金字塔。更低的采集比例减少 GPU/内存开销，但也会按比例降低轮廓与局部统计的像素精度。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("保存 / 清除捕获启动默认") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Button("保存捕获设置到启动默认") { model.saveCaptureStartupDefault() }
+                            Button("清除捕获启动默认") { model.clearCaptureStartupDefault() }
+                            Button("恢复默认 60 FPS / 1.0×") { model.resetCaptureSettings() }
+                        }
+                        Text("保存位置：~/Library/Application Support/PulseEdge/capture-settings.json。启动规则：每个字段独立判断——显式 --capture-fps / --capture-scale 优先于保存值；未显式指定的字段使用保存值（若无保存则 60 / 1.0）。--ignore-user-settings 与自检模式忽略保存捕获设置。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("预设页的「设为启动默认」也会一并保存当前捕获设置、视觉配置与 Audio Response。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(6)
+                }
+
+                Text("上一次没保存捕获修改就退出时，不会改变下次启动；请点「保存捕获设置到启动默认」，然后从菜单 Quit PulseEdge 并重新打开。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(18)
         }

@@ -42,8 +42,10 @@ struct CLIOptions {
     let audioOverrides: AudioTuningOverrides
     let excludedAudioAppNames: Set<String>
     let tuningProbe: Bool
-    let captureFPS: Int
-    let captureScale: Double
+    var captureFPS: Int
+    var captureScale: Double
+    let captureFPSExplicit: Bool
+    let captureScaleExplicit: Bool
     let fxDisabledModules: Set<String>
     let ambientOverride: Bool?
     let motionSuppressionOverride: Bool?
@@ -179,6 +181,8 @@ struct CLIOptions {
         var tuningProbe = false
         var captureFPS = 60
         var captureScale = 1.0
+        var captureFPSExplicit = false
+        var captureScaleExplicit = false
         var fxDisabledModules: Set<String> = []
         var ambientOverride: Bool?
         var motionSuppressionOverride: Bool?
@@ -310,6 +314,7 @@ struct CLIOptions {
                     throw CLIError.invalidValue("--capture-fps requires an integer between 15 and 60")
                 }
                 captureFPS = value
+                captureFPSExplicit = true
                 index += 1
             case "--capture-scale":
                 index += 1
@@ -317,6 +322,7 @@ struct CLIOptions {
                     throw CLIError.invalidValue("--capture-scale requires a number between 0.25 and 1.0")
                 }
                 captureScale = value
+                captureScaleExplicit = true
                 index += 1
             case "--fx-disable":
                 index += 1
@@ -392,7 +398,7 @@ struct CLIOptions {
         }
 
         if showHelp {
-            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: true)
+            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, captureFPSExplicit: captureFPSExplicit, captureScaleExplicit: captureScaleExplicit, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: true)
         }
 
         let selectedStage = stage ?? defaultStage
@@ -403,7 +409,7 @@ struct CLIOptions {
             throw CLIError.invalidValue("stage \(selectedStage) is not implemented yet; max implemented stage is \(maxImplementedStage)")
         }
 
-        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: false)
+        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, captureFPSExplicit: captureFPSExplicit, captureScaleExplicit: captureScaleExplicit, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: false)
     }
 }
 

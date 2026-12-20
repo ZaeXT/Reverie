@@ -4,7 +4,7 @@ PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptur
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.4 (build 12)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.5 (build 13)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
@@ -12,7 +12,8 @@ PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptur
 [docs/VISUAL-PRESETS.md](docs/VISUAL-PRESETS.md)。1.2.1 新增 app 内实时视觉配置界面，
 1.2.2 把 **Audio Response** 调参也合并进同一窗口的「音频响应」页，1.2.3 为所有滑块数值增加点击直接输入精确值；
 1.2.4 将窗口正式命名为 **Settings…** 并移除旧的菜单栏 Audio Response 子菜单；见
-[docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)。
+[docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)。1.2.5 在 Settings →「采集」页
+加入目标帧率（15–60 FPS）与采集分辨率比例（0.25–1.00× 原生），保存为启动默认后重启生效。
 第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
@@ -227,6 +228,7 @@ Package.swift                         SwiftPM 包（PulseEdgeCore + PulseEdge + 
 Sources/PulseEdgeCore/               纯算法核心（可单测）
   AppConstants.swift                 稳定 Bundle ID / 版本 / 初始值
   DisplayGeometry.swift              原生→采集偶数尺寸
+  CaptureSettings.swift             1.2.5 采集 FPS/比例设置（15–60，0.25–1.0×）
   PulseFXConfiguration.swift         六个 FX 模块独立 JSON 参数
   EdgeMath.swift                     Scharr / 阈值 / alpha 参考数学
   PulseEnvelope.swift                旧版包络/内部定时（POC-01/02 纹样）
@@ -256,7 +258,7 @@ Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
   FXQualitySelfTest.swift            画质回归：零脉冲/ambient/模块 A/B/运动抑制
   FXPresetQualityTest.swift          1.2.0 4 预设 × 8 场景 × 3 pulse + 运动矩阵
   VisualSettingsWindow.swift        设置窗口 controller / SwiftUI model / 预设/音频/文件/持久化
-  VisualSettingsView.swift          六页实时配置界面（预设/模块/亮度/边缘色彩/脉冲/音频响应）
+  VisualSettingsView.swift          七页实时配置界面（预设/采集/模块/亮度/边缘色彩/脉冲/音频响应）
   VisualSettingsPersistence.swift   UI 启动默认（visual-settings.json + audio-response.json）
   Resources/Info.plist, PulseEdge.entitlements
 Tests/PulseEdgeCoreTests/             37 个 XCTest

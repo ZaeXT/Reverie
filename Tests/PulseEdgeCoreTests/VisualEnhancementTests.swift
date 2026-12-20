@@ -136,4 +136,17 @@ final class VisualEnhancementTests: XCTestCase {
         XCTAssertGreaterThan(darkNeon.edgeColorStyle.accentStrength, 1)
         XCTAssertNotEqual(darkNeon.edgeColorStyle.accentHueDegrees, lightAdaptive.edgeColorStyle.accentHueDegrees)
     }
+
+    func testCaptureSettingsDefaultsClampAndRoundTrip() throws {
+        let defaults = CaptureSettings()
+        XCTAssertEqual(defaults.captureFPS, 60)
+        XCTAssertEqual(defaults.captureScale, 1.0, accuracy: 1e-9)
+        XCTAssertEqual(CaptureSettings(captureFPS: 5, captureScale: 4).clamped(), CaptureSettings(captureFPS: 15, captureScale: 1.0))
+        XCTAssertEqual(CaptureSettings(captureFPS: 99, captureScale: 0.01).clamped(), CaptureSettings(captureFPS: 60, captureScale: 0.25))
+        let custom = CaptureSettings(captureFPS: 45, captureScale: 0.75)
+        let decoded = try JSONDecoder().decode(CaptureSettings.self, from: JSONEncoder().encode(custom))
+        XCTAssertEqual(decoded, custom)
+        let scaled = DisplayGeometry.captureSize(nativeWidth: 6016, nativeHeight: 3384, fraction: custom.captureScale)
+        XCTAssertEqual(scaled, PixelSize(width: 4512, height: 2538))
+    }
 }

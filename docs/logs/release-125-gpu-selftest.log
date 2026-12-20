@@ -1,0 +1,2 @@
+2026-12-20T13:50:17.777Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T13:50:17.889Z [INFO] GPU FX self-test: passed=true checks=13/13 device=Apple M1 Pro edgeAlpha0/075/1=0/104/128

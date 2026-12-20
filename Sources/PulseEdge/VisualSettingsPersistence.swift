@@ -18,12 +18,20 @@ enum VisualSettingsPersistence {
         fileURL.deletingLastPathComponent().appendingPathComponent("audio-response.json", isDirectory: false)
     }
 
+    static var captureFileURL: URL {
+        fileURL.deletingLastPathComponent().appendingPathComponent("capture-settings.json", isDirectory: false)
+    }
+
     static var exists: Bool {
         FileManager.default.fileExists(atPath: fileURL.path)
     }
 
     static var audioExists: Bool {
         FileManager.default.fileExists(atPath: audioFileURL.path)
+    }
+
+    static var captureExists: Bool {
+        FileManager.default.fileExists(atPath: captureFileURL.path)
     }
 
     static func load() -> PulseFXConfiguration? {
@@ -48,6 +56,19 @@ enum VisualSettingsPersistence {
         try data.write(to: audioFileURL, options: .atomic)
     }
 
+    static func loadCapture() -> CaptureSettings? {
+        guard captureExists, let data = try? Data(contentsOf: captureFileURL) else { return nil }
+        return try? JSONDecoder().decode(CaptureSettings.self, from: data).clamped()
+    }
+
+    static func saveCapture(_ settings: CaptureSettings) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let data = try encoder.encode(settings.clamped())
+        try FileManager.default.createDirectory(at: captureFileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: captureFileURL, options: .atomic)
+    }
+
     static func clear() {
         try? FileManager.default.removeItem(at: fileURL)
     }
@@ -56,8 +77,13 @@ enum VisualSettingsPersistence {
         try? FileManager.default.removeItem(at: audioFileURL)
     }
 
+    static func clearCapture() {
+        try? FileManager.default.removeItem(at: captureFileURL)
+    }
+
     static func clearAll() {
         clear()
         clearAudio()
+        clearCapture()
     }
 }

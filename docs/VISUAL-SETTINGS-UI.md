@@ -1,8 +1,9 @@
-# PulseEdge 设置界面（1.2.4 / build 12）
+# PulseEdge 设置界面（1.2.5 / build 13）
 
 1.2.1 在菜单栏增加了实时视觉配置界面；1.2.2 把 **Audio Response** 调参也合并进同一窗口。
 1.2.3 让每个滑块右侧的数值都可点击直接编辑。1.2.4 将窗口正式命名为 **Settings**，
 并移除旧的菜单栏 `Audio Response` 子菜单（音频调整统一到「音频响应」页与 CLI）。
+1.2.5 把采集帧率与分辨率比例加入「采集」页（重启后生效）。
 入口位于菜单栏波形图标菜单：
 
 ```text
@@ -21,14 +22,16 @@ cd /Users/akaze/Pulse
 PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
 ```
 
-## 界面内容（6 个页面）
+## 界面内容（7 个页面）
 
-窗口 920×700（可缩放，最小 780×540），位于 overlay 上方一层，可点击操作。**每次修改立即应用到
-当前运行的渲染器**，不需要重启；窗口本身由 PulseEdge 应用持有，不在屏幕采集内。
+窗口 920×700（可缩放，最小 780×540），位于 overlay 上方一层，可点击操作。**视觉/音频每次修改
+立即应用到当前运行的渲染器，不需要重启；采集设置从下次启动生效**（见下）。窗口本身由
+PulseEdge 应用持有，不在屏幕采集内。
 
 | 页面 | 可调内容 |
 | --- | --- |
 | **预设** | 四内置预设选择器、预设说明、恢复该预设默认、恢复 Balanced 默认、载入 JSON、导出当前 JSON、设为/清除启动默认、诊断视图选择 |
+| **采集（1.2.5）** | 目标采集帧率 15–60 FPS、分辨率比例 0.25–1.00× 原生、原生/实际采集像素读数、快速选择、保存/清除捕获启动默认；更改需退出重启生效 |
 | **模块与氛围** | 六个视觉模块独立开关；Highlight strength / luma 阈值、Exposure overlay EV、Bloom strength 与三级权重；Ambient enabled + level；Overlay edge/glow/maxAlpha/toneScale |
 | **局部亮度** | 局部自适应 enabled/strength；dark/mid/bright/whiteLuma、contrast/saturation 软阈值；暗区/亮区/近白三组 edge/bloom/exposure/color/highlight 增益；contrast/saturation 额外暗区加成 |
 | **边缘与色彩** | Edge Glow 的 enabled、阈值、sourceMix、saturationBoost、coolAccent、半径、邻居借色；1.2.0 原色增益/背景借色/辅助色色相/强度；Dynamic Color Grading 的光层饱和度/色温/对比度；CA 开关与像素偏移 |
@@ -48,6 +51,30 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
 
 输入框的辅助功能标签为“参数数值，可直接编辑”，点击后即可键盘输入（也可以 Tab 聚焦）。
 提示文字会显示该参数的有效范围。
+
+### 采集页（1.2.5）：帧率与分辨率
+
+Settings → **采集** 页提供：
+
+- **目标帧率 captureFPS**：15–60 FPS 滑块/可直接输入数值，快捷按钮 60 FPS（默认，质量优先）、
+  30 FPS（较轻负载）。
+- **分辨率比例 captureScale**：0.25–1.00× 原生，快捷按钮 1.00×（默认原生细节）、0.75×、0.50×。
+- **尺寸读数**：同一屏的原生像素与将采用的采集纹理尺寸（按屏幕原生像素 × 比例后取偶数），
+  例如 6016×3384 @1.00× → 6016×3384；@0.50× → 3008×1692。细节/轮廓层 = 采集尺寸，
+  Bloom = 其 1/2、1/4、1/8，局部亮度图 = 其 1/16；Overlay drawable 仍是屏幕原生分辨率。
+- **保存捕获设置到启动默认** / **清除捕获启动默认** / **恢复默认 60 FPS / 1.0×**。
+- 页面会显示「当前设置与正在运行的采集一致」或「有尚未重启生效的捕获更改」。
+
+**为什么需要重启**：`captureFPS`、`captureScale` 在 `ScreenGeometry`、ScreenCaptureKit stream、
+`PostFXProcessor`（feature/Bloom/stats 纹理大小）构造前就参与几何与 GPU 管线分配。
+运行时重建整条 6K Metal/SCK 管线不属于这次 UI 的功能，所以界面只把选择保存为**启动默认**，
+退出并重新打开 PulseEdge 后生效；当前运行不会突然重建。
+
+启动规则（每个字段独立）：
+
+`--capture-fps` / `--capture-scale` 显式值 > `~/Library/Application Support/PulseEdge/capture-settings.json`
+保存值 > 内置 60 FPS / 1.0×。`--ignore-user-settings`、自检与质量回归流程忽略保存的捕获设置。
+例：保存 30 FPS / 0.5× 后，`--capture-fps 60` 只覆盖 FPS，比例仍采用 0.5×。
 
 界面与 `docs/VISUAL-PRESETS.md` 的字段一一对应。当前配置等于某内置预设时右上角徽标和预设选择器
 显示该预设；改动任意参数后变为「自定义（已修改）」。`--fx-disable` 也可在本次运行中与界面叠加。
@@ -72,9 +99,9 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
 ### 启动默认（可选持久化）
 
 - 「设为启动默认」：把当前配置写入
-  `~/Library/Application Support/PulseEdge/visual-settings.json` **和**
-  `~/Library/Application Support/PulseEdge/audio-response.json`（视觉 + 音频）；
-- 「清除启动默认」：删除这两个文件。
+  `~/Library/Application Support/PulseEdge/visual-settings.json`、
+  `audio-response.json` **和** `capture-settings.json`（视觉 + 音频 + 采集）；
+- 「清除启动默认」：删除这三个文件。采集页另有只保存/清除 `capture-settings.json` 的按钮。
 - 普通启动时的视觉配置优先级：
 
   `--config PATH` > `--preset NAME` > 界面保存的启动默认 > 内置 Balanced。
@@ -86,7 +113,7 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
   `--config` / `--preset` 视觉选择失效（音频与视觉预设独立）。
 - `--write-default-config`、`--gpu-self-test`、`--fx-quality-self-test`、`--fx-preset-self-test`、
   `--effects-off` 永不被 UI 启动默认影响。`--ignore-user-settings` 同时忽略 UI 保存的视觉与
-  音频启动默认；`scripts/quality-ab-test.sh` 已加 `--preset balanced --ignore-user-settings`
+  音频、采集启动默认；`scripts/quality-ab-test.sh` 已加 `--preset balanced --ignore-user-settings`
   保证可复现。
 - 1.1.0 旧配置若保存在别的路径，界面仍可通过「载入 JSON…」或 `--config` 使用。
 - 当前启动默认文件不存在时（正常状态），清除按钮为禁用。
@@ -105,8 +132,8 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
   音频检测算法/包络结构没有改变，`--audio-tuning` 与既有 CLI 覆盖继续有效；
   `--tuning-probe` 仍走同一 `AudioReactiveAnalyzer.updateTuning` 运行时路径。
 - `--post-process` 独立全帧模式的参数仍为 JSON/CLI（其既有语义未改；不是默认路径）。
-- 采集分辨率/帧率（`--capture-fps/--capture-scale`）、运动抑制阈值、
-  屏幕录制权限（原 `Open Screen Recording Settings…`）不在这个界面；它们可通过既有 CLI/JSON 使用。
+- 运动抑制阈值、屏幕录制权限（原 `Open Screen Recording Settings…`）不在这个界面；
+  它们可通过既有 CLI/JSON 使用。采集帧率/分辨率已在「采集」页（见上，重启生效）。
 - 没有另做完整的 macOS 偏好设置窗口/登录项/Dock 图标；仍是菜单栏 app。
 
 ## 证据与验证
@@ -116,7 +143,7 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
   [预设页](quality/evidence/ui/settings-preset.jpg)、
   [局部亮度页](quality/evidence/ui/settings-luminance.jpg)、
   [边缘与色彩页](quality/evidence/ui/settings-edge-color.jpg)。
-- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.4 / 12。
+- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.5 / 13。
 - UI 交互烟测（macOS System Events，实际点击非模拟代码）：
   1. `--open-settings` 启动，窗口出现在受控画布/overlay 之上，可读取界面元素。
   2. 点击「模块与氛围」页，点击第 6 个复选框（Chromatic Aberration）→ app 日志出现
@@ -139,6 +166,11 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
   `Applied visual settings from UI`，退出报告 `highlightExtraction.strength=0.55`。
   证据：`docs/logs/ui-settings-numeric-test.*`。滑块与输入框共享 binding，故滑块变动会
   同步数值；越界 clamp / 非数字还原逻辑由 `EditableNumberField.commit()` 实现。
+- 1.2.5 捕获设置：写入 `capture-settings.json` 30 FPS / 0.5× 后普通启动日志
+  `Loaded UI-saved startup capture settings: captureFPS=30 captureScale=0.5`，几何日志
+  `capture=3008x1692`；`--capture-fps 60` 只覆盖 FPS（60 FPS / 0.5×）；
+  `--ignore-user-settings` 回到 60 FPS / 6016×3384。测试后清理了测试文件。
+  采集页作为第 7 个 Tab 的布局由 SwiftUI 编译及 `PULSEEDGE_SETTINGS_TAB=1` 启动验证。
 - 既有 1.2.0 回归仍通过（UI 改动未触及 GPU 着色器）：单测 37/37、GPU 自检 13/13、
   `--fx-quality-self-test` 12/12、`--fx-preset-self-test` 11/11；live A/B 脚本已加可复现的
   `--preset balanced --ignore-user-settings`。
@@ -148,8 +180,9 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
 
 ## 已知限制
 
-- 界面覆盖 overlay 可见性主要参数 + Audio Response；`postProcess*` 全帧参数、采集参数仍走 CLI/JSON。
+- 界面覆盖 overlay 可见性主要参数 + Audio Response + 采集帧率/分辨率（重启生效）；
+  `postProcess*` 全帧参数、运动抑制阈值仍走 CLI/JSON。
 - 载入 JSON 不弹预览确认，立即应用当前这次运行；如果误载可恢复预设默认。
 - 启动默认只保存一份，不提供多个用户 profile；多套配置请导出 JSON 手动切换。
 - 不持久化窗口大小/位置之外的其他 UI 状态；窗口位置由 AppKit 的 frame autosave 保存。
-- 1.2.1～1.2.4 UI 与 1.2.0 的渲染算法相同；窗口打开期间的 FPS/GPU 数值不代表关闭窗口后的稳态性能。
+- 1.2.1～1.2.5 UI 与 1.2.0 的渲染算法相同；窗口打开期间的 FPS/GPU 数值不代表关闭窗口后的稳态性能。
