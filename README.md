@@ -4,14 +4,15 @@ PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptur
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.2 (build 10)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.3 (build 11)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
 见 [docs/quality/1.2.0-REPORT.md](docs/quality/1.2.0-REPORT.md) 与
 [docs/VISUAL-PRESETS.md](docs/VISUAL-PRESETS.md)。1.2.1 新增 app 内实时视觉配置界面，
 1.2.2 把 **Audio Response** 调参也合并进同一窗口（菜单栏 **Open Visual Settings…** 的
-「音频响应」页；见 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)）。
+「音频响应」页），1.2.3 为所有滑块的数值增加点击直接输入精确值；见
+[docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)。
 第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。

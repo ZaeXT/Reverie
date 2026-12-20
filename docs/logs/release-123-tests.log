@@ -1,0 +1,117 @@
+Building for debugging...
+[3 / 21] PulseEdgeCore
+[5 / 23] PulseEdgeCore
+[7 / 25] PulseEdgeCore
+[16 / 23] PulseEdgeCoreTests-product
+[26 / 31] PulseEdgeCoreTests-product
+[28 / 35] PulseEdgeCoreTests-product
+[30 / 33] PulseEdge-product
+[31 / 33] PulseEdge-product
+[33 / 35] PulseEdge-product
+Build complete! (3.21 sec)
+Test Suite 'All tests' started at 2026-12-20 21:42:10.271.
+Test Suite 'PulseEdgeCoreTests.xctest' started at 2026-12-20 21:42:10.273.
+Test Suite 'AudioReactiveAnalyzerTests' started at 2026-12-20 21:42:10.273.
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests test120BPMKickTrainTriggersForEachBeatAndNotForOffBandContent]' started.
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests test120BPMKickTrainTriggersForEachBeatAndNotForOffBandContent]' passed (0.104 seconds).
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testAnalyzerIsSampleRateIndependent]' started.
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testAnalyzerIsSampleRateIndependent]' passed (0.155 seconds).
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testBandPassPasses80HzAndRejectsOutOfBandTones]' started.
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testBandPassPasses80HzAndRejectsOutOfBandTones]' passed (0.020 seconds).
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testFullBandTonesAloneDoNotTrigger]' started.
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testFullBandTonesAloneDoNotTrigger]' passed (0.167 seconds).
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testRefractoryProtectionAndReArmPreventDoubleTriggers]' started.
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testRefractoryProtectionAndReArmPreventDoubleTriggers]' passed (0.026 seconds).
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testRuntimeTuningUpdateChangesAttackReleaseWithoutRestart]' started.
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testRuntimeTuningUpdateChangesAttackReleaseWithoutRestart]' passed (0.035 seconds).
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testSensitivityRaisesWeakKickResponse]' started.
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testSensitivityRaisesWeakKickResponse]' passed (0.098 seconds).
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testSlidingRMSWindowIsSampleRateIndependent]' started.
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testSlidingRMSWindowIsSampleRateIndependent]' passed (0.012 seconds).
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testTuningDecodesPartialJSONWithDefaults]' started.
+Test Case '-[PulseEdgeCoreTests.AudioReactiveAnalyzerTests testTuningDecodesPartialJSONWithDefaults]' passed (0.000 seconds).
+Test Suite 'AudioReactiveAnalyzerTests' passed at 2026-12-20 21:42:10.893.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.619 (0.620) seconds
+Test Suite 'DisplayGeometryTests' started at 2026-12-20 21:42:10.893.
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testFullScaleKeepsNativePixels]' started.
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testFullScaleKeepsNativePixels]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testHalfOfMainDisplayNativeResolution]' started.
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testHalfOfMainDisplayNativeResolution]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testOddNativeHeightIsRoundedToAnEvenCaptureDimension]' started.
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testOddNativeHeightIsRoundedToAnEvenCaptureDimension]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testSmallDisplayNeverProducesZeroSizedSurface]' started.
+Test Case '-[PulseEdgeCoreTests.DisplayGeometryTests testSmallDisplayNeverProducesZeroSizedSurface]' passed (0.000 seconds).
+Test Suite 'DisplayGeometryTests' passed at 2026-12-20 21:42:10.894.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'EdgeMathTests' started at 2026-12-20 21:42:10.894.
+Test Case '-[PulseEdgeCoreTests.EdgeMathTests testCoreAlphaMultiplierIsClippedAndPulseResponsive]' started.
+Test Case '-[PulseEdgeCoreTests.EdgeMathTests testCoreAlphaMultiplierIsClippedAndPulseResponsive]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.EdgeMathTests testFlatNeighborhoodHasZeroGradient]' started.
+Test Case '-[PulseEdgeCoreTests.EdgeMathTests testFlatNeighborhoodHasZeroGradient]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.EdgeMathTests testHorizontalFullStepNormalizesToOne]' started.
+Test Case '-[PulseEdgeCoreTests.EdgeMathTests testHorizontalFullStepNormalizesToOne]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.EdgeMathTests testThresholdsMapSubThresholdNoiseToZeroAndStrongEdgesToOne]' started.
+Test Case '-[PulseEdgeCoreTests.EdgeMathTests testThresholdsMapSubThresholdNoiseToZeroAndStrongEdgesToOne]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.EdgeMathTests testVerticalFullStepNormalizesToOne]' started.
+Test Case '-[PulseEdgeCoreTests.EdgeMathTests testVerticalFullStepNormalizesToOne]' passed (0.000 seconds).
+Test Suite 'EdgeMathTests' passed at 2026-12-20 21:42:10.895.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PulseEnvelopeTests' started at 2026-12-20 21:42:10.895.
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testAttackRisesTowardOne]' started.
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testAttackRisesTowardOne]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testInternalClockTriggersDeterministicallyAndDecays]' started.
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testInternalClockTriggersDeterministicallyAndDecays]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testReleaseUses200MillisecondTimeConstant]' started.
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testReleaseUses200MillisecondTimeConstant]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testStepIsClampedAndHandlesInvalidInput]' started.
+Test Case '-[PulseEdgeCoreTests.PulseEnvelopeTests testStepIsClampedAndHandlesInvalidInput]' passed (0.000 seconds).
+Test Suite 'PulseEnvelopeTests' passed at 2026-12-20 21:42:10.895.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'PulseFXConfigurationTests' started at 2026-12-20 21:42:10.895.
+Test Case '-[PulseEdgeCoreTests.PulseFXConfigurationTests testConfigurationRoundTripsThroughJSONAndSupportsModuleOverrides]' started.
+Test Case '-[PulseEdgeCoreTests.PulseFXConfigurationTests testConfigurationRoundTripsThroughJSONAndSupportsModuleOverrides]' passed (0.004 seconds).
+Test Case '-[PulseEdgeCoreTests.PulseFXConfigurationTests testDefaultModulesAreIndependentlyAddressable]' started.
+Test Case '-[PulseEdgeCoreTests.PulseFXConfigurationTests testDefaultModulesAreIndependentlyAddressable]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.PulseFXConfigurationTests testQualityDefaultsUsePureBeatAndBoundedOverlay]' started.
+Test Case '-[PulseEdgeCoreTests.PulseFXConfigurationTests testQualityDefaultsUsePureBeatAndBoundedOverlay]' passed (0.000 seconds).
+Test Suite 'PulseFXConfigurationTests' passed at 2026-12-20 21:42:10.900.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'TransientPulseEnvelopeTests' started at 2026-12-20 21:42:10.900.
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testClampingRejectsUnsafeTuning]' started.
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testClampingRejectsUnsafeTuning]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testDelayThenAttackReachesNinetyFivePercentAtAttackTime]' started.
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testDelayThenAttackReachesNinetyFivePercentAtAttackTime]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testFixedBeatSourceTriggersAtHalfSecondIntervals]' started.
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testFixedBeatSourceTriggersAtHalfSecondIntervals]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testPeakOccursDelayPlusAttackAfterTrigger]' started.
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testPeakOccursDelayPlusAttackAfterTrigger]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testReleaseUsesExponentialTimeConstant]' started.
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testReleaseUsesExponentialTimeConstant]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testStepIsPartitionInvariant]' started.
+Test Case '-[PulseEdgeCoreTests.TransientPulseEnvelopeTests testStepIsPartitionInvariant]' passed (0.000 seconds).
+Test Suite 'TransientPulseEnvelopeTests' passed at 2026-12-20 21:42:10.901.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'VisualEnhancementTests' started at 2026-12-20 21:42:10.901.
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testFourPresetsExistAreDistinctAndEncodeRoundTrip]' started.
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testFourPresetsExistAreDistinctAndEncodeRoundTrip]' passed (0.001 seconds).
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testLocalAdaptationAndEdgeStyleRoundTrip]' started.
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testLocalAdaptationAndEdgeStyleRoundTrip]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testLocalAdaptationDefaultsAreOrderedAndDirectional]' started.
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testLocalAdaptationDefaultsAreOrderedAndDirectional]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testModulePulseTargetsFormADistinctAudioVisualHierarchy]' started.
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testModulePulseTargetsFormADistinctAudioVisualHierarchy]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testModulePulseTemporalCurvesDifferAndEventuallySnapToZero]' started.
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testModulePulseTemporalCurvesDifferAndEventuallySnapToZero]' passed (0.000 seconds).
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testSchema2ConfigWithoutNewKeysMigratesToSchema3Defaults]' started.
+Test Case '-[PulseEdgeCoreTests.VisualEnhancementTests testSchema2ConfigWithoutNewKeysMigratesToSchema3Defaults]' passed (0.001 seconds).
+Test Suite 'VisualEnhancementTests' passed at 2026-12-20 21:42:10.905.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'PulseEdgeCoreTests.xctest' passed at 2026-12-20 21:42:10.905.
+	 Executed 37 tests, with 0 failures (0 unexpected) in 0.629 (0.632) seconds
+Test Suite 'All tests' passed at 2026-12-20 21:42:10.905.
+	 Executed 37 tests, with 0 failures (0 unexpected) in 0.629 (0.634) seconds
+Pulse lag: trigger→pulsePeak=0.07500000000000007s, rmsPeak→pulsePeak=0.04500000000000004s
+◇ Test run started.
+↳ Testing Library Version: 2503
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.

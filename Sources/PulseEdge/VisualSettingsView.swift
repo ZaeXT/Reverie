@@ -61,7 +61,7 @@ struct VisualSettingsView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Text("PulseEdge 1.2.2")
+                Text("PulseEdge 1.2.3")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -375,7 +375,7 @@ struct VisualSettingsView: View {
                         Toggle("启用源色样式增强", isOn: b(\.edgeColorStyle.enabled))
                         FloatSliderRow(title: "originalColorGain（原色增强）", value: b(\.edgeColorStyle.originalColorGain), range: 0.2...2, format: "%.2f")
                         FloatSliderRow(title: "backgroundInfluence（亮背景借色）", value: b(\.edgeColorStyle.backgroundInfluence), range: 0...1, format: "%.2f")
-                        FloatSliderRow(title: "accentHueDegrees（辅助色偏移）", value: b(\.edgeColorStyle.accentHueDegrees), range: -180...180, format: "%.0f°")
+                        FloatSliderRow(title: "accentHueDegrees（辅助色偏移，度）", value: b(\.edgeColorStyle.accentHueDegrees), range: -180...180, format: "%.0f")
                         FloatSliderRow(title: "accentStrength（辅助色强度）", value: b(\.edgeColorStyle.accentStrength), range: 0...2.5, format: "%.2f")
                     }
                     .padding(6)
@@ -510,10 +510,7 @@ private struct FloatSliderRow: View {
                 .frame(width: 238, alignment: .leading)
                 .lineLimit(1)
             Slider(value: $value, in: range)
-            Text(String(format: format, Double(value)))
-                .font(.callout.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .frame(width: 52, alignment: .trailing)
+            EditableNumberField(value: $value, range: range, format: format)
         }
     }
 }
@@ -551,10 +548,71 @@ private struct DoubleSliderRow: View {
                 .frame(width: 238, alignment: .leading)
                 .lineLimit(1)
             Slider(value: $value, in: range, step: step)
-            Text(String(format: format, value))
-                .font(.callout.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .frame(width: 52, alignment: .trailing)
+            EditableNumberField(value: $value, range: range, format: format)
         }
+    }
+}
+
+/// Slider-adjacent numeric entry: click the value, type an exact number, then
+/// press Return or click elsewhere to apply. Out-of-range values are clamped;
+/// malformed input is reverted. The slider and text field share the binding.
+private struct EditableNumberField<Value: BinaryFloatingPoint>: View {
+    @Binding var value: Value
+    let range: ClosedRange<Value>
+    let format: String
+    @State private var text: String
+    @FocusState private var focused: Bool
+
+    init(value: Binding<Value>, range: ClosedRange<Value>, format: String) {
+        self._value = value
+        self.range = range
+        self.format = format
+        self._text = State(initialValue: EditableNumberField.display(value.wrappedValue, format: format))
+    }
+
+    var body: some View {
+        TextField("", text: $text)
+            .textFieldStyle(.plain)
+            .font(.callout.monospacedDigit())
+            .multilineTextAlignment(.trailing)
+            .frame(width: 64)
+            .padding(.vertical, 2)
+            .padding(.horizontal, 5)
+            .background(
+                Color.secondary.opacity(focused ? 0.22 : 0.10),
+                in: RoundedRectangle(cornerRadius: 5)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 5)
+                    .stroke(focused ? Color.accentColor : Color.secondary.opacity(0.28), lineWidth: 0.8)
+            )
+            .focused($focused)
+            .onSubmit { commit() }
+            .onChange(of: focused) { _, isFocused in
+                if !isFocused { commit() }
+            }
+            .onChange(of: value) { _, newValue in
+                if !focused { text = Self.display(newValue, format: format) }
+            }
+            .help("点击直接输入数值；回车或点击别处应用。有效范围 \(Self.display(range.lowerBound, format: format))–\(Self.display(range.upperBound, format: format))")
+            .accessibilityLabel("参数数值，可直接编辑")
+    }
+
+    private static func display(_ value: Value, format: String) -> String {
+        String(format: format, Double(value))
+    }
+
+    private func commit() {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        guard let parsed = Double(trimmed), parsed.isFinite else {
+            text = Self.display(value, format: format)
+            return
+        }
+        let lower = Double(range.lowerBound)
+        let upper = Double(range.upperBound)
+        let clamped = min(max(parsed, lower), upper)
+        value = Value(clamped)
+        text = Self.display(value, format: format)
     }
 }

@@ -1,6 +1,7 @@
-# PulseEdge 视觉配置界面（1.2.2 / build 10）
+# PulseEdge 视觉配置界面（1.2.3 / build 11）
 
 1.2.1 在菜单栏增加了实时视觉配置界面；1.2.2 把 **Audio Response** 调参也合并进同一窗口。
+1.2.3 让每个滑块右侧的数值都可点击直接编辑。
 入口位于菜单栏波形图标菜单：
 
 ```text
@@ -33,6 +34,20 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
 | **边缘与色彩** | Edge Glow 的 enabled、阈值、sourceMix、saturationBoost、coolAccent、半径、邻居借色；1.2.0 原色增益/背景借色/辅助色色相/强度；Dynamic Color Grading 的光层饱和度/色温/对比度；CA 开关与像素偏移 |
 | **脉冲曲线** | edge、bloom、exposure、grading、chromatic 各自的 exponent/threshold/softness/attack/release/ceiling |
 | **音频响应（1.2.2）** | Audio Response 全部运行参数：low/highCutHz、rmsWindowMs、hopMs、attackMs、releaseMs、sensitivity、refractoryMs、peakAlignmentDelayMs、warmupMs、baselineRise/FallMs、noiseFloorRiseDbPerSecond、noiseGateDb、confirmFrames、minimumBandRMS；重置默认；载入/导出 Audio JSON |
+
+### 数值直接编辑（1.2.3）
+
+所有滑块（视觉模块、局部亮度、边缘色彩、脉冲曲线、音频响应）右侧原本只读的数值现在是
+可直接点击的输入框（浅色圆角边框，获得焦点时高亮）：
+
+1. 单击数值，输入精确数字（例如 `1.28`、`0.035`、`61`）；支持小数点 `.`，也接受逗号 `,`。
+2. 按 **Return** 或点击任意其他位置提交；滑块位置、预设/自定义徽标和渲染器同时更新。
+3. 超出该参数范围的值会自动 clamp 到滑块范围（例如 lowCutHz 30–300）；非数字输入或空字符串
+   会还原为提交前的有效值。回车后输入框会显示格式化后的有效数值。
+4. 使用滑块调整时输入框实时同步；无需先点开任何“高级”对话框。
+
+输入框的辅助功能标签为“参数数值，可直接编辑”，点击后即可键盘输入（也可以 Tab 聚焦）。
+提示文字会显示该参数的有效范围。
 
 界面与 `docs/VISUAL-PRESETS.md` 的字段一一对应。当前配置等于某内置预设时右上角徽标和预设选择器
 显示该预设；改动任意参数后变为「自定义（已修改）」。`--fx-disable` 也可在本次运行中与界面叠加。
@@ -95,12 +110,12 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
 
 ## 证据与验证
 
-- 界面截图（1.2.1 构建的 5 个视觉页面，受控画布 + Balanced 预设；1.2.2 仅新增第 6 个音频页，
-  没有保存整屏截图以免带入用户桌面内容）：
+- 界面截图（1.2.1 构建的 5 个视觉页面，受控画布 + Balanced 预设；1.2.2 新增第 6 个音频页，
+  1.2.3 的数值输入框样式较这些旧截图更明显；没有保存整屏截图以免带入用户桌面内容）：
   [预设页](quality/evidence/ui/settings-preset.jpg)、
   [局部亮度页](quality/evidence/ui/settings-luminance.jpg)、
   [边缘与色彩页](quality/evidence/ui/settings-edge-color.jpg)。
-- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.2 / 10。
+- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.3 / 11。
 - UI 交互烟测（macOS System Events，实际点击非模拟代码）：
   1. `--open-visual-settings` 启动，窗口出现在受控画布/overlay 之上，可读取界面元素。
   2. 点击「模块与氛围」页，点击第 6 个复选框（Chromatic Aberration）→ app 日志出现
@@ -118,6 +133,11 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-visual-se
   另外写入一个部分 audio-response.json 启动默认，普通启动日志出现
   `Loaded UI-saved startup audio tuning`（band=65-110Hz、sensitivity=1.50），
   `--ignore-user-settings` 回到默认；测试后已清理。
+- 1.2.3 数值直接编辑通过 System Events 找到模块页的 13 个 `AXTextField`；把第一个
+  Highlight strength 从 `0.38` 改为 `0.55` 并发送 Return，日志出现
+  `Applied visual settings from UI`，退出报告 `highlightExtraction.strength=0.55`。
+  证据：`docs/logs/ui-settings-numeric-test.*`。滑块与输入框共享 binding，故滑块变动会
+  同步数值；越界 clamp / 非数字还原逻辑由 `EditableNumberField.commit()` 实现。
 - 既有 1.2.0 回归仍通过（UI 改动未触及 GPU 着色器）：单测 37/37、GPU 自检 13/13、
   `--fx-quality-self-test` 12/12、`--fx-preset-self-test` 11/11；live A/B 脚本已加可复现的
   `--preset balanced --ignore-user-settings`。
