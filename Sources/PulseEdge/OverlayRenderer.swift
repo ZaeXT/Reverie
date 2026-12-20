@@ -78,6 +78,14 @@ struct FXRenderInspection: Codable {
     let configuration: PulseFXConfiguration
     let captureToSubmitLatency: CaptureLatencyInspection
     let sourceDisplayToSubmitLatency: CaptureLatencyInspection?
+    let metalGPUTime: GPUCommandTimeInspection?
+}
+
+struct GPUCommandTimeInspection: Codable {
+    let samples: Int
+    let averageMs: Double
+    let maxMs: Double
+    let estimatedAppGPUFractionPercent: Double
 }
 
 final class OverlayRenderer {
@@ -106,6 +114,9 @@ final class OverlayRenderer {
     private let gpuErrorLock = NSLock()
     private var gpuCommandErrors = 0
     private var lastGPUError: String?
+    private var gpuTimeSamples = 0
+    private var gpuTimeTotalMs: Double = 0
+    private var gpuTimeMaxMs: Double = 0
 
     init(device: MTLDevice, layer: CAMetalLayer, edgeSize: PixelSize) throws {
         self.device = device
@@ -257,6 +268,10 @@ final class OverlayRenderer {
             if let error = buffer.error {
                 self?.recordGPUError(error.localizedDescription)
             }
+            let gpuMs = max(0, (buffer.gpuEndTime - buffer.gpuStartTime) * 1000.0)
+            if gpuMs.isFinite, gpuMs > 0.0001 {
+                self?.recordGPUTime(gpuMs)
+            }
         }
         commandBuffer.present(drawable)
         commandBuffer.commit()
@@ -333,10 +348,24 @@ final class OverlayRenderer {
         gpuErrorLock.unlock()
     }
 
+    private func recordGPUTime(_ milliseconds: Double) {
+        gpuErrorLock.lock()
+        gpuTimeSamples += 1
+        gpuTimeTotalMs += milliseconds
+        gpuTimeMaxMs = max(gpuTimeMaxMs, milliseconds)
+        gpuErrorLock.unlock()
+    }
+
     func gpuErrorSnapshot() -> (count: Int, last: String?) {
         gpuErrorLock.lock()
         defer { gpuErrorLock.unlock() }
         return (gpuCommandErrors, lastGPUError)
+    }
+
+    func gpuTimingSnapshot() -> (samples: Int, totalMs: Double) {
+        gpuErrorLock.lock()
+        defer { gpuErrorLock.unlock() }
+        return (gpuTimeSamples, gpuTimeTotalMs)
     }
 
     func textureBridgeInspection() -> CaptureTextureBridgeInspection {
@@ -367,6 +396,25 @@ final class OverlayRenderer {
         } else {
             sourceDisplayLatency = nil
         }
+        let gpuTimeInspection: GPUCommandTimeInspection?
+        gpuErrorLock.lock()
+        let samples = gpuTimeSamples
+        let totalMs = gpuTimeTotalMs
+        let maxMs = gpuTimeMaxMs
+        gpuErrorLock.unlock()
+        if samples > 0 {
+            let averageMs = totalMs / Double(samples)
+            let seconds = statistics.lastFrameTime - (statistics.firstFrameTime ?? statistics.lastFrameTime)
+            let fps = seconds > 0 ? Double(statistics.framesPresented) / seconds : Double(PulseEdgeConstants.renderFramesPerSecond)
+            gpuTimeInspection = GPUCommandTimeInspection(
+                samples: samples,
+                averageMs: averageMs,
+                maxMs: maxMs,
+                estimatedAppGPUFractionPercent: averageMs * fps / 10.0
+            )
+        } else {
+            gpuTimeInspection = nil
+        }
         return FXRenderInspection(
             postProcessMode: postProcessMode,
             featureWidth: fxProcessor.featureWidth,
@@ -385,7 +433,8 @@ final class OverlayRenderer {
                 maxMs: statistics.captureToSubmitMaxMs,
                 includesDisplayScanout: false
             ),
-            sourceDisplayToSubmitLatency: sourceDisplayLatency
+            sourceDisplayToSubmitLatency: sourceDisplayLatency,
+            metalGPUTime: gpuTimeInspection
         )
     }
 

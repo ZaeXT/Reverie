@@ -1,0 +1,79 @@
+{
+  "averageSystemGPUDeviceUtilizationPercent" : 53.600000000000001,
+  "durationSeconds" : 10,
+  "note" : "System-wide IOAccelerator baseline sampled for 10s with PulseEdge not running; other apps including Apple Music were left untouched.",
+  "peakSystemGPUDeviceUtilizationPercent" : 61,
+  "sampleCount" : 10,
+  "samples" : [
+    {
+      "devicePercent" : 58,
+      "gpuMemoryMB" : 3145.3125,
+      "rendererPercent" : 57,
+      "second" : 1,
+      "tilerPercent" : 58
+    },
+    {
+      "devicePercent" : 0,
+      "gpuMemoryMB" : 3116.90625,
+      "rendererPercent" : 0,
+      "second" : 2,
+      "tilerPercent" : 0
+    },
+    {
+      "devicePercent" : 61,
+      "gpuMemoryMB" : 3059.984375,
+      "rendererPercent" : 60,
+      "second" : 3,
+      "tilerPercent" : 61
+    },
+    {
+      "devicePercent" : 59,
+      "gpuMemoryMB" : 3144.203125,
+      "rendererPercent" : 58,
+      "second" : 4,
+      "tilerPercent" : 59
+    },
+    {
+      "devicePercent" : 58,
+      "gpuMemoryMB" : 3122.4375,
+      "rendererPercent" : 57,
+      "second" : 5,
+      "tilerPercent" : 58
+    },
+    {
+      "devicePercent" : 60,
+      "gpuMemoryMB" : 3173.140625,
+      "rendererPercent" : 59,
+      "second" : 6,
+      "tilerPercent" : 60
+    },
+    {
+      "devicePercent" : 59,
+      "gpuMemoryMB" : 3135.953125,
+      "rendererPercent" : 58,
+      "second" : 7,
+      "tilerPercent" : 59
+    },
+    {
+      "devicePercent" : 60,
+      "gpuMemoryMB" : 3165.578125,
+      "rendererPercent" : 59,
+      "second" : 8,
+      "tilerPercent" : 60
+    },
+    {
+      "devicePercent" : 60,
+      "gpuMemoryMB" : 3111.78125,
+      "rendererPercent" : 59,
+      "second" : 9,
+      "tilerPercent" : 60
+    },
+    {
+      "devicePercent" : 61,
+      "gpuMemoryMB" : 3091.84375,
+      "rendererPercent" : 60,
+      "second" : 10,
+      "tilerPercent" : 61
+    }
+  ]
+}

@@ -17,20 +17,24 @@ final class StatusBarController: NSObject {
     private let onToggle: () -> Bool
     private let onPulse: (() -> Void)?
     private let onAudioAdjust: ((AudioTuningAdjustment) -> Void)?
+    private let onOpenSettings: (() -> Void)?
     private let onQuit: () -> Void
 
     init(
         stage: Int,
         includePulseAction: Bool = false,
         includeAudioTuning: Bool = false,
+        includeScreenRecordingSettings: Bool = false,
         onToggle: @escaping () -> Bool,
         onPulse: (() -> Void)? = nil,
         onAudioAdjust: ((AudioTuningAdjustment) -> Void)? = nil,
+        onOpenSettings: (() -> Void)? = nil,
         onQuit: @escaping () -> Void
     ) {
         self.onToggle = onToggle
         self.onPulse = onPulse
         self.onAudioAdjust = onAudioAdjust
+        self.onOpenSettings = onOpenSettings
         self.onQuit = onQuit
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         self.titleItem = NSMenuItem(title: "PulseEdge · POC-0\(stage)", action: nil, keyEquivalent: "")
@@ -81,6 +85,12 @@ final class StatusBarController: NSObject {
             let audioParent = NSMenuItem(title: "Audio Response", action: nil, keyEquivalent: "")
             audioParent.submenu = audioMenu
             menu.addItem(audioParent)
+        }
+
+        if includeScreenRecordingSettings {
+            let settingsItem = NSMenuItem(title: "Open Screen Recording Settings…", action: #selector(openSettings), keyEquivalent: "")
+            settingsItem.target = self
+            menu.addItem(settingsItem)
         }
 
         menu.addItem(.separator())
@@ -137,6 +147,14 @@ final class StatusBarController: NSObject {
         case 7: onAudioAdjust?(.reset)
         default: break
         }
+    }
+
+    @objc private func openSettings() {
+        onOpenSettings?()
+    }
+
+    func updateStatusTitle(_ title: String) {
+        titleItem.title = title
     }
 
     @objc private func quit() {

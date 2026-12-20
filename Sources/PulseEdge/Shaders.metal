@@ -300,7 +300,14 @@ fragment float4 pulseEdgeOverlayCompositeFragment(
     float ca = u.caEnabled;
 
     float4 featureCenter = featureTexture.sample(linearSampler, uv);
-    float3 featureRGB = pulseEdgeSampleLightCA(featureTexture, linearSampler, uv, caUV, ca);
+    float3 featureRGB = featureCenter.rgb;
+    if (ca > 0.5) {
+        featureRGB = float3(
+            featureTexture.sample(linearSampler, uv + caUV).r,
+            featureCenter.g,
+            featureTexture.sample(linearSampler, uv - caUV).b
+        );
+    }
     float3 bloomRGB = float3(0.0);
     if (u.bloomEnabled > 0.5) {
         float3 b0 = pulseEdgeSampleLightCA(bloom0, linearSampler, uv, caUV, ca);

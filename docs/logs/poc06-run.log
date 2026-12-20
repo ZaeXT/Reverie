@@ -1,0 +1,62 @@
+2026-12-20T11:11:45.428Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T11:11:45.428Z [INFO] PulseEdge 1.0.0 (build 6); options: stage=6 duration=32.0 postProcess=false
+2026-12-20T11:11:45.591Z [INFO] PulseEdge stage 6 launching; bundle=com.pulseedge.PulseEdge pid=57980
+2026-12-20T11:11:45.592Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=3008x1692 refresh=60.0Hz
+2026-12-20T11:11:45.661Z [INFO] Demo canvas shown: window=7949 frame={{0, 0}, {3008, 1692}}
+2026-12-20T11:11:45.743Z [INFO] Overlay shown: window=7948 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0 pulseSource=externalAudio
+2026-12-20T11:11:45.743Z [INFO] Starting ScreenCaptureKit stream with 3008x1692@30, excluding windows [7948]
+2026-12-20T11:11:45.743Z [INFO] Performance monitor started (1 Hz samples; stage 6)
+2026-12-20T11:11:45.757Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T11:11:46.018Z [INFO] SCShareableContent attempts=2: displays=1 windows=29 ownProcessWindows=[7948, 7949] matchedExclusions=[7948] ownApp=PulseEdge exceptionWindows=[7949]
+2026-12-20T11:11:46.018Z [INFO] Application-isolation capture filter: excluding apps ["PulseEdge", "音乐"] excepting windows [7949]
+2026-12-20T11:11:46.425Z [INFO] First captured frame analyzed: size=3008x1692 magentaProbeMatches=0/35391 ratio=0.000000
+2026-12-20T11:11:46.430Z [INFO] Screen capture started in 0.687s: display=2 output=3008x1692@30 cursor=false strategy=excludingApplications exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T11:11:46.431Z [INFO] Capture ready: output=3008x1692@30 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.687s
+2026-12-20T11:11:47.526Z [INFO] Audio trigger #1: bandRMS=0.0501 threshold=0.0036 excess=0.93 pulse=0.000 inputRate=48000
+2026-12-20T11:11:48.038Z [INFO] Audio trigger #2: bandRMS=0.0919 threshold=0.0154 excess=0.83 pulse=0.135 inputRate=48000
+2026-12-20T11:11:48.518Z [INFO] Audio trigger #3: bandRMS=0.0917 threshold=0.0164 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:49.030Z [INFO] Audio trigger #4: bandRMS=0.0920 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:49.521Z [INFO] Audio trigger #5: bandRMS=0.0920 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:50.033Z [INFO] Audio trigger #6: bandRMS=0.0917 threshold=0.0165 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:50.523Z [INFO] Audio trigger #7: bandRMS=0.0922 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:51.035Z [INFO] Audio trigger #8: bandRMS=0.0926 threshold=0.0165 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:51.526Z [INFO] Audio trigger #9: bandRMS=0.0933 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:52.038Z [INFO] Audio trigger #10: bandRMS=0.0921 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:52.518Z [INFO] Audio trigger #11: bandRMS=0.0924 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:53.030Z [INFO] Audio trigger #12: bandRMS=0.0929 threshold=0.0165 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:53.521Z [INFO] Audio trigger #13: bandRMS=0.0925 threshold=0.0165 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:54.033Z [INFO] Audio trigger #14: bandRMS=0.0923 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:54.523Z [INFO] Audio trigger #15: bandRMS=0.0927 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:55.035Z [INFO] Audio trigger #16: bandRMS=0.0934 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:55.526Z [INFO] Audio trigger #17: bandRMS=0.0932 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:56.038Z [INFO] Audio trigger #18: bandRMS=0.0935 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:56.518Z [INFO] Audio trigger #19: bandRMS=0.0938 threshold=0.0165 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:11:57.030Z [INFO] Audio trigger #20: bandRMS=0.0934 threshold=0.0166 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:12:00.987Z [INFO] Audio trigger #21: bandRMS=0.0489 threshold=0.0036 excess=0.93 pulse=0.000 inputRate=48000
+2026-12-20T11:12:01.500Z [INFO] Audio trigger #22: bandRMS=0.0875 threshold=0.0153 excess=0.82 pulse=0.135 inputRate=48000
+2026-12-20T11:12:01.990Z [INFO] Audio trigger #23: bandRMS=0.0874 threshold=0.0163 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:02.502Z [INFO] Audio trigger #24: bandRMS=0.0877 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:02.993Z [INFO] Audio trigger #25: bandRMS=0.0877 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:03.505Z [INFO] Audio trigger #26: bandRMS=0.0875 threshold=0.0164 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:03.995Z [INFO] Audio trigger #27: bandRMS=0.0880 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:04.497Z [INFO] Audio trigger #28: bandRMS=0.0883 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:04.987Z [INFO] Audio trigger #29: bandRMS=0.0892 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:05.500Z [INFO] Audio trigger #30: bandRMS=0.0880 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:05.990Z [INFO] Audio trigger #31: bandRMS=0.0884 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:06.502Z [INFO] Audio trigger #32: bandRMS=0.0890 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:06.993Z [INFO] Audio trigger #33: bandRMS=0.0885 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:07.505Z [INFO] Audio trigger #34: bandRMS=0.0883 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:07.995Z [INFO] Audio trigger #35: bandRMS=0.0888 threshold=0.0165 excess=0.81 pulse=0.138 inputRate=48000
+2026-12-20T11:12:08.496Z [INFO] Audio trigger #36: bandRMS=0.0896 threshold=0.0165 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:12:08.987Z [INFO] Audio trigger #37: bandRMS=0.0894 threshold=0.0165 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:12:09.499Z [INFO] Audio trigger #38: bandRMS=0.0897 threshold=0.0165 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:12:09.990Z [INFO] Audio trigger #39: bandRMS=0.0901 threshold=0.0165 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:12:10.502Z [INFO] Audio trigger #40: bandRMS=0.0897 threshold=0.0165 excess=0.82 pulse=0.138 inputRate=48000
+2026-12-20T11:12:17.752Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T11:12:17.752Z [INFO] PulseEdge terminating
+2026-12-20T11:12:17.778Z [INFO] Screen capture stopped cleanly
+2026-12-20T11:12:17.778Z [INFO] Performance summary: samples=32 avgRenderFPS=59.68 minRenderFPS=49.95 avgCaptureFPS=28.15 avgCPUoneCore=16.4% peakCPU=24.9% avgFootprint=510.6MB peakFootprint=517.9MB avgSystemGPU=64.7% avgGPUCommand=3.97ms
+2026-12-20T11:12:17.784Z [INFO] Wrote 1910 pulse samples to /Users/akaze/Pulse/docs/logs/poc06-pulse-trace.csv
+2026-12-20T11:12:17.785Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/poc06-performance.json (passed=true)
+2026-12-20T11:12:17.785Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T11:12:17.791Z [INFO] PulseEdge cleanup complete

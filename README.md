@@ -1,56 +1,217 @@
 # PulseEdge
 
-PulseEdge 是一个 macOS 原生技术验证项目（PoC）：实时捕获单个显示器的画面与系统音频，
-在 Metal 中提取边缘、高亮和多尺度 Bloom 光层，通过全屏透明、鼠标穿透的覆盖层叠加到
-原始桌面上；亮度、曝光和色彩动态由统一的低频音频脉冲包络驱动。
+PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptureKit + Metal + AppKit**
+实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
+不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-当前状态：**POC-01 ～ POC-05 已完成**（覆盖层、屏幕捕获/自身排除、模块化 GPU 特效、
-固定节拍统一包络、真实系统音频带通/RMS/自适应瞬态响应）；POC-06 性能测量与最终验收进行中。
-逐阶段实测记录见 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
+**当前状态：POC-01 ～ POC-06 全部完成，版本 `1.0.0 (build 6)`。** 完整的分阶段实测记录、
+截图、原始 JSON/CSV 数据与未完成的人工项见 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
+没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
 
-## 快速开始
+## 1. 环境与产物
 
-环境：Apple Silicon Mac，macOS 14 或更新版本，Xcode 15 或更新版本。
-不依赖第三方包。此工程不要求离线 Metal Toolchain：着色器 MSL 源码随 app 携带，
-启动时用 `MTLDevice.makeLibrary(source:)` 编译。
+- 实测环境：MacBook Pro（M1 Pro，16 核 GPU，32 GB）、**macOS 27.3 (26C62)**、Xcode 27.3 /
+  Swift 6.4.4、SDK 27.3；外接 27C3A Pro 6016×3384 原生 / 3008×1692 点 / 60 Hz / 2× Retina。
+- 部署目标：macOS 14.0+（实际只在上述 macOS 27.3 机器上验证）。
+- 构建产物：`build/PulseEdge.app`（Bundle ID `com.pulseedge.PulseEdge`，约 1.5 MB，
+  Apple Development 签名；找不到签名身份时脚本退回 ad-hoc）。
+- 着色器以 `Sources/PulseEdge/Shaders.metal` 随 app 携带，在启动时用
+  `MTLDevice.makeLibrary(source:)` 编译（本机 Xcode 没有可选 Metal Toolchain，因此不依赖它）。
+
+## 2. 快速开始
 
 ```bash
-# 构建（Release + Metal 着色器库 + 代码签名 + .app 组装）
+cd /Users/akaze/Pulse
+
+# Release 构建 → 组装 .app → 签名 → codesign --verify
 ./scripts/build-app.sh
 
-# 单元测试
+# 30 个核心单元测试（Swift Testing/XCTest，无第三方依赖）
 ./scripts/test.sh
 
-# 默认启动（经 LaunchServices；首次运行需在系统设置里授予屏幕录制权限）
+# 无窗口 GPU 自测（真实 Metal shader + PostFXProcessor；写 JSON 报告）
+PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --gpu-self-test \
+  --report "$PWD/docs/logs/my-gpu-selftest.json"
+
+# 正常启动（经 LaunchServices；默认 stage 6 = 完整音频驱动特效）
 ./scripts/run-app.sh
-
-# 可重复自动验收示例（直接执行以继承开发终端的屏幕录制权限）
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 3 --duration 10 --demo-canvas \
-  --report "$PWD/docs/logs/poc03-selfcheck.json" \
-  --log "$PWD/docs/logs/poc03-run.log"
-
-# 写出/加载独立 FX 模块配置；--post-process 是 opt-in 的全帧后处理模式
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --write-default-config "$PWD/docs/fx-default.json"
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 3 --config "$PWD/docs/fx-showcase.json"
-
-# 无窗口的 Metal 特效管线自测（读回仅用于断言）
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 3 --gpu-self-test \
-  --report "$PWD/docs/logs/poc03-gpu-selftest.json"
 ```
 
-产物位于 `build/PulseEdge.app`，Bundle Identifier 为 `com.pulseedge.PulseEdge`。
-应用以 `LSUIElement` 菜单栏辅助应用运行：点击菜单栏的波形图标可以关闭/重新开启特效或退出。
-自动化脚本可以发送 `SIGTERM`，应用会走统一清理路径。
+**权限（首次通过 LaunchServices 运行必须人工完成）**
 
-## 权限
+1. 先运行 `./scripts/run-app.sh`。若没有「屏幕与系统音频录制」权限，app 会调用
+   `CGRequestScreenCaptureAccess()` 弹出系统提示；菜单栏标题会变为
+   “Screen Recording permission required”。
+2. 在「系统设置 → 隐私与安全性 → 屏幕与系统音频录制」里启用/添加
+   `build/PulseEdge.app`；如出现系统音频录制提示，请允许「系统音频录制」。
+   也可在菜单栏波形图标 → **Open Screen Recording Settings…** 直接打开该设置页。
+3. 授权后从菜单栏退出并重新运行 `./scripts/run-app.sh`。**不需要麦克风、辅助功能或网络权限**；
+   常规运行不上传任何屏幕/音频数据。
+4. 菜单栏图标（LSUIElement，无 Dock 图标）提供：`Effects: On/Off`、
+   `Audio Response`（Sensitivity ±0.10、Attack ±5 ms、Release ±20 ms、Reset）、
+   `Open Screen Recording Settings…`、`Quit PulseEdge (⌘Q)`。
+   只有 `--stage 4` 额外提供 `Trigger Test Pulse`。
 
-各阶段的权限要求、人工验收步骤和实测结果见 `docs/POC-REPORT.md`（随阶段更新）。
+**自动化/开发启动（本报告中的 live 证据均用此方式）**
 
-## 目录
+```bash
+PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 10 --demo-canvas \
+  --report "$PWD/docs/logs/my-report.json" --log "$PWD/docs/logs/my-run.log"
+```
 
-- `Sources/PulseEdgeCore`：纯 Swift 核心算法（显示尺寸、脉冲包络等），可独立单测。
-- `Sources/PulseEdge`：AppKit 覆盖层、Metal 渲染、ScreenCaptureKit 与状态栏。
-- `Sources/PulseEdge/Shaders.metal`：Metal 着色器源码。
-- `Tests/PulseEdgeCoreTests`：核心单元测试。
-- `scripts/`：构建、启动与测试脚本。
-- `docs/`：分阶段验证报告、JSON 日志与截屏证据。
+`PULSEEDGE_DIRECT=1` 直接执行 `.app` 内二进制，让进程继承开发终端已有的屏幕录制授权；
+它不等同于双击 `.app` 的 TCC 授权。常规用户启动请用不带该变量的 `./scripts/run-app.sh`。
+`--duration` 到期、`SIGTERM`/`SIGINT` 或菜单 Quit 都走同一 `applicationWillTerminate` 清理路径。
+
+## 3. 阶段 / 模式与常用命令
+
+| 阶段 | 内容 | 运行示例 |
+| --- | --- | --- |
+| POC-01 | 透明鼠标穿透的全屏 Metal 覆盖层（自检纹样） | `--stage 1 --demo-canvas --duration 5` |
+| POC-02 | ScreenCaptureKit 采集、自身排除、CVMetalTextureCache 桥接 | `--stage 2 --demo-canvas --exclusion-probe --duration 8` |
+| POC-03 | 六模块 GPU 后处理（默认透明 overlay 模式） | `--stage 3 --demo-canvas --duration 10` |
+| POC-04 | 固定 2 Hz 节拍 + 统一包络（不依赖音频） | `--stage 4 --demo-canvas --duration 10 --pulse-trace "$PWD/pulse.csv"` |
+| POC-05 | 真实系统音频低频带通/RMS/瞬态/包络 | `--stage 5 --demo-canvas --duration 18 …` 并播放音频 |
+| POC-06 | 完整管线 + 1 Hz 性能采样 | `--stage 6 --demo-canvas --duration 32 …`（默认） |
+
+### 3.1 受控视觉验收（不泄露用户桌面）
+
+`--demo-canvas` 在 overlay 下方（level 2）显示一张 PulseEdge 自有的受控画布：窗口样式面板、
+中英文文字、圆形/方形/三角形、色板、移动卡片。仓库里所有视觉证据均由它或探针产生，
+图内无关系统通知已遮盖。`--exclusion-probe` 会临时把 overlay 画成不透明洋红并验证捕获帧中
+没有任何洋红像素；`--capture-dump PATH` 可保存第一帧捕获 PNG。
+
+### 3.2 视觉模块（独立 JSON 配置）
+
+`docs/fx-default.json` 是全部默认参数；`--config PATH` 加载自定义文件；
+`--write-default-config PATH` 写出默认值。`docs/fx-showcase.json` 打开可选的
+Chromatic Aberration 并加强 Bloom/色度，用于验证模块开关。
+
+| 模块 | 初始参数（节选） | 说明 |
+| --- | --- | --- |
+| Luminance Highlight Extraction | luma 0.76–0.97，strength 0.38 | Rec.709 亮度软阈值提取高亮光层 |
+| Audio-reactive Exposure | overlay +0.70 EV / post +0.35 EV at pulse=1 | `exp2(pulse×EV)`；覆盖层用 `1-exp(-x)` 软肩，全帧模式用 0.75 拐点 soft-clip |
+| Multi-scale Bloom | 3 级 1/2、1/4、1/8；权重 .45/.33/.22；强度 1.10 | 4-tap downsample + 可分离 9-tap Gaussian；仅新采集帧计算并缓存 |
+| Dynamic Color Grading | overlay sat 1.22+pulse×.26、+pulse×.08 暖色；post sat 1.06+pulse×.12… | 覆盖层**只分级生成的光**；`--post-process` 才分级源帧像素 |
+| Source-color-aware Edge Glow | 10 px 半径取最饱和邻色，85% 邻色 + 15% 边缘色，色度×1.65，冷色 accent 0.14 | Scharr 3×3 阈值 .055/.20；RGBA16F 光层（RGB 光，A 边缘强度）；不使用统一颜色粗线 |
+| Optional Chromatic Aberration | 默认关闭；showcase 中 overlay 3.5 px @pulse=1 | R/B 通道径向偏移，随 pulse 缩放；覆盖层只偏移光层，不碰桌面像素 |
+
+默认模式是**透明 overlay**：不重新显示源帧，非边缘/光晕处 alpha 精确为 0；纯 GPU private 纹理，
+无 GPU→CPU 回读（仅诊断自测读回）。光层更新链路：30 Hz 新帧时 1 个 feature + 3×(downsample+H blur+V blur)
+= 10 个源更新 pass；每个 60 Hz tick 仅 1 个 composite pass，其他 tick 复用缓存。
+
+**独立全帧后处理模式**：`--post-process` 是显式 opt-in 的独立模式。它把采集帧重新显示并经
+全帧动态色彩分级、CA、Bloom 与曝光。它**不再满足“不重画桌面”的默认约束**，因此延迟与
+亮度表现单独记录（见 POC-03 报告）；默认 overlay 不受影响。
+
+### 3.3 音频响应与固定节拍
+
+- 默认初始：**60–110 Hz**、30 ms 短时 RMS（5 ms hop）、30 ms Attack、220 ms Release、
+  45 ms 峰值对齐延迟、160 ms refractory、2 hop 确认、2% 带内 RMS 绝对门限、灵敏度 1.0。
+- 信号链：SCK 48 kHz/2 声道 Float32（排除本进程音频）→ mono → 4 阶带通（2×HP+2×LP biquad）
+  → 30 ms 滑动 RMS → 自适应 baseline/noise floor + 动态阈值 + 确认/refractory/re-arm
+  → `TransientPulseEnvelope`（delay→Attack 至 95%→Release 指数衰减，dt 按秒，采样率无关）。
+- 音频路径不使用全频段音量，不硬编码 BPM；BPM 只出现在测试 WAV/固定节拍模拟器的输入里。
+- 固定节拍模拟保留：`--stage 4` 用 2 Hz 确定性触发走同一个 `TransientPulseEnvelope`，
+  用于独立 GPU/包络/延迟测试。
+- 实时调音：菜单 `Audio Response`，或 API `AudioReactiveAnalyzer.updateTuning(_:)`；
+  CLI 可 `--sensitivity N --attack-ms N --release-ms N --low-hz N --high-hz N --rms-ms N`
+  或 `--audio-tuning docs/audio-tuning-default.json`。
+- 音频静默保护：超过 80 ms 没收到 SCK PCM 时，60 Hz 静音 feeder 继续推进分析器与 envelope，
+  避免脉冲卡在最后一帧。
+- 受控测试素材：`docs/fixtures/pulse_120bpm_80hz_12s.wav`（20 个 120 BPM 80 Hz kick，
+  加上 30/300/420/1000/1200 Hz 带外内容；10 s 后 2.5 s 静音），
+  默认 tuning JSON：`docs/audio-tuning-default.json`。
+- 若测试时用户正用 Apple Music 或其他应用播放音频，默认系统音频捕获会把它与测试 WAV 混合。
+  定量验证时可用 `--exclude-audio-app com.apple.Music`（或其它应用名/bundle ID，可重复）做
+  **测试隔离**：用 `SCContentFilter(display:excludingApplications:exceptingWindows:)` 同时排除
+  PulseEdge 的 overlay 和指定应用，并保留 demo canvas。默认运行仍然捕获全部系统音频。
+
+完整受控音频验收（在 `docs/logs/` 之外自行运行）：
+
+```bash
+PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 5 --duration 18 --demo-canvas \
+  --exclude-audio-app com.apple.Music --pulse-trace "$PWD/pulse.csv" \
+  --report "$PWD/report.json" --log "$PWD/run.log" &
+# 等 run.log 出现 "Capture ready" 后：
+afplay -v 1 "$PWD/docs/fixtures/pulse_120bpm_80hz_12s.wav"
+# 结束后查看 report.json 的 passed / audioAnalyzer.triggerCount / pulseDynamics
+```
+
+### 3.4 其他 CLI
+
+`--help` 列出全部选项。其它有用项：`--report PATH`、`--log PATH`、`--duration SEC`、
+`--input-probe`（合成点击穿过 overlay 的 Accessibility 探针，仅 direct 启动可用）、
+`--pulse-trace PATH`（60 Hz CSV）、`--tuning-probe`（运行 3 s 后走菜单同一路径调整
+Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（无窗口 GPU 断言）。
+
+## 4. 目录结构
+
+```text
+Package.swift                         SwiftPM 包（PulseEdgeCore + PulseEdge + 测试）
+Sources/PulseEdgeCore/               纯算法核心（可单测）
+  AppConstants.swift                 稳定 Bundle ID / 版本 / 初始值
+  DisplayGeometry.swift              原生→采集偶数尺寸
+  PulseFXConfiguration.swift         六个 FX 模块独立 JSON 参数
+  EdgeMath.swift                     Scharr / 阈值 / alpha 参考数学
+  PulseEnvelope.swift                旧版包络/内部定时（POC-01/02 纹样）
+  TransientPulseEnvelope.swift       统一 delay→attack→release 包络 + FixedBeatPulseSource
+  AudioResponseTuning.swift          音频 tuning JSON（支持 partial decode + clamp）
+  BiquadFilter.swift                 4 阶可配置带通（Double 精度）
+  AudioReactiveAnalyzer.swift        带通→RMS→自适应瞬态→envelope，线程安全实时更新
+Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
+  main.swift, CLIOptions.swift, AppDelegate.swift, StatusBarController.swift
+  OverlayWindow.swift, OverlayMetalView.swift, OverlayController.swift
+  OverlayRenderer.swift              handoff/呈现/GPU 时间统计
+  PostFXProcessor.swift              全部 GPU 特效 pass 与纹理
+  EdgeMetal.swift                    Metal pipeline 工厂（运行时编译 MSL）
+  Shaders.metal                      全部 MSL
+  ScreenCaptureController.swift      SCK 采集、overlay 排除、音频流
+  CaptureFrameHandoff.swift          30 Hz 采集→60 Hz 渲染单槽交接
+  CaptureTextureBridge.swift         CVMetalTextureCache 零拷贝桥
+  AudioSampleDecoder.swift           CMSampleBuffer LPCM → mono Float32
+  CaptureDiagnostics.swift           POC-02 排除探针/首帧 dump
+  DemoCanvas.swift                   受控视觉画布
+  ClickThroughProbe.swift            overlay 鼠标穿透合成点击探针
+  PerformanceMonitor.swift           CPU/内存/GPU/FPS 采样
+  GPUEdgeSelfTest.swift              无窗口 Metal 管线自检
+  Resources/Info.plist, PulseEdge.entitlements
+Tests/PulseEdgeCoreTests/             30 个 XCTest
+scripts/build-app.sh, run-app.sh, test.sh
+docs/POC-REPORT.md                    分阶段技术验证报告（本文件是摘要）
+docs/fx-default.json, fx-showcase.json, audio-tuning-default.json
+docs/fixtures/pulse_120bpm_80hz_12s.wav
+docs/evidence/                        受控画布截图、波形图、对照图
+docs/logs/                            每阶段 JSON / 日志 / CSV / 性能采样
+```
+
+## 5. 实测结果摘要（详见报告）
+
+- **单测**：30/30 通过；GPU 自检 12/12；POC-01 overlay 合成点击 1/1 命中下方窗口。
+- **排除**：洋红探针 0/35,391 匹配；SCK 枚举自身窗口后显式 `excludingWindows`，捕获 dump 无 overlay。
+- **视觉**：默认 overlay 全屏 6016×3384、60 FPS；受控截图中文字/图形保留原色，光晕随源色与脉冲变化。
+- **音频（隔离 120 BPM 受控 WAV）**：SCK 音频 867 包 / 832,320 样本 / 0 解码失败；
+  20 次触发间隔 **500.00 ms**；统一包络 20 次脉冲；最后一个脉冲衰减至 0；
+  live 触发→脉冲峰值平均约 **94 ms**。运行时调参 probe 通过（1.10 / 25 ms / 200 ms）。
+- **性能（POC-06，32 s，6K 全屏 + 动态画布 + 双遍测试音频）**：
+  overlay 稳态 **59.995 FPS**、采集稳态 **28.77 FPS**（目标 30）；CPU 稳态
+  **16.16% of one core**（全部 10 逻辑核约 1.62%）；Physical Footprint 平均 **510.6 MB**；
+  App Metal 命令 **3.97 ms / 帧（约 23.9% 的 60 Hz 预算）**；系统范围 GPU 平均 64.7%
+  （无 app 背景基线 53.6%，非严格 A/B）；capture→submit 平均 7.6 ms、
+  source display→submit 13.3 ms（不含扫描输出）。优化去掉重复 feature 采样和每帧数组分配后
+  GPU 命令时间 4.79→3.97 ms（−17%）。
+
+## 6. 已知限制 / 人工待确认
+
+- 自动验收使用 direct 启动继承终端 TCC；**LaunchServices 首次「屏幕与系统音频录制」授权后**
+  的默认路径需要用户按第 2 节授予并确认。
+- 30 Hz 采集使快速移动内容的光晕最多滞后约一个采集周期；视觉证据用较慢移动卡片消除静帧双影，
+  未做亚帧跟踪误差测量。
+- 测试时用户正在播放 Apple Music；定量音频验收对测试 WAV 做了应用隔离，**没有暂停或改动用户音乐**。
+  默认全系统混音下 Apple Music 单独驱动的现场观感需人工确认（本机捕获/分析/GPU 路径已验证）。
+- 参考视频/音轨文件本体未提供；音频 tuning 来自任务消息中的量化描述（120 BPM、60–110 Hz、
+  RMS/Attack/Release 与约 100 ms 峰值延迟），延迟数据以本机轨迹为准。
+- 单显示器、单一分辨率/刷新率；未验证长时间 soak、热节流、系统休眠唤醒、多显示器。
+- 没有完整设置 UI（用 JSON + 菜单实时调参）；没有 BPM 检测；`--post-process` 是显式独立模式。
+- 不把编译通过/自动测试通过当作人工视觉验收通过；最终人工验收清单与标准在
+  [docs/POC-REPORT.md](docs/POC-REPORT.md) 第 5 节。

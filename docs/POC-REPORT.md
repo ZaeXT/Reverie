@@ -155,8 +155,8 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 1 --duration 3 --input-probe \
   添加 `build/PulseEdge.app`），随后重新启动；具体步骤见第 5 节。
 - 正常运行 10 秒（`--stage 2 --duration 10 --demo-canvas`，direct）：
   `poc02-selfcheck.json` 中 `passed=true`；SCK 完成帧 **269**、活跃采集 **9.454 s**、
-  实测采集平均 **28.45 FPS**（目标 30 FPS；本机 captureResolution 开启时实际交付略低于
-  设定，POC-06 会继续测量和优化）；首帧（启动完成到首个 complete 帧）约 **0.107 s**；
+  实测采集平均 **28.45 FPS**（目标 30 FPS；本机实际交付略低于设定，POC-06 最终稳态实测为
+  28.77 FPS）；首帧（启动完成到首个 complete 帧）约 **0.107 s**；
   269 帧全部经 handoff 被渲染端消费（replaced=0）；CVMetalTextureCache 创建 **269** 次、
   失败 **0**；overlay 渲染 **595 帧 / 9.921 s = 59.98 FPS**（60 Hz CADisplayLink 上限）。
   关闭时 `stopCapture` 在超时前成功（`stoppedCleanly=true, stopTimedOut=false`）。
@@ -401,7 +401,89 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 1 --duration 3 --input-probe \
 
 ### POC-06 — 性能测量与优化
 
-尚未实施。
+**测量方法**
+
+- 新增 `PerformanceMonitor`（每秒采样，主 RunLoop）：
+  - CPU：`proc_pid_rusage` 的 user+system delta / 墙钟时间（`ri_*_time` 是 Mach ticks，
+    已用 `mach_timebase_info` 转成秒——初版曾误当纳秒导致 CPU 读数只有 0.4% of one core，
+    发现后修正为约 16%，并重新跑了最终 benchmark；旧 CPU 字段不用于结论）；
+  - 内存：`proc_pid_rusage.ri_phys_footprint`（类 Activity Monitor 的 Physical Footprint）与 RSS；
+  - GPU：IOKit `IOAccelerator.PerformanceStatistics` 的 Device/Renderer/Tiler Utilization %
+    和 In use system memory（**系统范围**，包含 WindowServer 与其他运行中应用）；
+  - App GPU 时间：每个完成的 `MTLCommandBuffer` 的 `gpuEndTime−gpuStartTime`；
+  - FPS：每秒 present、capture handoff submit、FX composite 的增量。
+- 负载：`--stage 6 --duration 32 --demo-canvas --exclude-audio-app com.apple.Music`，
+  受控画布持续更新（最坏情况持续 30 Hz 新帧），并通过 afplay 连续播放两遍 12.5 s
+  120 BPM 测试 WAV（25 s 音频 + 静音尾段）；32 个 1 秒样本；没有同时做屏幕截图。
+  direct 启动，最终版本 `1.0.0 (build 6)`。
+
+**最终结果（`docs/logs/poc06-performance.json`、`poc06-run.log`）**
+
+| 指标 | 实测 |
+| --- | --- |
+| 样本 / 时长 | 32 个 / 32 s（其后几秒为音频静音尾段） |
+| Render present FPS | 全程平均 59.68；稳态（第 2–32 秒）平均 **59.995**，min 59.855，max 60.098；第 1 秒启动样本 49.95 |
+| 采集 FPS（handoff 提交） | 全程平均 28.15 / 稳态 **28.77**（目标 30 的 95.9%）；min 27.01（稳态），max 29.02；第一秒 8.99 是启动填充 |
+| Composite FPS | 稳态 **59.995** |
+| App CPU（单核百分比） | 稳态平均 **16.16%** of one core（6.26–21.97%）；全程平均 16.43%，峰值 24.87% |
+| App CPU（全部逻辑核） | 稳态平均约 **1.62%**（10 逻辑核 M1 Pro；`activeProcessorCount=10`） |
+| 内存 | 平均 Physical Footprint **510.6 MB**、峰值 **517.9 MB**；平均 RSS 215.2 MB |
+| App Metal GPU 时间 | 最终 **3.97 ms / command buffer**（稳态平均 4.04，max 5.26）；折算约 60 Hz GPU 预算的 **23.9%**（仅 app 的 Metal 命令，不含 WindowServer 合成） |
+| 系统 GPU 利用率（Device %） | 运行 app 时平均 **64.7%**、峰值 73%；**无 PulseEdge 的 10 s 基线**平均 **53.6%**、峰值 61% |
+| 系统 GPU 内存占用 | 运行中平均 2,206 MB（系统范围；基线约 2,990 MB，因其它应用变化，仅供背景） |
+| 延迟 | capture callback→合成提交平均 **7.60 ms**；源帧显示时间戳→合成提交平均 **13.31 ms**；均不含 0–16.7 ms 扫描输出 |
+| 错误 | 40 次音频触发（两遍 WAV 各 20 次）、`gpuCommandErrors=0`、解码失败 0 |
+
+关于系统 GPU：`poc06-system-gpu-baseline.json` 是另外 10 秒、PulseEdge 未运行时的采样
+（Apple Music 等用户应用保持开启）。因此它只是**背景参考**，不是严格的 A/B 对照；
+能更直接归因的是 app Metal 命令时间（3.97 ms/帧，约 23.9% 的 60 Hz 预算），
+以及系统 GPU 在运行 app 时相对基线高约 11 个百分点。不能把系统 GPU 的 64.7% 全部归给 PulseEdge。
+
+**POC-06 实际优化**
+
+1. 对照优化前同一 32 s 工作负载（`poc06-performance-before-optimization.json`；其 CPU 字段
+   因上述单位错误无效，未采用）：`metalGPUTime.averageMs` **4.79 ms → 3.97 ms**（约 **−17%**），
+   在同一目标 FPS 下将 app GPU 预算占比从约 28.8% 降到 23.9%。
+2. 默认 overlay composite 中，feature 纹理中心采样原本被重复采样两次（RGB + A）；现在关闭 CA 的
+   常见路径只采样一次，并复用 `float4` 的 RGB/A；开启 CA 时才做额外 R/B 通道采样。
+3. 每个 composite 的 Bloom 权重归一化不再创建临时数组（改为标量三元组），降低 60 Hz 主线程分配。
+4. 前几阶段已有的结构性优化继续生效：feature + 9 个 Bloom pass 只在 30 Hz 新采集帧到达时运行
+   （60 Hz 帧复用缓存）；无新帧时不重跑 Scharr/Bloom；Bloom 关闭时不执行 Bloom pass；
+   display-link 用 `preferredFrameRateRange=60` 限制在 60 Hz，避免 70 Hz 空转；
+   演示画布把静态背景与移动卡片分层，不再每帧重画整张 6K 字图。
+   优化后重新跑 `--gpu-self-test`（`docs/logs/poc06-gpu-selftest.json`）：仍有 **12/12** 检查通过
+   （overlay/pulse/透明/高光/无 GPU 错误均保持），说明优化没有牺牲正确性。
+
+**结果解读 / 限制**
+
+- 在 6K 原生（3008×1692 采集 × 30 Hz → 6016×3384 overlay × 60 Hz）持续动画负载下，
+  overlay 稳态接近 60 FPS；采集实际约 28.8 FPS（目标 30，低于目标约 4%），
+  这是 SCK/合成器实际交付，不是报告为 30。
+- CPU/内存/GPU 只代表本机 M1 Pro 32GB、macOS 27.3、本显示器与当前后台应用环境；
+  未做热节流/长时间 soak、未测多显示器、未测 4K 以下分辨率。
+- “显示延迟”未用外部高速相机验证；本报告明确区分了 capture callback→提交、
+  源帧显示时间戳→提交以及未计入的扫描输出。
+- 独立 `--post-process` 模式仍可用，默认不是它；它的额外延迟/亮度已在 POC-03 记录。
+- 32 s 测试里前 1 秒是启动瞬态（FPS 较低、CPU 峰值 24.87%），稳态数据剔除该秒后单列。
+
+**9 条最终验收对照**
+
+| # | 验收项 | 结果与证据 |
+| --- | --- | --- |
+| 1 | 原始桌面正常显示与交互 | **通过（自动 + 受控视觉）**：overlay 无背景/非不透明；`ignoresMouseEvents=true`、`canBecomeKey/Main=false`；POC-01 `--input-probe` 实际合成点击被 overlay 下方窗口收到（1/1）；截图显示画布内容完整。LaunchServices 首次 TCC 授权后的默认路径仍需用户按第 5 节确认。 |
+| 2 | 整个屏幕内部轮廓实时高亮 | **通过（自动 + 受控视觉）**：full-display 3008×1692 特征提取、六个 GPU 模块；`--gpu-self-test` 12/12；默认 overlay/高脉冲截图中窗口、文字、图形均出现光晕。 |
+| 3 | 移动窗口时描边跟随 | **通过（受控画布跟随，有限验证）**：画布有移动卡片，源更新与 overlay 光晕随每帧新位置重算；live 运行持续 sourceUpdates>0。快速运动存在最多一个 30 Hz 采集周期滞后（曾观察到双影，已降速供静帧）；未做亚帧位移误差测量。 |
+| 4 | 无递归捕获、闪屏、反馈 | **通过**：SCK filter 实际排除 overlay（`excludingWindows` 或应用隔离），洋红探针 0/35,391；捕获帧 dump 不含覆盖层纹样；overlay 画面未被重新送入 feature（GPU 路径无回读/回灌）；`gpuCommandErrors=0`。 |
+| 5 | 播放音乐时低频节奏驱动脉冲 | **通过（受控 120 BPM 系统音频 + 隔离）**：SCK 真实采集 48 kHz 系统音频 867 包；60–110 Hz 带通 → 20/20 触发、500 ms 间隔、overlay 平均触发→峰值 94.1 ms；无硬编码 BPM、无全频段音量。默认系统混音下的 Apple Music 单独驱动需人工确认（测试时它与验证音频并存，未暂停它）。 |
+| 6 | 音乐停止后亮度平滑衰减 | **通过**：Release 220 ms 指数尾；pulse CSV 尾部 3 s max=0.0；SCK 停止送 PCM 时有 60 Hz 静音 feeder 继续推进 envelope；`lastPulse≈6.7e-14`；单测验证 200 ms 衰减到 e^-1。 |
+| 7 | 正常启动和退出 | **通过（direct）**：各阶段 duration 自动退出；SIGTERM/SIGINT 与菜单 Quit 共用 `applicationWillTerminate`。LaunchServices 首次启动的 TCC 情形仍需人工授权后复核。 |
+| 8 | 退出后释放资源 | **通过（日志验证）**：`stopCapture` 在超时前 cleanly 停止、移除 screen/audio outputs、display link invalidated、定时器取消、窗口 orderOut/close、renderer idle 后资源释放；进程正常返回 exit 0，未留 PulseEdge 进程。 |
+| 9 | 实际帧率、CPU/GPU/内存测试 | **通过**：见上表（稳态 overlay 59.995 FPS、capture 28.77 FPS、CPU 16.16% one core、footprint 510MB、app Metal GPU 3.97ms/帧）。 |
+
+**总评**：核心目标（透明叠加、实时边缘/高亮/Bloom、统一音频包络、六个独立 GPU 特效模块、
+独立全帧后处理、系统音频驱动、可重复自动测试）均已实现并实测。未完成的严格人工项/边界项：
+LaunchServices 首次屏幕/系统音频录制权限授予后的实际桌面验收、音乐停止瞬间真实现场观感、
+真实 Apple Music 单独驱动（非隔离）以及高帧率高速移动窗口的逐帧精度——均已明确标注，未当作自动通过。
 
 ## 4. 已知限制（持续更新）
 
@@ -415,13 +497,40 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 1 --duration 3 --input-probe \
   会和验证 WAV 叠加）。`--exclude-audio-app` 是测试隔离选项，不是默认音量/应用过滤功能。
 - 参考视频/音轨本体未随任务提供；音频参数按消息中的定量描述（120 BPM、60–110 Hz、
   RMS/Attack/Release 范围、约 100 ms 峰值延迟）设置，延迟结论以本机轨迹为准。
+- 颜色/曝光等视觉参数是 PoC 初值；原始画布白色文字本身的冷色 accent 仍偏白，源色感知光晕
+  在有色物体旁最明显。所有模块参数在 `docs/fx-default.json` 中可独立调整。
+- 长时间运行、多显示器、不同刷新率、热节流、系统休眠唤醒未验证；没有设置窗口；
+  `--post-process` 是唯一重画源像素的可选模式，不用于默认 overlay。
+- 通过本仓库的 LaunchServices 默认启动时，当前机器上的 PulseEdge.app 尚未被用户授予
+  Screen & System Audio Recording TCC；自动化验收使用 direct 启动继承开发终端的授权。
 
-## 5. 人工验收清单（POC-01）
+## 5. 首次权限授予与人工验收（最终版本）
 
-1. 运行 `./scripts/run-app.sh`，屏幕出现一圈青色引导框、中心圆环和缓慢移动的扫描带；
-   框内桌面仍可正常阅读、点击、拖动。
-2. 点击菜单栏的波形图标，确认菜单显示 `Effects: On`；点它可让描边消失/恢复；
-   `Quit PulseEdge` 可立即退出且不含 Dock 图标残留。
-3. 在覆盖层显示时切换应用、点击桌面图标、拖动普通窗口，确认前台应用不变、点击落在原应用上，
-   覆盖层不会进入键盘焦点。
-4. 自动运行带 `--input-probe` 的目标窗口点击已作为机器探针；人工只需重复上面的实际使用观察。
+**必须由用户完成的系统权限**
+
+1. 在终端执行 `./scripts/run-app.sh`（真实用户路径，经 LaunchServices）。如果尚未授权，
+   app 会通过 `CGRequestScreenCaptureAccess()` 弹出系统提示，并把菜单栏标题改为
+   “PulseEdge · Screen Recording permission required”。
+2. 打开「系统设置 → 隐私与安全性 → 屏幕与系统音频录制」（也可点菜单栏波形图标 →
+   **Open Screen Recording Settings…**），启用/添加 `build/PulseEdge.app`；
+   如系统提示需要，允许「系统音频录制」。无需麦克风权限；常规运行无需辅助功能权限。
+   授权后请从菜单栏 Quit PulseEdge 并重新运行 `./scripts/run-app.sh`。
+3. 验证默认启动：菜单栏应出现波形图标，桌面出现柔和的多尺度光晕（而非统一的粗线框）；
+   点击 `Effects: On` 切换开关；`Quit PulseEdge (⌘Q)` 可退出，进程/Dock 无残留。
+   在覆盖层显示时点击、拖动普通窗口和切换前台应用，确认鼠标穿透、不抢焦点。
+4. 播放 Apple Music（或任意带明显低频节奏的音乐）时观察光晕随节拍增强、平滑回落；
+   点 `Audio Response` 子菜单试 Sensitivity/Attack/Release 的实时增减；
+   退出后确认没有 PulseEdge 进程、屏幕录制指示消失。
+5. 想在没有用户音乐干扰时复现 120 BPM 受控音频验收（需要保持 app 运行）：
+   ```bash
+   PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 18 --demo-canvas \
+     --exclude-audio-app com.apple.Music --tuning-probe \
+     --pulse-trace "$PWD/docs/logs/manual-pulse.csv" \
+     --report "$PWD/docs/logs/manual-report.json" --log "$PWD/docs/logs/manual.log" &
+   # 等日志出现 Capture ready 后：
+   afplay -v 1 "$PWD/docs/fixtures/pulse_120bpm_80hz_12s.wav"
+   ```
+   期望：20 次触发、约 500 ms 间隔、末段 pulse 平滑归零、report `passed=true`。
+
+人工验收标准：默认 overlay 下桌面颜色/内容/交互不变；光晕跟随内容并保留局部材质色；
+节拍增强与 Release 衰减肉眼连续；停止音乐后数秒内回到静息水平，无冻结、闪屏或递归反馈。

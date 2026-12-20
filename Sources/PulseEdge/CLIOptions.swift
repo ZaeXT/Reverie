@@ -23,8 +23,8 @@ struct AudioTuningOverrides {
 }
 
 struct CLIOptions {
-    static let maxImplementedStage = 5
-    static let defaultStage = 5
+    static let maxImplementedStage = 6
+    static let defaultStage = 6
 
     let stage: Int
     let duration: TimeInterval?

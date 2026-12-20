@@ -45,6 +45,7 @@ struct PulseEdgeReport: Codable {
     let fxRender: FXRenderInspection?
     let pulseDynamics: PulseDynamicsInspection?
     let audioAnalyzer: AudioAnalyzerSnapshot?
+    let performance: PerformanceSummary?
     let notes: [String]
 }
 
@@ -102,6 +103,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let audioCallbackLock = NSLock()
     private var lastAudioCallbackTime: CFTimeInterval?
     private var lastSilenceFeedTime: CFTimeInterval?
+    private var performanceMonitor: PerformanceMonitor?
+    private var finalPerformanceSummary: PerformanceSummary?
 
     private var usesDemoCanvas: Bool {
         options.demoCanvas || options.exclusionProbe
@@ -142,6 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 stage: options.stage,
                 includePulseAction: options.stage == 4,
                 includeAudioTuning: options.stage >= 4,
+                includeScreenRecordingSettings: options.stage >= 2,
                 onToggle: { [weak overlay] in
                     overlay?.toggleEffects() ?? false
                 },
@@ -150,6 +154,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 },
                 onAudioAdjust: { [weak self] adjustment in
                     self?.adjustAudioTuning(adjustment)
+                },
+                onOpenSettings: { [weak self] in
+                    self?.openScreenRecordingSettings()
                 },
                 onQuit: {
                     NSApp.terminate(nil)
@@ -167,6 +174,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     geometry: geometry,
                     exceptionWindowNumbers: Set([demoCanvas?.window.windowNumber].compactMap { $0 })
                 )
+            }
+            if options.stage >= 6, let handoff = frameHandoff {
+                startPerformanceMonitor(overlay: overlay, handoff: handoff)
             }
 
             if options.inputProbe {
@@ -277,6 +287,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // synthetic guide overlay on screen when capture is unavailable.
                 overlay?.setEffectsEnabled(false)
                 self.statusBar?.updateEffectsEnabled(false)
+                if !CGPreflightScreenCaptureAccess() {
+                    self.statusBar?.updateStatusTitle("PulseEdge · Screen Recording permission required")
+                    let immediatelyGranted = CGRequestScreenCaptureAccess()
+                    self.log.info("Requested Screen Recording permission (immediatelyGranted=\(immediatelyGranted)). Enable PulseEdge in System Settings → Privacy & Security → Screen & System Audio Recording, then relaunch.")
+                }
             }
         }
     }
@@ -302,6 +317,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             captureStopOutcome = CaptureStopOutcome(cleanly: stop.cleanly, timedOut: stop.timedOut, error: stop.error)
         }
         captureDiagnostics?.waitForPendingAnalysis()
+        if let performanceMonitor {
+            finalPerformanceSummary = performanceMonitor.stop()
+            self.performanceMonitor = nil
+            if let summary = finalPerformanceSummary {
+                log.info(
+                    String(
+                        format: "Performance summary: samples=%d avgRenderFPS=%.2f minRenderFPS=%.2f avgCaptureFPS=%.2f avgCPUoneCore=%.1f%% peakCPU=%.1f%% avgFootprint=%.1fMB peakFootprint=%.1fMB avgSystemGPU=%.1f%% avgGPUCommand=%.2fms",
+                        summary.sampleCount, summary.averageRenderFPS, summary.minRenderFPS,
+                        summary.averageCaptureFPS, summary.averageCPUPercentOfOneCore,
+                        summary.peakCPUPercentOfOneCore, summary.averagePhysicalFootprintMB,
+                        summary.peakPhysicalFootprintMB,
+                        summary.averageSystemGPUDeviceUtilizationPercent ?? -1,
+                        summary.averageGPUTimePerCommandBufferMs ?? -1
+                    )
+                )
+            }
+        }
         demoCanvas?.stop()
         demoCanvas = nil
 
@@ -381,6 +413,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 tuning.lowCutHz, tuning.highCutHz, tuning.rmsWindowMs
             )
         )
+    }
+
+    private func startPerformanceMonitor(overlay: OverlayController, handoff: CaptureFrameHandoff) {
+        let monitor = PerformanceMonitor(interval: 1.0) { [weak overlay] in
+            let rendererStats = overlay?.renderer.statistics
+            let gpuTiming = overlay?.renderer.gpuTimingSnapshot() ?? (samples: 0, totalMs: 0)
+            return PerformanceContext(
+                framesPresented: rendererStats?.framesPresented ?? 0,
+                captureSubmitted: handoff.snapshot().submitted,
+                fxSourceUpdates: rendererStats?.fxSourceUpdates ?? 0,
+                fxCompositeFrames: rendererStats?.fxCompositeFrames ?? 0,
+                gpuTimeSamples: gpuTiming.samples,
+                gpuTimeTotalMs: gpuTiming.totalMs
+            )
+        }
+        performanceMonitor = monitor
+        monitor.start()
+        log.info("Performance monitor started (1 Hz samples; stage 6)")
+    }
+
+    private func openScreenRecordingSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") else { return }
+        log.info("Opening System Settings → Screen Recording")
+        NSWorkspace.shared.open(url)
     }
 
     private func noteAudioCallback(at timestamp: CFTimeInterval) {
@@ -565,6 +621,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fxInspection: FXRenderInspection? = options.stage >= 3 ? overlay.renderer.fxInspection() : nil
         let pulseDynamics: PulseDynamicsInspection? = options.stage >= 3 ? overlay.pulseDynamicsInspection() : nil
         let audioSnapshot: AudioAnalyzerSnapshot? = options.stage >= 5 ? audioAnalyzer?.snapshot() : nil
+        let performanceSummary = finalPerformanceSummary
         if let fxInspection {
             passed = passed
                 && fxInspection.sourceUpdates > 0
@@ -611,6 +668,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 audioOK = false
             }
             passed = passed && audioOK
+        }
+        if options.stage >= 6 {
+            notes.append("POC-06 samples proc_pid_rusage CPU/memory, IOKit IOAccelerator system-wide GPU utilization, app Metal command-buffer GPU time, and per-interval presented/captured/composited FPS at 1 Hz. System-wide GPU includes WindowServer and other apps.")
+            let performanceOK: Bool
+            if let performanceSummary {
+                performanceOK = performanceSummary.sampleCount >= 3
+                    && performanceSummary.averageRenderFPS >= 45
+                    && performanceSummary.averageCaptureFPS >= 20
+                    && (fxInspection?.gpuCommandErrors ?? 1) == 0
+            } else {
+                performanceOK = false
+            }
+            passed = passed && performanceOK
         }
 
         if let shutdownError {
@@ -659,6 +729,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             fxRender: fxInspection,
             pulseDynamics: pulseDynamics,
             audioAnalyzer: audioSnapshot,
+            performance: performanceSummary,
             notes: notes
         )
     }

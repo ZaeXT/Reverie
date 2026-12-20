@@ -388,13 +388,15 @@ final class PostFXProcessor {
             ? rawActivity * min(max(configuration.postProcessEffectStrength, 0), 2)
             : rawActivity
 
-        let rawWeights = [max(0, bloom.weightFine), max(0, bloom.weightMid), max(0, bloom.weightWide)]
-        let weightSum = rawWeights.reduce(0, +)
-        let weights: [Float]
+        let rawWeight0 = max(0, bloom.weightFine)
+        let rawWeight1 = max(0, bloom.weightMid)
+        let rawWeight2 = max(0, bloom.weightWide)
+        let weightSum = rawWeight0 + rawWeight1 + rawWeight2
+        let weights: (Float, Float, Float)
         if bloom.enabled && weightSum > 1e-6 {
-            weights = rawWeights.map { $0 / weightSum }
+            weights = (rawWeight0 / weightSum, rawWeight1 / weightSum, rawWeight2 / weightSum)
         } else {
-            weights = [0, 0, 0]
+            weights = (0, 0, 0)
         }
 
         let exposureGain: Float
@@ -435,9 +437,9 @@ final class PostFXProcessor {
             bloom2InvW: 1.0 / Float(max(inv2?.width ?? 1, 1)),
             bloom2InvH: 1.0 / Float(max(inv2?.height ?? 1, 1)),
             bloomStrength: bloom.enabled ? max(0, bloom.strength) : 0,
-            bloomWeight0: weights[0],
-            bloomWeight1: weights[1],
-            bloomWeight2: weights[2],
+            bloomWeight0: weights.0,
+            bloomWeight1: weights.1,
+            bloomWeight2: weights.2,
             exposureGain: exposureGain,
             baseActivity: activity,
             gradeSaturation: enabledGrade ? saturation : 1,
