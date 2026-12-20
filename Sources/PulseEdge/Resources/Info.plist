@@ -5,21 +5,21 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>PulseEdge</string>
+    <string>Reverie</string>
     <key>CFBundleExecutable</key>
-    <string>PulseEdge</string>
+    <string>Reverie</string>
     <key>CFBundleIdentifier</key>
     <string>com.pulseedge.PulseEdge</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>PulseEdge</string>
+    <string>Reverie</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.2.5</string>
+    <string>1.2.6</string>
     <key>CFBundleVersion</key>
-    <string>13</string>
+    <string>14</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
@@ -29,11 +29,11 @@
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSScreenCaptureUsageDescription</key>
-    <string>PulseEdge captures the target display locally to detect and highlight edges. Capture data never leaves this Mac.</string>
+    <string>Reverie captures the target display locally to detect and highlight edges. Capture data never leaves this Mac.</string>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>PulseEdge analyzes system audio locally to detect low-frequency pulses. Audio never leaves this Mac.</string>
+    <string>Reverie analyzes system audio locally to detect low-frequency pulses. Audio never leaves this Mac.</string>
     <key>NSSystemAudioRecordingUsageDescription</key>
-    <string>PulseEdge analyzes system audio locally to detect low-frequency pulses. Audio never leaves this Mac.</string>
+    <string>Reverie analyzes system audio locally to detect low-frequency pulses. Audio never leaves this Mac.</string>
     <key>NSSupportsAutomaticTermination</key>
     <false/>
     <key>NSSupportsSuddenTermination</key>

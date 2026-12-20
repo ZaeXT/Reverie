@@ -264,9 +264,9 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
         let filter: SCContentFilter
         let exclusionStrategy: String
         if !configuration.excludingApplicationNames.isEmpty, let ownApplication {
-            // Test isolation path: exclude PulseEdge (overlay) and named apps
+            // Test isolation path: exclude Reverie (overlay) and named apps
             // from both video and audio, while explicitly excepting the demo
-            // canvas window owned by PulseEdge.
+            // canvas window owned by Reverie.
             let appsToExclude = [ownApplication] + matchedExcludedApplications
             filter = SCContentFilter(
                 display: display,
@@ -279,7 +279,7 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
             filter = SCContentFilter(display: display, excludingWindows: excludedWindows)
             exclusionStrategy = "excludingWindows"
         } else if let ownApplication {
-            // Fallback: exclude every window owned by PulseEdge, while allowing
+            // Fallback: exclude every window owned by Reverie, while allowing
             // explicitly excepted test windows (the controlled demo canvas).
             filter = SCContentFilter(
                 display: display,

@@ -153,7 +153,7 @@ do {
     } else {
         durationText = "until quit"
     }
-    PulseLog.shared.info("PulseEdge \(PulseEdgeConstants.version) (build \(PulseEdgeConstants.build)); options: stage=\(options.stage) duration=\(durationText) postProcess=\(options.postProcess) captureFPS=\(options.captureFPS) captureScale=\(options.captureScale) ambient=\(fxConfiguration.ambient.enabled) motionSuppression=\(fxConfiguration.motionSuppression.enabled) fxDisabled=\(options.fxDisabledModules.sorted())")
+    PulseLog.shared.info("Reverie \(PulseEdgeConstants.version) (build \(PulseEdgeConstants.build)); options: stage=\(options.stage) duration=\(durationText) postProcess=\(options.postProcess) captureFPS=\(options.captureFPS) captureScale=\(options.captureScale) ambient=\(fxConfiguration.ambient.enabled) motionSuppression=\(fxConfiguration.motionSuppression.enabled) fxDisabled=\(options.fxDisabledModules.sorted())")
 
     let application = NSApplication.shared
     let delegate = AppDelegate(options: options, fxConfiguration: fxConfiguration, audioTuning: audioTuning)
@@ -161,6 +161,6 @@ do {
     application.setActivationPolicy(.accessory)
     application.run()
 } catch {
-    FileHandle.standardError.write(Data(("PulseEdge: \(error.localizedDescription)\n\n" + CLIOptions.usage + "\n").utf8))
+    FileHandle.standardError.write(Data(("Reverie: \(error.localizedDescription)\n\n" + CLIOptions.usage + "\n").utf8))
     exit(2)
 }

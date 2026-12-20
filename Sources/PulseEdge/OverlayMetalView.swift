@@ -32,7 +32,7 @@ final class OverlayMetalView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("PulseEdge uses programmatic AppKit views only")
+        fatalError("Reverie uses programmatic AppKit views only")
     }
 
     override var isOpaque: Bool { false }

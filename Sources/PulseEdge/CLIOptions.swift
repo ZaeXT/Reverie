@@ -62,10 +62,10 @@ struct CLIOptions {
     let showHelp: Bool
 
     static let usage = """
-    PulseEdge — audio-reactive desktop edge overlay (macOS PoC)
+    Reverie — audio-reactive desktop edge overlay (macOS PoC)
 
     USAGE:
-      PulseEdge [--stage N] [--duration SECONDS] [--report PATH] [--log PATH]
+      Reverie [--stage N] [--duration SECONDS] [--report PATH] [--log PATH]
                 [--input-probe] [--demo-canvas] [--capture-dump PATH]
                 [--exclusion-probe] [--gpu-self-test] [--config PATH]
                 [--post-process] [--write-default-config PATH] [--pulse-trace PATH]
@@ -81,7 +81,7 @@ struct CLIOptions {
                 [--debug-view off|luminance|adaptation|edge|bloom|light|motion]
                 [--ignore-user-settings] [--open-settings]
                 [--fx-preset-self-test] [--debug-dump-dir PATH]
-      PulseEdge --help
+      Reverie --help
 
     OPTIONS:
       --stage N          PoC stage to run (1...\(maxImplementedStage)).
@@ -89,7 +89,7 @@ struct CLIOptions {
       --report PATH      Write a JSON self-check report at exit.
       --log PATH         Also write timestamped logs to PATH.
       --input-probe      Post a synthetic click through the overlay into a test
-                         window owned by PulseEdge and verify delivery.
+                         window owned by Reverie and verify delivery.
       --demo-canvas      Show a controlled full-screen test canvas below the
                          overlay (useful for reproducible, privacy-safe captures).
       --capture-dump P   Save the first complete captured frame as PNG (diagnostic).
@@ -158,7 +158,7 @@ struct CLIOptions {
                          (luminance, adaptation, edge, bloom, light, motion).
       --help             Show this help.
 
-    Without --duration, PulseEdge runs until "Quit PulseEdge" is chosen from its
+    Without --duration, Reverie runs until "Quit Reverie" is chosen from its
     menu-bar item (or until it receives SIGTERM/SIGINT).
     """
 

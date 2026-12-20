@@ -549,7 +549,7 @@ enum FXQualitySelfTest {
         }
 
         let title = NSAttributedString(
-            string: "PulseEdge 清晰文字 Quality 0123456789",
+            string: "Reverie 清晰文字 Quality 0123456789",
             attributes: [
                 .font: NSFont.monospacedSystemFont(ofSize: 23, weight: .semibold),
                 .foregroundColor: NSColor.white

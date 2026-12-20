@@ -20,7 +20,7 @@ struct WindowInspection: Codable {
     let displayLinkAvailable: Bool
 }
 
-struct PulseEdgeReport: Codable {
+struct ReverieReport: Codable {
     let stage: String
     let generatedAt: String
     let passed: Bool
@@ -120,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         startedAt = Date()
-        log.info("PulseEdge stage \(options.stage) launching; bundle=\(Bundle.main.bundleIdentifier ?? "none") pid=\(getpid())")
+        log.info("Reverie stage \(options.stage) launching; bundle=\(Bundle.main.bundleIdentifier ?? "none") pid=\(getpid())")
 
         do {
             let geometry = try ScreenGeometry.primaryDisplay(captureFraction: options.captureScale)
@@ -310,9 +310,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 overlay?.setEffectsEnabled(false)
                 self.statusBar?.updateEffectsEnabled(false)
                 if !CGPreflightScreenCaptureAccess() {
-                    self.statusBar?.updateStatusTitle("PulseEdge · Screen Recording permission required")
+                    self.statusBar?.updateStatusTitle("Reverie · Screen Recording permission required")
                     let immediatelyGranted = CGRequestScreenCaptureAccess()
-                    self.log.info("Requested Screen Recording permission (immediatelyGranted=\(immediatelyGranted)). Enable PulseEdge in System Settings → Privacy & Security → Screen & System Audio Recording, then relaunch.")
+                    self.log.info("Requested Screen Recording permission (immediatelyGranted=\(immediatelyGranted)). Enable Reverie in System Settings → Privacy & Security → Screen & System Audio Recording, then relaunch.")
                 }
             }
         }
@@ -358,7 +358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        log.info("PulseEdge terminating")
+        log.info("Reverie terminating")
         durationTimer?.invalidate()
         durationTimer = nil
         silenceFeederTimer?.invalidate()
@@ -429,7 +429,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         frameHandoff = nil
         captureDiagnostics = nil
         audioAnalyzer = nil
-        log.info("PulseEdge cleanup complete")
+        log.info("Reverie cleanup complete")
     }
 
     private var stageName: String {
@@ -583,7 +583,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
     }
 
-    private func makeReport(overlay: OverlayController, inspection: WindowInspection) -> PulseEdgeReport {
+    private func makeReport(overlay: OverlayController, inspection: WindowInspection) -> ReverieReport {
         let geometry = self.geometry!
         let stats = overlay.renderer.statistics
         let elapsed = max(Date().timeIntervalSince(startedAt), 0.001)
@@ -753,7 +753,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             notes.append("Capture start error: \(captureStartError)")
         }
 
-        return PulseEdgeReport(
+        return ReverieReport(
             stage: stageName,
             generatedAt: ISO8601DateFormatter().string(from: Date()),
             passed: passed,

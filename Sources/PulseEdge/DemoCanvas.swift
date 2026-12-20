@@ -94,7 +94,7 @@ final class DemoCanvasView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("PulseEdge uses programmatic AppKit views only")
+        fatalError("Reverie uses programmatic AppKit views only")
     }
 
     override func layout() {
@@ -168,7 +168,7 @@ final class DemoCanvasBackgroundView: NSView {
         }
 
         drawText(
-            "PulseEdge Visual Acceptance Canvas",
+            "Reverie Visual Acceptance Canvas",
             at: CGPoint(x: 96, y: height - 138),
             size: 56,
             weight: .bold,
@@ -251,7 +251,7 @@ final class DemoCanvasBackgroundView: NSView {
         drawText("Moving window test", at: CGPoint(x: movingRect.minX + 44, y: movingRect.maxY - 135), size: 38, weight: .semibold, color: .white)
         drawText("Edges should follow this card in real time", at: CGPoint(x: movingRect.minX + 44, y: movingRect.maxY - 180), size: 21, weight: .regular, color: NSColor(calibratedWhite: 0.65, alpha: 1))
 
-        drawText("PulseEdge PoC  ·  controlled visual test surface", at: CGPoint(x: 98, y: 58), size: 21, weight: .medium, color: NSColor(calibratedWhite: 0.56, alpha: 1))
+        drawText("Reverie PoC  ·  controlled visual test surface", at: CGPoint(x: 98, y: 58), size: 21, weight: .medium, color: NSColor(calibratedWhite: 0.56, alpha: 1))
     }
 
     private func drawTrafficLights(in rect: CGRect) {

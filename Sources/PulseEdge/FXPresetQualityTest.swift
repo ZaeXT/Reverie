@@ -745,7 +745,7 @@ enum FXPresetQualityTest {
 
         let black = makeCanvas(width: width, height: height) { _, _ in
             fill(NSRect(x: 0, y: 0, width: w, height: h), .black)
-            text("PulseEdge  /  DARK TERMINAL", x: 34, y: 24, size: 26, weight: .bold, color: .white, monospaced: true)
+            text("Reverie  /  DARK TERMINAL", x: 34, y: 24, size: 26, weight: .bold, color: .white, monospaced: true)
             text("$ audio-reactive luminance probe\n> local adaptation · dark zone · high contrast\n> bloom + edge glow should stay crisp", x: 34, y: 78, size: 16, color: NSColor(calibratedWhite: 0.93, alpha: 1), width: w - 100, monospaced: true)
             fill(NSRect(x: 34, y: 250, width: 150, height: 54), NSColor(calibratedRed: 0.1, green: 0.75, blue: 0.82, alpha: 1), radius: 12)
             fill(NSRect(x: 200, y: 250, width: 150, height: 54), NSColor(calibratedRed: 0.98, green: 0.46, blue: 0.24, alpha: 1), radius: 12)

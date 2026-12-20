@@ -16,7 +16,7 @@ struct VisualSettingsView: View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("PulseEdge 设置")
+                    Text("Reverie 设置")
                         .font(.title2.weight(.semibold))
                     Text("本地实时预览 · Overlay 仍只输出光效分量，不重绘桌面")
                         .font(.caption)
@@ -61,7 +61,7 @@ struct VisualSettingsView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Text("PulseEdge 1.2.5")
+                Text("Reverie 1.2.5")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -206,7 +206,7 @@ struct VisualSettingsView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        Text("设为启动默认后，仅在无 --config / --preset 的普通启动时自动载入；文件位于 ~/Library/Application Support/PulseEdge/visual-settings.json。自检/质量测试与 --write-default-config 不会读取它。")
+                        Text("设为启动默认后，仅在无 --config / --preset 的普通启动时自动载入；文件位于 ~/Library/Application Support/Reverie/visual-settings.json。自检/质量测试与 --write-default-config 不会读取它。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -300,7 +300,7 @@ struct VisualSettingsView: View {
             VStack(alignment: .leading, spacing: 14) {
                 GroupBox("采集帧率与分辨率（下次启动生效）") {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("这组参数决定 ScreenCaptureKit 的目标帧率、采集纹理尺寸以及 GPU 细节/局部亮度统计图的分辨率。它们必须在几何/采集/Metal 管线初始化之前生效，因此修改后需要保存为启动默认并退出重启 PulseEdge；当前运行不会中途重建 6K Metal 管线。")
+                        Text("这组参数决定 ScreenCaptureKit 的目标帧率、采集纹理尺寸以及 GPU 细节/局部亮度统计图的分辨率。它们必须在几何/采集/Metal 管线初始化之前生效，因此修改后需要保存为启动默认并退出重启 Reverie；当前运行不会中途重建 6K Metal 管线。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -376,7 +376,7 @@ struct VisualSettingsView: View {
                             Button("清除捕获启动默认") { model.clearCaptureStartupDefault() }
                             Button("恢复默认 60 FPS / 1.0×") { model.resetCaptureSettings() }
                         }
-                        Text("保存位置：~/Library/Application Support/PulseEdge/capture-settings.json。启动规则：每个字段独立判断——显式 --capture-fps / --capture-scale 优先于保存值；未显式指定的字段使用保存值（若无保存则 60 / 1.0）。--ignore-user-settings 与自检模式忽略保存捕获设置。")
+                        Text("保存位置：~/Library/Application Support/Reverie/capture-settings.json。启动规则：每个字段独立判断——显式 --capture-fps / --capture-scale 优先于保存值；未显式指定的字段使用保存值（若无保存则 60 / 1.0）。--ignore-user-settings 与自检模式忽略保存捕获设置。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -387,7 +387,7 @@ struct VisualSettingsView: View {
                     .padding(6)
                 }
 
-                Text("上一次没保存捕获修改就退出时，不会改变下次启动；请点「保存捕获设置到启动默认」，然后从菜单 Quit PulseEdge 并重新打开。")
+                Text("上一次没保存捕获修改就退出时，不会改变下次启动；请点「保存捕获设置到启动默认」，然后从菜单 Quit Reverie 并重新打开。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

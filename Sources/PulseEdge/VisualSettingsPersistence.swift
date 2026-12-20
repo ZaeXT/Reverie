@@ -6,11 +6,28 @@ import PulseEdgeCore
 /// when no explicit --config/--preset is supplied, and never for headless
 /// self-tests or --write-default-config.
 enum VisualSettingsPersistence {
-    static var fileURL: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+    private static var applicationSupportBase: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support", isDirectory: true)
-        return base
-            .appendingPathComponent("PulseEdge", isDirectory: true)
+    }
+
+    private static var legacyDirectoryURL: URL {
+        applicationSupportBase.appendingPathComponent("PulseEdge", isDirectory: true)
+    }
+
+    /// Rebranded data directory. If only the pre-rename directory exists, move
+    /// it once so saved settings survive the PulseEdge → Reverie rename.
+    private static var directoryURL: URL {
+        let current = applicationSupportBase.appendingPathComponent("Reverie", isDirectory: true)
+        let manager = FileManager.default
+        if !manager.fileExists(atPath: current.path), manager.fileExists(atPath: legacyDirectoryURL.path) {
+            try? manager.moveItem(at: legacyDirectoryURL, to: current)
+        }
+        return current
+    }
+
+    static var fileURL: URL {
+        directoryURL
             .appendingPathComponent("visual-settings.json", isDirectory: false)
     }
 

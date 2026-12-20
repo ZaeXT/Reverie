@@ -231,7 +231,7 @@ final class PostFXProcessor {
             device: device,
             width: self.featureWidth,
             height: self.featureHeight,
-            label: "PulseEdge.FX.Feature",
+            label: "Reverie.FX.Feature",
             storageMode: storageMode
         )
         let motionDescriptor = MTLTextureDescriptor.texture2DDescriptor(
@@ -245,14 +245,14 @@ final class PostFXProcessor {
         guard let motionMask = device.makeTexture(descriptor: motionDescriptor) else {
             throw PostFXError.textureUnavailable("motion mask")
         }
-        motionMask.label = "PulseEdge.FX.MotionMask"
+        motionMask.label = "Reverie.FX.MotionMask"
         self.motionMaskTexture = motionMask
         var lumas: [MTLTexture] = []
         for index in 0..<2 {
             guard let luma = device.makeTexture(descriptor: motionDescriptor) else {
                 throw PostFXError.textureUnavailable("motion luma \(index)")
             }
-            luma.label = "PulseEdge.FX.Luma\(index)"
+            luma.label = "Reverie.FX.Luma\(index)"
             lumas.append(luma)
         }
         self.lumaTextures = lumas
@@ -260,14 +260,14 @@ final class PostFXProcessor {
             device: device,
             width: self.adaptationWidth,
             height: self.adaptationHeight,
-            label: "PulseEdge.FX.LuminanceStats",
+            label: "Reverie.FX.LuminanceStats",
             storageMode: storageMode
         )
         self.luminanceStatsScratch = try Self.makeLightTexture(
             device: device,
             width: self.adaptationWidth,
             height: self.adaptationHeight,
-            label: "PulseEdge.FX.LuminanceStats.Scratch",
+            label: "Reverie.FX.LuminanceStats.Scratch",
             storageMode: storageMode
         )
 
@@ -281,14 +281,14 @@ final class PostFXProcessor {
                 device: device,
                 width: levelWidth,
                 height: levelHeight,
-                label: "PulseEdge.FX.Bloom\(index)",
+                label: "Reverie.FX.Bloom\(index)",
                 storageMode: storageMode
             )
             let scratchTexture = try Self.makeLightTexture(
                 device: device,
                 width: levelWidth,
                 height: levelHeight,
-                label: "PulseEdge.FX.Bloom\(index).Scratch",
+                label: "Reverie.FX.Bloom\(index).Scratch",
                 storageMode: storageMode
             )
             levels.append(BloomLevel(width: levelWidth, height: levelHeight, final: finalTexture, scratch: scratchTexture))

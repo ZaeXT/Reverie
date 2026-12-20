@@ -1,10 +1,10 @@
-# PulseEdge
+# Reverie
 
-PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptureKit + Metal + AppKit**
+Reverie（前称 PulseEdge）是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptureKit + Metal + AppKit**
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.5 (build 13)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.6 (build 14)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
@@ -14,6 +14,9 @@ PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptur
 1.2.4 将窗口正式命名为 **Settings…** 并移除旧的菜单栏 Audio Response 子菜单；见
 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)。1.2.5 在 Settings →「采集」页
 加入目标帧率（15–60 FPS）与采集分辨率比例（0.25–1.00× 原生），保存为启动默认后重启生效。
+1.2.6 将产品名改为 **Reverie**：菜单、状态栏、Settings 窗口、app 包名与默认文件名全部使用 Reverie；
+为保留 1.1.0 的屏幕录制 TCC 授权与兼容性，Bundle ID 仍为 `com.pulseedge.PulseEdge`，
+内部 Swift 包/模块（`PulseEdgeCore`、`Sources/PulseEdge`）与旧环境变量别名保留。
 第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
@@ -23,7 +26,7 @@ PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptur
 - 实测环境：MacBook Pro（M1 Pro，16 核 GPU，32 GB）、**macOS 27.3 (26C62)**、Xcode 27.3 /
   Swift 6.4.4、SDK 27.3；外接 27C3A Pro 6016×3384 原生 / 3008×1692 点 / 60 Hz / 2× Retina。
 - 部署目标：macOS 14.0+（实际只在上述 macOS 27.3 机器上验证）。
-- 构建产物：`build/PulseEdge.app`（Bundle ID `com.pulseedge.PulseEdge`，约 1.5 MB，
+- 构建产物：`build/Reverie.app`（Bundle ID `com.pulseedge.PulseEdge`，约 1.5 MB，
   Apple Development 签名；找不到签名身份时脚本退回 ad-hoc）。
 - 着色器以 `Sources/PulseEdge/Shaders.metal` 随 app 携带，在启动时用
   `MTLDevice.makeLibrary(source:)` 编译（本机 Xcode 没有可选 Metal Toolchain，因此不依赖它）。
@@ -36,25 +39,25 @@ cd /Users/akaze/Pulse
 # Release 构建 → 组装 .app → 签名 → codesign --verify
 ./scripts/build-app.sh
 
-# 37 个核心单元测试（Swift Testing/XCTest，无第三方依赖）
+# 38 个核心单元测试（Swift Testing/XCTest，无第三方依赖）
 ./scripts/test.sh
 
 # 画质回归自测：零脉冲严格透明、ambient、六模块 A/B、滚动/移动/切换运动抑制
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --fx-quality-self-test \
+REVERIE_DIRECT=1 ./scripts/run-app.sh --stage 6 --fx-quality-self-test \
   --report "$PWD/docs/logs/my-fx-quality.json"
 
 # 1.2.0：4 预设 × 8 场景 × 3 脉冲矩阵 + 运动/白区/色相检查；可同时导出调试 PNG
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --fx-preset-self-test \
+REVERIE_DIRECT=1 ./scripts/run-app.sh --stage 6 --fx-preset-self-test \
   --report "$PWD/docs/logs/my-preset-quality.json" --debug-dump-dir "$PWD/docs/tmp/debug"
 
 # 1.2.0 四预设 live 受控画布截图（pulse=.5）；以及选一个预设正常使用
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --preset dark-neon --duration 20
+REVERIE_DIRECT=1 ./scripts/run-app.sh --stage 6 --preset dark-neon --duration 20
 
 # 真实屏幕 Effect OFF/ON 对比（受控静态画布；截图 + 数值比较）
 ./scripts/quality-ab-test.sh "$PWD/docs/quality/final-ab"
 
 # 无窗口 GPU 自测（真实 Metal shader + PostFXProcessor；写 JSON 报告）
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --gpu-self-test \
+REVERIE_DIRECT=1 ./scripts/run-app.sh --stage 6 --gpu-self-test \
   --report "$PWD/docs/logs/my-gpu-selftest.json"
 
 # 正常启动（经 LaunchServices；默认 stage 6 = 完整音频驱动特效）
@@ -70,24 +73,25 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --gpu-self-test \
    `CGRequestScreenCaptureAccess()` 弹出系统提示；菜单栏标题会变为
    “Screen Recording permission required”。
 2. 在「系统设置 → 隐私与安全性 → 屏幕与系统音频录制」里启用/添加
-   `build/PulseEdge.app`；如出现系统音频录制提示，请允许「系统音频录制」。
+   `build/Reverie.app`；如出现系统音频录制提示，请允许「系统音频录制」。
    也可在菜单栏波形图标 → **Open Screen Recording Settings…** 直接打开该设置页。
 3. 授权后从菜单栏退出并重新运行 `./scripts/run-app.sh`。**不需要麦克风、辅助功能或网络权限**；
    常规运行不上传任何屏幕/音频数据。
 4. 菜单栏图标（LSUIElement，无 Dock 图标）提供：`Effects: On/Off`、
    `Open Screen Recording Settings…`、**`Settings…`（实时设置窗口；含音频响应）**、
-   `Quit PulseEdge (⌘Q)`。
+   `Quit Reverie (⌘Q)`。
    只有 `--stage 4` 额外提供 `Trigger Test Pulse`。
 
 **自动化/开发启动（本报告中的 live 证据均用此方式）**
 
 ```bash
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 10 --demo-canvas \
+REVERIE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 10 --demo-canvas \
   --report "$PWD/docs/logs/my-report.json" --log "$PWD/docs/logs/my-run.log"
 ```
 
-`PULSEEDGE_DIRECT=1` 直接执行 `.app` 内二进制，让进程继承开发终端已有的屏幕录制授权；
+`REVERIE_DIRECT=1` 直接执行 `.app` 内二进制，让进程继承开发终端已有的屏幕录制授权；
 它不等同于双击 `.app` 的 TCC 授权。常规用户启动请用不带该变量的 `./scripts/run-app.sh`。
+旧的 `PULSEEDGE_DIRECT=1` 与 `PULSEEDGE_CONFIG` / `PULSEEDGE_SIGN_IDENTITY` 环境变量仍作为兼容别名可用。
 `--duration` 到期、`SIGTERM`/`SIGINT` 或菜单 Quit 都走同一 `applicationWillTerminate` 清理路径。
 
 ## 3. 阶段 / 模式与常用命令
@@ -103,7 +107,7 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 10 --demo-canvas \
 
 ### 3.1 受控视觉验收（不泄露用户桌面）
 
-`--demo-canvas` 在 overlay 下方（level 2）显示一张 PulseEdge 自有的受控画布：窗口样式面板、
+`--demo-canvas` 在 overlay 下方（level 2）显示一张 Reverie 自有的受控画布：窗口样式面板、
 中英文文字、圆形/方形/三角形、色板、移动卡片。仓库里所有视觉证据均由它或探针产生，
 图内无关系统通知已遮盖。`--exclusion-probe` 会临时把 overlay 画成不透明洋红并验证捕获帧中
 没有任何洋红像素；`--capture-dump PATH` 可保存第一帧捕获 PNG。
@@ -189,12 +193,12 @@ Chromatic Aberration 并加强 Bloom/色度，用于验证模块开关。
 - 若测试时用户正用 Apple Music 或其他应用播放音频，默认系统音频捕获会把它与测试 WAV 混合。
   定量验证时可用 `--exclude-audio-app com.apple.Music`（或其它应用名/bundle ID，可重复）做
   **测试隔离**：用 `SCContentFilter(display:excludingApplications:exceptingWindows:)` 同时排除
-  PulseEdge 的 overlay 和指定应用，并保留 demo canvas。默认运行仍然捕获全部系统音频。
+  Reverie 的 overlay 和指定应用，并保留 demo canvas。默认运行仍然捕获全部系统音频。
 
 完整受控音频验收（在 `docs/logs/` 之外自行运行）：
 
 ```bash
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 5 --duration 18 --demo-canvas \
+REVERIE_DIRECT=1 ./scripts/run-app.sh --stage 5 --duration 18 --demo-canvas \
   --exclude-audio-app com.apple.Music --pulse-trace "$PWD/pulse.csv" \
   --report "$PWD/report.json" --log "$PWD/run.log" &
 # 等 run.log 出现 "Capture ready" 后：
@@ -218,7 +222,7 @@ Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（�
 1.2.1 新增（1.2.4 起规范名为 `--open-settings`，旧 `--open-visual-settings` 仍作为兼容别名）：
 `--open-settings`（启动时打开 Settings 窗口）、`--ignore-user-settings`
 （忽略界面保存的启动默认）；配置界面写出的启动默认在
-`~/Library/Application Support/PulseEdge/visual-settings.json`，普通启动时在无
+`~/Library/Application Support/Reverie/visual-settings.json`，普通启动时在无
 `--config` / `--preset` 的情况下自动载入（见 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)）。
 
 ## 4. 目录结构
@@ -261,7 +265,7 @@ Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
   VisualSettingsView.swift          七页实时配置界面（预设/采集/模块/亮度/边缘色彩/脉冲/音频响应）
   VisualSettingsPersistence.swift   UI 启动默认（visual-settings.json + audio-response.json）
   Resources/Info.plist, PulseEdge.entitlements
-Tests/PulseEdgeCoreTests/             37 个 XCTest
+Tests/PulseEdgeCoreTests/             38 个 XCTest
 scripts/build-app.sh, run-app.sh, test.sh
 scripts/quality-ab-test.sh, image-quality-compare.swift  live OFF/ON 画质对比
 scripts/preset-live-capture.sh       1.2.0 四预设 live 受控画布截图
@@ -299,7 +303,7 @@ docs/logs/                            每阶段 JSON / 日志 / CSV / 性能采�
   **零脉冲 OFF/ON 在 9,413,391 个像素上 0 像素不同；pulse=1 的 Scharr 清晰度比 1.25、
   平均亮度 +1.39/255、无变暗/糊化。** 60×1.0 默认稳态：render 60.00 / capture 54.93 FPS；
   全矩阵与逐模块 A/B 见 [QUALITY-REPORT](docs/quality/QUALITY-REPORT.md)。
-- **单测**：37/37 通过；`--fx-quality-self-test` 12/12；`--fx-preset-self-test` 11/11；
+- **单测**：38/38 通过；`--fx-quality-self-test` 12/12；`--fx-preset-self-test` 11/11；
   1.2.0 GPU 自检 13/13；1.1.0 GPU 自检 13/13；
   POC-01 overlay 合成点击 1/1 命中下方窗口。
 - **排除**：洋红探针 0/35,391 匹配；SCK 枚举自身窗口后显式 `excludingWindows`，捕获 dump 无 overlay。

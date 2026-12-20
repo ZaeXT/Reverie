@@ -10,11 +10,11 @@ set -euo pipefail
 # `--fx-quality-self-test`.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP="$ROOT/build/PulseEdge.app"
+APP="$ROOT/build/Reverie.app"
 OUT="${1:-$ROOT/docs/quality/ab}"
 mkdir -p "$OUT"
 
-if [[ ! -x "$APP/Contents/MacOS/PulseEdge" ]]; then
+if [[ ! -x "$APP/Contents/MacOS/Reverie" ]]; then
     "$ROOT/scripts/build-app.sh"
 fi
 

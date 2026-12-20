@@ -181,7 +181,7 @@ final class VisualSettingsModel: ObservableObject {
             startupDefaultExists = VisualSettingsPersistence.exists
                 || VisualSettingsPersistence.audioExists
                 || VisualSettingsPersistence.captureExists
-            statusMessage = "已保存捕获设置（\(captureSettings.captureFPS) FPS，\(String(format: "%.2f", captureSettings.captureScale))×）。退出并重新打开 PulseEdge 后生效。"
+            statusMessage = "已保存捕获设置（\(captureSettings.captureFPS) FPS，\(String(format: "%.2f", captureSettings.captureScale))×）。退出并重新打开 Reverie 后生效。"
         } catch {
             statusMessage = "保存捕获设置失败：\(error.localizedDescription)"
         }
@@ -204,7 +204,7 @@ final class VisualSettingsModel: ObservableObject {
 
     func loadAudioTuningFile() {
         let panel = NSOpenPanel()
-        panel.title = "载入 PulseEdge Audio Response 配置"
+        panel.title = "载入 Reverie Audio Response 配置"
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -222,10 +222,10 @@ final class VisualSettingsModel: ObservableObject {
 
     func exportAudioTuningFile() {
         let panel = NSSavePanel()
-        panel.title = "导出 PulseEdge Audio Response 配置"
+        panel.title = "导出 Reverie Audio Response 配置"
         panel.allowedContentTypes = [.json]
         panel.canCreateDirectories = true
-        panel.nameFieldStringValue = "PulseEdge-audio-tuning.json"
+        panel.nameFieldStringValue = "Reverie-audio-tuning.json"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let encoder = JSONEncoder()
@@ -264,7 +264,7 @@ final class VisualSettingsModel: ObservableObject {
 
     func loadConfigurationFile() {
         let panel = NSOpenPanel()
-        panel.title = "载入 PulseEdge 视觉配置"
+        panel.title = "载入 Reverie 视觉配置"
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -282,10 +282,10 @@ final class VisualSettingsModel: ObservableObject {
 
     func exportConfigurationFile() {
         let panel = NSSavePanel()
-        panel.title = "导出 PulseEdge 视觉配置"
+        panel.title = "导出 Reverie 视觉配置"
         panel.allowedContentTypes = [.json]
         panel.canCreateDirectories = true
-        panel.nameFieldStringValue = "PulseEdge-visual-settings.json"
+        panel.nameFieldStringValue = "Reverie-visual-settings.json"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try configuration.write(to: url)
@@ -346,14 +346,16 @@ final class VisualSettingsWindowController: NSObject {
 
     func showWindow() {
         if window == nil {
-            // PULSEEDGE_SETTINGS_TAB is an optional QA hook for screenshot tests;
+            // REVERIE_SETTINGS_TAB is an optional QA hook for screenshot tests
+            // (legacy PULSEEDGE_SETTINGS_TAB is still accepted);
             // normal launches start on the preset tab.
-            let initialTab = Int(ProcessInfo.processInfo.environment["PULSEEDGE_SETTINGS_TAB"] ?? "0") ?? 0
+            let environment = ProcessInfo.processInfo.environment
+            let initialTab = Int(environment["REVERIE_SETTINGS_TAB"] ?? environment["PULSEEDGE_SETTINGS_TAB"] ?? "0") ?? 0
             let hosting = NSHostingController(
                 rootView: VisualSettingsView(model: model, initialTab: initialTab)
             )
             let panel = NSWindow(contentViewController: hosting)
-            panel.title = "PulseEdge · Settings"
+            panel.title = "Reverie · Settings"
             panel.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             panel.setContentSize(NSSize(width: 920, height: 700))
             panel.minSize = NSSize(width: 780, height: 540)
@@ -361,7 +363,7 @@ final class VisualSettingsWindowController: NSObject {
             panel.hidesOnDeactivate = false
             panel.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-            if !panel.setFrameAutosaveName("PulseEdgeVisualSettings") {
+            if !panel.setFrameAutosaveName("ReverieVisualSettings") {
                 panel.center()
             }
             window = panel

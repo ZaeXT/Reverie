@@ -4,9 +4,9 @@ import Foundation
 /// diagnostics use exactly the same values as the running application.
 public enum PulseEdgeConstants {
     public static let bundleIdentifier = "com.pulseedge.PulseEdge"
-    public static let displayName = "PulseEdge"
-    public static let version = "1.2.5"
-    public static let build = "13"
+    public static let displayName = "Reverie"
+    public static let version = "1.2.6"
+    public static let build = "14"
 
     public static let captureFramesPerSecond = 60
     public static let renderFramesPerSecond = 60

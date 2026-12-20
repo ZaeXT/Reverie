@@ -34,7 +34,7 @@ final class ClickThroughProbe {
             backing: .buffered,
             defer: false
         )
-        window.title = "PulseEdge Click-Through Probe Target"
+        window.title = "Reverie Click-Through Probe Target"
         window.level = NSWindow.Level(rawValue: overlayWindow.level.rawValue - 1)
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -117,7 +117,7 @@ final class ClickTargetView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         NSColor(calibratedRed: 0.06, green: 0.09, blue: 0.13, alpha: 1).setFill()
         bounds.fill()
-        let title = "PulseEdge click-through target"
+        let title = "Reverie click-through target"
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 24, weight: .semibold),
             .foregroundColor: NSColor.white

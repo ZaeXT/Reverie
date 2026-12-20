@@ -59,7 +59,7 @@ enum GeometryError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noDisplay: return "No active display is available for PulseEdge"
+        case .noDisplay: return "No active display is available for Reverie"
         }
     }
 }

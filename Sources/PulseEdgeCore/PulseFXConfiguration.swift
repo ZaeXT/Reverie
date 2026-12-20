@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The unified audio pulse envelope is applied to every enabled module by the
 /// GPU composite. All numeric fields are plain JSON numbers; the full document
-/// can be written with `PulseEdge --write-default-config PATH`.
+/// can be written with `Reverie --write-default-config PATH`.
 public struct PulseFXConfiguration: Codable, Equatable, Sendable {
     public var schemaVersion: Int
     public var highlightExtraction: HighlightExtraction

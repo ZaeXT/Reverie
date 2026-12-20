@@ -1,4 +1,4 @@
-# PulseEdge 1.2.0 视觉预设与参数指南
+# Reverie 1.2.0 视觉预设与参数指南
 
 四套预设是完整、独立的 `PulseFXConfiguration` JSON，原创参数，不依赖任何外部素材：
 
@@ -11,17 +11,17 @@
 
 ```bash
 # CLI 切换（内置预设）
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --preset dark-neon --duration 20
+REVERIE_DIRECT=1 ./scripts/run-app.sh --stage 6 --preset dark-neon --duration 20
 
 # 或在配置文件中切换：直接传预设 JSON
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 \
+REVERIE_DIRECT=1 ./scripts/run-app.sh --stage 6 \
   --config "$PWD/docs/presets/light-adaptive.json" --duration 20
 
 # 写出某个预设的完整 JSON（可用于编辑）
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --preset immersive --write-default-config /tmp/immersive.json
+REVERIE_DIRECT=1 ./scripts/run-app.sh --preset immersive --write-default-config /tmp/immersive.json
 
 # Immersive 关掉 Ambient：回到零脉冲严格透明
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --preset immersive --no-ambient --duration 20
+REVERIE_DIRECT=1 ./scripts/run-app.sh --preset immersive --no-ambient --duration 20
 ```
 
 `--preset` 和 `--config` 互斥；`--ambient/--no-ambient`、`--fx-disable`、`--motion-suppression`

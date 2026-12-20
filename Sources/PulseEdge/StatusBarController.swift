@@ -36,20 +36,20 @@ final class StatusBarController: NSObject {
         self.onOpenSettingsWindow = onOpenSettingsWindow
         self.onQuit = onQuit
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        self.titleItem = NSMenuItem(title: "PulseEdge · POC-0\(stage)", action: nil, keyEquivalent: "")
+        self.titleItem = NSMenuItem(title: "Reverie · POC-0\(stage)", action: nil, keyEquivalent: "")
         self.toggleItem = NSMenuItem(title: "Effects: On", action: nil, keyEquivalent: "")
         self.pulseItem = includePulseAction ? NSMenuItem(title: "Trigger Test Pulse", action: nil, keyEquivalent: "") : nil
 
         super.init()
 
         if let button = statusItem.button {
-            let image = NSImage(systemSymbolName: "waveform.circle.fill", accessibilityDescription: "PulseEdge")
+            let image = NSImage(systemSymbolName: "waveform.circle.fill", accessibilityDescription: "Reverie")
             image?.isTemplate = true
             button.image = image
-            button.toolTip = "PulseEdge POC-0\(stage) — click to toggle or quit"
+            button.toolTip = "Reverie POC-0\(stage) — click to toggle or quit"
         }
 
-        let menu = NSMenu(title: "PulseEdge")
+        let menu = NSMenu(title: "Reverie")
         titleItem.isEnabled = false
         menu.addItem(titleItem)
         menu.addItem(.separator())
@@ -78,7 +78,7 @@ final class StatusBarController: NSObject {
         }
 
         menu.addItem(.separator())
-        let quitItem = NSMenuItem(title: "Quit PulseEdge", action: #selector(quit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "Quit Reverie", action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
         quitItem.keyEquivalentModifierMask = [.command]
         menu.addItem(quitItem)

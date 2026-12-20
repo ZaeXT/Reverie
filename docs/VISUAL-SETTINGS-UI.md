@@ -1,9 +1,11 @@
-# PulseEdge 设置界面（1.2.5 / build 13）
+# Reverie 设置界面（1.2.6 / build 14）
 
 1.2.1 在菜单栏增加了实时视觉配置界面；1.2.2 把 **Audio Response** 调参也合并进同一窗口。
 1.2.3 让每个滑块右侧的数值都可点击直接编辑。1.2.4 将窗口正式命名为 **Settings**，
 并移除旧的菜单栏 `Audio Response` 子菜单（音频调整统一到「音频响应」页与 CLI）。
-1.2.5 把采集帧率与分辨率比例加入「采集」页（重启后生效）。
+1.2.5 把采集帧率与分辨率比例加入「采集」页（重启后生效）。1.2.6 将产品名由 PulseEdge 改为 Reverie：
+菜单/窗口/保存默认名/数据目录改为 Reverie（旧数据目录自动迁移）；Bundle ID 仍为 `com.pulseedge.PulseEdge`
+以保留 TCC 授权。
 入口位于菜单栏波形图标菜单：
 
 ```text
@@ -11,7 +13,7 @@ Effects: On/Off
 Open Screen Recording Settings…   (stage ≥ 2)
 Settings…                         ← 紧随屏幕录制权限项
 ────────────────────────────────
-Quit PulseEdge (⌘Q)
+Quit Reverie (⌘Q)
 ```
 
 也可用 `--open-settings` 在启动时直接打开（仅用于排障/截图）：
@@ -19,14 +21,14 @@ Quit PulseEdge (⌘Q)
 ```bash
 cd /Users/akaze/Pulse
 ./scripts/build-app.sh
-PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
+REVERIE_DIRECT=1 ./scripts/run-app.sh --stage 6 --duration 30 --open-settings
 ```
 
 ## 界面内容（7 个页面）
 
 窗口 920×700（可缩放，最小 780×540），位于 overlay 上方一层，可点击操作。**视觉/音频每次修改
 立即应用到当前运行的渲染器，不需要重启；采集设置从下次启动生效**（见下）。窗口本身由
-PulseEdge 应用持有，不在屏幕采集内。
+Reverie 应用持有，不在屏幕采集内。
 
 | 页面 | 可调内容 |
 | --- | --- |
@@ -68,11 +70,11 @@ Settings → **采集** 页提供：
 **为什么需要重启**：`captureFPS`、`captureScale` 在 `ScreenGeometry`、ScreenCaptureKit stream、
 `PostFXProcessor`（feature/Bloom/stats 纹理大小）构造前就参与几何与 GPU 管线分配。
 运行时重建整条 6K Metal/SCK 管线不属于这次 UI 的功能，所以界面只把选择保存为**启动默认**，
-退出并重新打开 PulseEdge 后生效；当前运行不会突然重建。
+退出并重新打开 Reverie 后生效；当前运行不会突然重建。
 
 启动规则（每个字段独立）：
 
-`--capture-fps` / `--capture-scale` 显式值 > `~/Library/Application Support/PulseEdge/capture-settings.json`
+`--capture-fps` / `--capture-scale` 显式值 > `~/Library/Application Support/Reverie/capture-settings.json`
 保存值 > 内置 60 FPS / 1.0×。`--ignore-user-settings`、自检与质量回归流程忽略保存的捕获设置。
 例：保存 30 FPS / 0.5× 后，`--capture-fps 60` 只覆盖 FPS，比例仍采用 0.5×。
 
@@ -99,7 +101,7 @@ Settings → **采集** 页提供：
 ### 启动默认（可选持久化）
 
 - 「设为启动默认」：把当前配置写入
-  `~/Library/Application Support/PulseEdge/visual-settings.json`、
+  `~/Library/Application Support/Reverie/visual-settings.json`、
   `audio-response.json` **和** `capture-settings.json`（视觉 + 音频 + 采集）；
 - 「清除启动默认」：删除这三个文件。采集页另有只保存/清除 `capture-settings.json` 的按钮。
 - 普通启动时的视觉配置优先级：
@@ -143,7 +145,7 @@ Settings → **采集** 页提供：
   [预设页](quality/evidence/ui/settings-preset.jpg)、
   [局部亮度页](quality/evidence/ui/settings-luminance.jpg)、
   [边缘与色彩页](quality/evidence/ui/settings-edge-color.jpg)。
-- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.5 / 13。
+- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.6 / 14。
 - UI 交互烟测（macOS System Events，实际点击非模拟代码）：
   1. `--open-settings` 启动，窗口出现在受控画布/overlay 之上，可读取界面元素。
   2. 点击「模块与氛围」页，点击第 6 个复选框（Chromatic Aberration）→ app 日志出现
@@ -153,7 +155,7 @@ Settings → **采集** 页提供：
   3. 写入 dark-neon 到启动默认 JSON，普通启动日志显示
      `Loaded UI-saved startup visual settings`，报告 Bloom strength=1.3；
      `--ignore-user-settings` / `--preset` 则保持 Balanced；测试后清理启动默认文件。
-  4. 视觉页面用 `PULSEEDGE_SETTINGS_TAB`（QA 环境变量）逐一截图，确认无截断/布局异常。
+  4. 视觉页面用 `REVERIE_SETTINGS_TAB`（QA 环境变量）逐一截图，确认无截断/布局异常。
 - 1.2.2 音频页通过 System Events 打开并操作滑块（见 `docs/logs/ui-settings-audio-test.*`），
   AX 树读到 16 个 Audio Response 滑块；对 first slider 执行 `AXIncrement`，lowCutHz 60→61，
   日志出现 `Audio tuning updated from UI: ... band=61-110Hz ...`，退出报告
@@ -170,8 +172,8 @@ Settings → **采集** 页提供：
   `Loaded UI-saved startup capture settings: captureFPS=30 captureScale=0.5`，几何日志
   `capture=3008x1692`；`--capture-fps 60` 只覆盖 FPS（60 FPS / 0.5×）；
   `--ignore-user-settings` 回到 60 FPS / 6016×3384。测试后清理了测试文件。
-  采集页作为第 7 个 Tab 的布局由 SwiftUI 编译及 `PULSEEDGE_SETTINGS_TAB=1` 启动验证。
-- 既有 1.2.0 回归仍通过（UI 改动未触及 GPU 着色器）：单测 37/37、GPU 自检 13/13、
+  采集页作为第 7 个 Tab 的布局由 SwiftUI 编译及 `REVERIE_SETTINGS_TAB=1` 启动验证。
+- 既有 1.2.0 回归仍通过（UI 改动未触及 GPU 着色器）：单测 38/38、GPU 自检 13/13、
   `--fx-quality-self-test` 12/12、`--fx-preset-self-test` 11/11；live A/B 脚本已加可复现的
   `--preset balanced --ignore-user-settings`。
 - 注意：设置窗口打开时使用 SwiftUI/AppKit 绘制并占用少量 WindowServer；性能回归/60 FPS 测量

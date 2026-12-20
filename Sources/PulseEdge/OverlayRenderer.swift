@@ -162,7 +162,7 @@ final class OverlayRenderer {
         guard let queue = device.makeCommandQueue() else {
             throw RendererError.missingCommandQueue
         }
-        queue.label = "PulseEdge.RenderQueue"
+        queue.label = "Reverie.RenderQueue"
         self.commandQueue = queue
 
         let fxProcessor = try PostFXProcessor(device: device, featureSize: edgeSize)
@@ -324,7 +324,7 @@ final class OverlayRenderer {
             }
         }
 
-        commandBuffer.label = "PulseEdge Overlay Frame"
+        commandBuffer.label = "Reverie Overlay Frame"
         commandBuffer.addCompletedHandler { [weak self] buffer in
             if let error = buffer.error {
                 self?.recordGPUError(error.localizedDescription)
