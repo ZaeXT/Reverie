@@ -184,6 +184,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
             overlay.show()
             statusBar.updateEffectsEnabled(overlay.effectsEnabled)
+            if options.startEffectsOff {
+                overlay.setEffectsEnabled(false)
+                statusBar.updateEffectsEnabled(false)
+                log.info("Effects start OFF: overlay hidden, screen capture/audio analysis still running")
+            }
             if options.openVisualSettings {
                 showVisualSettings()
             }
@@ -485,6 +490,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let gpuTiming = overlay?.renderer.gpuTimingSnapshot() ?? (samples: 0, totalMs: 0)
             return PerformanceContext(
                 framesPresented: rendererStats?.framesPresented ?? 0,
+                activeRenderTicks: rendererStats?.activeDisplayLinkTicks ?? 0,
                 captureSubmitted: handoff.snapshot().submitted,
                 fxSourceUpdates: rendererStats?.fxSourceUpdates ?? 0,
                 fxCompositeFrames: rendererStats?.fxCompositeFrames ?? 0,
@@ -738,7 +744,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let performanceOK: Bool
             if let performanceSummary {
                 performanceOK = performanceSummary.sampleCount >= 3
-                    && performanceSummary.averageRenderFPS >= 45
+                    && performanceSummary.averageActiveRenderFPS >= 45
                     && performanceSummary.averageCaptureFPS >= 20
                     && (fxInspection?.gpuCommandErrors ?? 1) == 0
             } else {

@@ -1,0 +1,737 @@
+{
+  "appVersion" : "1.2.9",
+  "audioAnalyzer" : {
+    "framesEmitted" : 2984,
+    "lastAdaptiveBaseline" : 0,
+    "lastBandRMS" : 0,
+    "lastBandRMSdB" : -140,
+    "lastDynamicThreshold" : 7.943282e-05,
+    "lastPulse" : 0,
+    "maxBandRMS" : 0,
+    "maxPulse" : 0,
+    "refractoryRejectedFrames" : 0,
+    "sampleRate" : 48000,
+    "samplesProcessed" : 717387,
+    "triggerCount" : 0,
+    "triggerTimesSeconds" : [
+
+    ],
+    "tuning" : {
+      "attackMs" : 30,
+      "baselineFallMs" : 180,
+      "baselineRiseMs" : 380,
+      "confirmFrames" : 2,
+      "highCutHz" : 110,
+      "hopMs" : 5,
+      "lowCutHz" : 60,
+      "minimumBandRMS" : 0.012,
+      "noiseFloorRiseDbPerSecond" : 0.75,
+      "noiseGateDb" : 8,
+      "peakAlignmentDelayMs" : 45,
+      "refractoryMs" : 160,
+      "releaseMs" : 220,
+      "rmsWindowMs" : 30,
+      "sensitivity" : 1,
+      "warmupMs" : 220
+    }
+  },
+  "backingScale" : 2,
+  "bundleIdentifier" : "com.reverie.Reverie",
+  "capture" : {
+    "activeCaptureSeconds" : 12.926950041674234,
+    "audio" : {
+      "bitsPerChannel" : 32,
+      "callbacks" : 663,
+      "channels" : 2,
+      "decodeFailures" : 0,
+      "decodedBuffers" : 663,
+      "firstCallbackLatencySeconds" : 0.1678642500191927,
+      "formatFlags" : 41,
+      "nonInterleaved" : true,
+      "requested" : true,
+      "sampleRate" : 48000,
+      "samplesDelivered" : 636480
+    },
+    "configuration" : {
+      "captureResolution" : "best",
+      "capturesAudio" : true,
+      "colorSpaceName" : "sRGB",
+      "displayID" : 2,
+      "excludesCurrentProcessAudio" : true,
+      "exclusion" : {
+        "cgWindowListShowsOverlayOnScreen" : false,
+        "excludedApplicationsMatched" : [
+          "音乐"
+        ],
+        "excludedApplicationsRequested" : [
+          "com.apple.music"
+        ],
+        "excludedWindowMatchedOverlayNumber" : false,
+        "includedApplicationsContainOwnApplication" : false,
+        "includedWindowCount" : 1,
+        "includedWindowsContainExcludedOverlay" : false,
+        "matchingWindowsFound" : 0,
+        "ownApplicationFoundInShareableContent" : true,
+        "ownProcessWindowsSeenInShareableContent" : [
+          9697
+        ],
+        "requestedWindowNumbers" : [
+          9696
+        ],
+        "shareableContentFetchAttempts" : 7,
+        "strategy" : "excludingApplications"
+      },
+      "framesPerSecond" : 60,
+      "minimumFrameIntervalSeconds" : 0.016666666666666666,
+      "outputHeight" : 3384,
+      "outputWidth" : 6016,
+      "pixelFormat" : "BGRA8",
+      "pixelFormatFourCC" : 1111970369,
+      "queueDepth" : 2,
+      "scDisplayFrame" : [
+        0,
+        0,
+        3008,
+        1692
+      ],
+      "scDisplayReportedHeight" : 1692,
+      "scDisplayReportedWidth" : 3008,
+      "screenCapturePreflight" : true,
+      "showsCursor" : false,
+      "startLatencySeconds" : 1.7451570416451432
+    },
+    "firstFrameWallLatencySeconds" : 0.10658458335092291,
+    "handoff" : {
+      "consumedByRenderer" : 0,
+      "hasPendingFrame" : true,
+      "lastConsumedSequence" : 0,
+      "lastSubmittedSequence" : 136,
+      "replacedPending" : 135,
+      "submitted" : 136
+    },
+    "lastFrameHeight" : 3384,
+    "lastFramePixelFormatFourCC" : 1111970369,
+    "lastFrameWidth" : 6016,
+    "measuredFPS" : 10.52065642410311,
+    "started" : true,
+    "statusCounts" : {
+      "blank" : 0,
+      "complete" : 136,
+      "idle" : 612,
+      "missingAttachment" : 0,
+      "missingImageBuffer" : 0,
+      "started" : 0,
+      "stopped" : 0,
+      "suspended" : 0
+    },
+    "stopTimedOut" : false,
+    "stoppedCleanly" : true,
+    "textureBridgeCreations" : 0,
+    "textureBridgeFailures" : 0,
+    "videoCallbacks" : 748
+  },
+  "captureDiagnostics" : {
+    "dump" : {
+      "pixelHeight" : 3384,
+      "pixelWidth" : 6016,
+      "requested" : false,
+      "written" : false
+    },
+    "exclusionProbe" : {
+      "analysisCompleted" : true,
+      "enabled" : false,
+      "matchedRatio" : 0,
+      "matchingOverlayPixels" : 0,
+      "passed" : true,
+      "sampledPixels" : 141564
+    },
+    "firstFrameObserved" : true,
+    "framesObserved" : 136
+  },
+  "capturePixelSize" : {
+    "height" : 3384,
+    "width" : 6016
+  },
+  "demoCanvasActive" : true,
+  "displayID" : 2,
+  "displayName" : "27C3A Pro",
+  "fxRender" : {
+    "adaptiveQuality" : {
+      "adaptiveQualityEnabled" : true,
+      "bloomUpdateStride" : 1,
+      "luminanceStatsStride" : 1,
+      "mode" : "balanced",
+      "transitions" : 0,
+      "workloadLevel" : 0
+    },
+    "bloomLevelSizes" : [
+      [
+        3008,
+        1692
+      ],
+      [
+        1504,
+        846
+      ],
+      [
+        752,
+        423
+      ]
+    ],
+    "cachedFXReuseFrames" : 0,
+    "captureToSubmitLatency" : {
+      "averageMs" : 0,
+      "includesDisplayScanout" : false,
+      "lastMs" : 0,
+      "maxMs" : 0,
+      "samples" : 0
+    },
+    "compositeFrames" : 0,
+    "compositeRenderSkips" : 0,
+    "configuration" : {
+      "ambient" : {
+        "enabled" : false,
+        "level" : 0.18
+      },
+      "audioReactiveExposure" : {
+        "enabled" : true,
+        "overlayEV" : 0.7,
+        "postProcessEV" : 0.35
+      },
+      "chromaticAberration" : {
+        "enabled" : false,
+        "overlayPixelsAtFullPulse" : 2.4,
+        "postProcessPixelsAtFullPulse" : 2.8
+      },
+      "dynamicColorGrading" : {
+        "enabled" : true,
+        "overlayContrast" : 1.04,
+        "overlayPulseSaturation" : 0.26,
+        "overlayPulseWarmth" : 0.08,
+        "overlaySaturation" : 1.22,
+        "overlayTemperature" : 0,
+        "postProcessContrast" : 1.02,
+        "postProcessPulseSaturation" : 0.12,
+        "postProcessPulseWarmth" : 0.05,
+        "postProcessSaturation" : 1.06,
+        "postProcessTemperature" : 0.03
+      },
+      "edgeColorStyle" : {
+        "accentHueDegrees" : 0,
+        "accentStrength" : 1,
+        "backgroundInfluence" : 0.55,
+        "enabled" : true,
+        "originalColorGain" : 1
+      },
+      "highlightExtraction" : {
+        "enabled" : true,
+        "lumaHigh" : 0.97,
+        "lumaLow" : 0.76,
+        "strength" : 0.38
+      },
+      "localAdaptation" : {
+        "brightLuma" : 0.56,
+        "contrastBloomBoost" : 0.08,
+        "contrastEdgeBoost" : 0.14,
+        "contrastHigh" : 0.2,
+        "contrastLow" : 0.035,
+        "darkBloomGain" : 1.25,
+        "darkColorGain" : 1.12,
+        "darkEdgeGain" : 1.25,
+        "darkExposureGain" : 1.1,
+        "darkHighlightGain" : 1.08,
+        "darkLuma" : 0.16,
+        "enabled" : true,
+        "lightBloomGain" : 0.24,
+        "lightColorGain" : 0.56,
+        "lightEdgeGain" : 0.56,
+        "lightExposureGain" : 0.24,
+        "lightHighlightGain" : 0.06,
+        "midLuma" : 0.48,
+        "saturationColorBoost" : 0.14,
+        "saturationHigh" : 0.55,
+        "saturationLow" : 0.1,
+        "strength" : 1,
+        "whiteBloomGain" : 0.02,
+        "whiteColorGain" : 0.42,
+        "whiteEdgeGain" : 0.58,
+        "whiteExposureGain" : 0.04,
+        "whiteHighlightGain" : 0,
+        "whiteLuma" : 0.9
+      },
+      "modulePulseResponse" : {
+        "bloom" : {
+          "attackSeconds" : 0.045,
+          "ceiling" : 1,
+          "exponent" : 1.1,
+          "releaseSeconds" : 0.17,
+          "softness" : 0.15,
+          "threshold" : 0
+        },
+        "chromatic" : {
+          "attackSeconds" : 0.01,
+          "ceiling" : 1,
+          "exponent" : 1,
+          "releaseSeconds" : 0.08,
+          "softness" : 0.22,
+          "threshold" : 0.55
+        },
+        "edge" : {
+          "attackSeconds" : 0.01,
+          "ceiling" : 1,
+          "exponent" : 0.72,
+          "releaseSeconds" : 0.07,
+          "softness" : 0.15,
+          "threshold" : 0.02
+        },
+        "exposure" : {
+          "attackSeconds" : 0.018,
+          "ceiling" : 1,
+          "exponent" : 1.8,
+          "releaseSeconds" : 0.06,
+          "softness" : 0.15,
+          "threshold" : 0
+        },
+        "grading" : {
+          "attackSeconds" : 0.14,
+          "ceiling" : 1,
+          "exponent" : 1,
+          "releaseSeconds" : 0.36,
+          "softness" : 0.2,
+          "threshold" : 0.05
+        }
+      },
+      "motionSuppression" : {
+        "differenceHigh" : 0.03,
+        "differenceLow" : 0.008,
+        "dilationTexels" : 8,
+        "enabled" : true,
+        "strength" : 1
+      },
+      "multiScaleBloom" : {
+        "enabled" : true,
+        "strength" : 1.1,
+        "weightFine" : 0.45,
+        "weightMid" : 0.33,
+        "weightWide" : 0.22
+      },
+      "overlayBlend" : {
+        "edgeOpacity" : 0.5,
+        "glowOpacity" : 0.3,
+        "maxAlpha" : 0.6,
+        "toneScale" : 1.8
+      },
+      "performance" : {
+        "adaptiveQuality" : true,
+        "gpuHighWaterMs" : 9,
+        "gpuLowWaterMs" : 7,
+        "minimumHoldSeconds" : 2.5,
+        "mode" : "balanced",
+        "recoveryHoldSeconds" : 4
+      },
+      "postProcessEffectStrength" : 0.55,
+      "schemaVersion" : 3,
+      "sourceColorAwareEdgeGlow" : {
+        "colorSampleRadiusPixels" : 10,
+        "coolAccent" : 0.14,
+        "enabled" : true,
+        "highThreshold" : 0.2,
+        "lowThreshold" : 0.055,
+        "neighborColorMix" : 0.85,
+        "saturationBoost" : 1.65,
+        "sourceMix" : 0.88
+      }
+    },
+    "featureHeight" : 3384,
+    "featureWidth" : 6016,
+    "gpuCommandErrors" : 0,
+    "idleClearFrames" : 0,
+    "idleRenderSkips" : 0,
+    "modulePulseState" : {
+      "bloom" : 0,
+      "chromatic" : 0,
+      "edge" : 0,
+      "exposure" : 0,
+      "grading" : 0
+    },
+    "motionSuppression" : {
+      "averageSckDirtyAreaFraction" : 0,
+      "differenceHigh" : 0.03,
+      "differenceLow" : 0.008,
+      "dilationTexels" : 8,
+      "enabled" : true,
+      "framesObserved" : 0,
+      "lastSckDirtyAreaFraction" : 0,
+      "lastSckDirtyRectCount" : 0,
+      "strength" : 1
+    },
+    "postProcessMode" : false,
+    "sourceUpdates" : 0,
+    "staticSourceReuseFrames" : 0
+  },
+  "generatedAt" : "2026-12-20T14:33:46Z",
+  "host" : {
+    "architecture" : "arm64",
+    "hardwareModel" : "MacBookPro18,1",
+    "osVersion" : "Version 27.3 (Build 26C62)"
+  },
+  "nativePixelSize" : {
+    "height" : 3384,
+    "width" : 6016
+  },
+  "notes" : [
+    "ScreenCaptureKit captures only the selected SCDisplay; the overlay window is passed to SCContentFilter(excludingWindows:).",
+    "showsCursor and showMouseClicks are disabled; width/height are half of the native display mode rounded to an even size.",
+    "CVPixelBuffer frames cross a one-slot lock-protected handoff to the display-synchronized (up to 120 Hz) render loop and are wrapped by CVMetalTextureCache without a CPU pixel copy.",
+    "Capture diagnostics sample only the first frame for the exclusion probe and optional PNG dump; the live render path stays on the GPU.",
+    "POC-03 runs the feature extract + 3-level bloom chain only when a new captured frame is consumed; the display-synchronized composite pass reuses the cached light textures between source frames.",
+    "Default mode is a transparent overlay: source pixels are never re-displayed and dynamic grading affects only generated light. --post-process is an independent full-frame opt-in mode and is labelled separately.",
+    "All six FX modules have independent JSON parameters. The same pulse envelope scales edge/highlight activity, exposure, dynamic grading and optional chromatic aberration.",
+    "POC-05 captures system audio through ScreenCaptureKit (48 kHz stereo, current-process audio excluded), converts it to mono, runs a configurable 60–110 Hz 4th-order band-pass, 30 ms sliding RMS, adaptive baseline/noise floor, dynamic transient threshold, confirmation + refractory guard, and the same TransientPulseEnvelope (30 ms attack / 220 ms release / 45 ms alignment delay).",
+    "Sensitivity, Attack and Release remain adjustable at runtime from Settings → 音频响应; the audio path never uses full-band volume or a hard-coded BPM.",
+    "POC-06 samples proc_pid_rusage CPU/memory, IOKit IOAccelerator system-wide GPU utilization, app Metal command-buffer GPU time, and per-interval presented/captured/composited FPS at 1 Hz. System-wide GPU includes WindowServer and other apps."
+  ],
+  "passed" : false,
+  "performance" : {
+    "averageCPUPercentOfAllCores" : 0.39575376851913124,
+    "averageCPUPercentOfOneCore" : 3.9575376851913124,
+    "averageCaptureFPS" : 9.067927830048836,
+    "averageCompositeFPS" : 0,
+    "averageGpuInUseSystemMemoryMB" : 1186.3739583333333,
+    "averagePhysicalFootprintMB" : 182.4854476928711,
+    "averageRenderFPS" : 0,
+    "averageResidentMemoryMB" : 224.471875,
+    "averageSystemGPUDeviceUtilizationPercent" : 10,
+    "durationSeconds" : 15.042376541707199,
+    "logicalCPUCount" : 10,
+    "minCaptureFPS" : 0,
+    "minRenderFPS" : 0,
+    "notes" : [
+      "CPU is proc_pid_rusage user+system delta divided by wall time: 100% = one fully busy core; all-cores percent divides by activeProcessorCount.",
+      "Memory is proc_pid_rusage: physical footprint (Activity Monitor style) and RSS.",
+      "System GPU percentages come from IOKit IOAccelerator PerformanceStatistics (Device/Renderer/Tiler Utilization %); they are system-wide and include WindowServer and other running apps.",
+      "Render FPS is presented drawables/s; capture FPS is captured frames submitted into the handoff/s; composite FPS is GPU composite passes/s.",
+      "gpuCommandAverageMs is MTLCommandBuffer.gpuEndTime−gpuStartTime across completed command buffers in the interval (app Metal work only). It excludes WindowServer compositing."
+    ],
+    "peakCPUPercentOfAllCores" : 1.463635442959206,
+    "peakCPUPercentOfOneCore" : 14.63635442959206,
+    "peakPhysicalFootprintMB" : 182.7198257446289,
+    "peakResidentMemoryMB" : 225.5,
+    "peakSystemGPUDeviceUtilizationPercent" : 46,
+    "physicalMemoryGB" : 32,
+    "sampleCount" : 15,
+    "samples" : [
+      {
+        "captureFPS" : 0,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 1.463635442959206,
+        "cpuPercentOfOneCore" : 14.63635442959206,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 2215.03125,
+        "physicalFootprintMB" : 181.46977996826172,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 212.6875,
+        "second" : 1.0010313750244677,
+        "systemGPUDeviceUtilizationPercent" : 46,
+        "systemGPURendererUtilizationPercent" : 46,
+        "systemGPUTilerUtilizationPercent" : 46
+      },
+      {
+        "captureFPS" : 12.99960892822808,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.4336161220415463,
+        "cpuPercentOfOneCore" : 4.336161220415463,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1256.0625,
+        "physicalFootprintMB" : 182.6729507446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.453125,
+        "second" : 2.0010614583734423,
+        "systemGPUDeviceUtilizationPercent" : 24,
+        "systemGPURendererUtilizationPercent" : 23,
+        "systemGPUTilerUtilizationPercent" : 24
+      },
+      {
+        "captureFPS" : 49.002121385872144,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.39849016798943865,
+        "cpuPercentOfOneCore" : 3.9849016798943864,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1100.53125,
+        "physicalFootprintMB" : 182.7198257446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.5,
+        "second" : 3.0010181666584685,
+        "systemGPUDeviceUtilizationPercent" : 27,
+        "systemGPURendererUtilizationPercent" : 25,
+        "systemGPUTilerUtilizationPercent" : 27
+      },
+      {
+        "captureFPS" : 34.02338398645462,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.37743899398826425,
+        "cpuPercentOfOneCore" : 3.7743899398826426,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1100.5625,
+        "physicalFootprintMB" : 182.7198257446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.5,
+        "second" : 4.00033087504562,
+        "systemGPUDeviceUtilizationPercent" : 22,
+        "systemGPURendererUtilizationPercent" : 21,
+        "systemGPUTilerUtilizationPercent" : 22
+      },
+      {
+        "captureFPS" : 4.997562230796679,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.3134137860340283,
+        "cpuPercentOfOneCore" : 3.134137860340283,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1251.703125,
+        "physicalFootprintMB" : 182.6104507446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.359375,
+        "second" : 5.000818666710984,
+        "systemGPUDeviceUtilizationPercent" : 3,
+        "systemGPURendererUtilizationPercent" : 2,
+        "systemGPUTilerUtilizationPercent" : 3
+      },
+      {
+        "captureFPS" : 2.9992533109990105,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.29142869640761704,
+        "cpuPercentOfOneCore" : 2.9142869640761706,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1041.375,
+        "physicalFootprintMB" : 182.6104507446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.359375,
+        "second" : 6.001067625009455,
+        "systemGPUDeviceUtilizationPercent" : 1,
+        "systemGPURendererUtilizationPercent" : 1,
+        "systemGPUTilerUtilizationPercent" : 1
+      },
+      {
+        "captureFPS" : 4.999882294365975,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.3034070239552948,
+        "cpuPercentOfOneCore" : 3.034070239552948,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1092.21875,
+        "physicalFootprintMB" : 182.4854507446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.234375,
+        "second" : 7.001091166690458,
+        "systemGPUDeviceUtilizationPercent" : 5,
+        "systemGPURendererUtilizationPercent" : 5,
+        "systemGPUTilerUtilizationPercent" : 5
+      },
+      {
+        "captureFPS" : 3.0005282180225668,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.3062134896698991,
+        "cpuPercentOfOneCore" : 3.062134896698991,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1092.21875,
+        "physicalFootprintMB" : 182.4854507446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.234375,
+        "second" : 8.000915125012398,
+        "systemGPUDeviceUtilizationPercent" : 2,
+        "systemGPURendererUtilizationPercent" : 1,
+        "systemGPUTilerUtilizationPercent" : 2
+      },
+      {
+        "captureFPS" : 4.999125777770071,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.30382061936253213,
+        "cpuPercentOfOneCore" : 3.0382061936253213,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1092.34375,
+        "physicalFootprintMB" : 182.5010757446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.25,
+        "second" : 9.00109000003431,
+        "systemGPUDeviceUtilizationPercent" : 7,
+        "systemGPURendererUtilizationPercent" : 7,
+        "systemGPUTilerUtilizationPercent" : 7
+      },
+      {
+        "captureFPS" : 2.001615220128193,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.29024421499468916,
+        "cpuPercentOfOneCore" : 2.9024421499468915,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1092.21875,
+        "physicalFootprintMB" : 182.5010757446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.25,
+        "second" : 10.000283041677903,
+        "systemGPUDeviceUtilizationPercent" : 0,
+        "systemGPURendererUtilizationPercent" : 0,
+        "systemGPUTilerUtilizationPercent" : 0
+      },
+      {
+        "captureFPS" : 4.995933726233947,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.29465808953422434,
+        "cpuPercentOfOneCore" : 2.9465808953422434,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1092.34375,
+        "physicalFootprintMB" : 182.5010757446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.25,
+        "second" : 11.001096958352719,
+        "systemGPUDeviceUtilizationPercent" : 4,
+        "systemGPURendererUtilizationPercent" : 4,
+        "systemGPUTilerUtilizationPercent" : 4
+      },
+      {
+        "captureFPS" : 3.0001825111536338,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.28793709951177077,
+        "cpuPercentOfOneCore" : 2.8793709951177076,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1092.21875,
+        "physicalFootprintMB" : 182.5010757446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.25,
+        "second" : 12.001036125002429,
+        "systemGPUDeviceUtilizationPercent" : 2,
+        "systemGPURendererUtilizationPercent" : 2,
+        "systemGPUTilerUtilizationPercent" : 2
+      },
+      {
+        "captureFPS" : 4.000040667079331,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.28384038571053166,
+        "cpuPercentOfOneCore" : 2.8384038571053165,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1092.34375,
+        "physicalFootprintMB" : 182.5010757446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.25,
+        "second" : 13.001025958335958,
+        "systemGPUDeviceUtilizationPercent" : 3,
+        "systemGPURendererUtilizationPercent" : 3,
+        "systemGPUTilerUtilizationPercent" : 3
+      },
+      {
+        "captureFPS" : 2.9998955036591477,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.2979346219459088,
+        "cpuPercentOfOneCore" : 2.9793462194590883,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1092.21875,
+        "physicalFootprintMB" : 182.5010757446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.25,
+        "second" : 14.001060791662894,
+        "systemGPUDeviceUtilizationPercent" : 2,
+        "systemGPURendererUtilizationPercent" : 2,
+        "systemGPUTilerUtilizationPercent" : 2
+      },
+      {
+        "captureFPS" : 1.9997836899691475,
+        "compositeFPS" : 0,
+        "cpuPercentOfAllCores" : 0.29022777368201697,
+        "cpuPercentOfOneCore" : 2.9022777368201695,
+        "fxSourceUpdatesPerSecond" : 0,
+        "gpuInUseSystemMemoryMB" : 1092.21875,
+        "physicalFootprintMB" : 182.5010757446289,
+        "renderFPS" : 0,
+        "residentMemoryMB" : 225.25,
+        "second" : 15.001168958377093,
+        "systemGPUDeviceUtilizationPercent" : 2,
+        "systemGPURendererUtilizationPercent" : 1,
+        "systemGPUTilerUtilizationPercent" : 2
+      }
+    ],
+    "samplingIntervalSeconds" : 1
+  },
+  "pulseDynamics" : {
+    "renderedPulseFinal" : 0,
+    "renderedPulseMaximum" : 0,
+    "renderedPulseMinimum" : 0,
+    "sourceMode" : "externalAudio",
+    "traceSamples" : 0,
+    "triggerCount" : 0,
+    "triggerTimesSeconds" : [
+
+    ],
+    "tuning" : {
+      "attackMs" : 30,
+      "baselineFallMs" : 180,
+      "baselineRiseMs" : 380,
+      "confirmFrames" : 2,
+      "highCutHz" : 110,
+      "hopMs" : 5,
+      "lowCutHz" : 60,
+      "minimumBandRMS" : 0.012,
+      "noiseFloorRiseDbPerSecond" : 0.75,
+      "noiseGateDb" : 8,
+      "peakAlignmentDelayMs" : 45,
+      "refractoryMs" : 160,
+      "releaseMs" : 220,
+      "rmsWindowMs" : 30,
+      "sensitivity" : 1,
+      "warmupMs" : 220
+    }
+  },
+  "refreshRate" : 60,
+  "render" : {
+    "activeRenderSeconds" : 0,
+    "averageFPS" : 0,
+    "captureFramesConsumed" : 0,
+    "displayLinkTicks" : 0,
+    "drawableSize" : [
+      0,
+      0
+    ],
+    "drawablesUnavailable" : 0,
+    "elapsedSeconds" : 15.142668962478638,
+    "framesPresented" : 0,
+    "lastPulse" : 0,
+    "lastSourceSequence" : 0,
+    "observedPulseMaximum" : 0,
+    "observedPulseMinimum" : 0,
+    "targetFPS" : 60
+  },
+  "screenFrame" : [
+    0,
+    0,
+    3008,
+    1692
+  ],
+  "screenPointSize" : [
+    3008,
+    1692
+  ],
+  "stage" : "POC-06",
+  "textureBridge" : {
+    "textureCreations" : 0,
+    "textureFailures" : 0
+  },
+  "window" : {
+    "backingLayerClass" : "CAMetalLayer",
+    "canBecomeKey" : false,
+    "canBecomeMain" : false,
+    "collectionBehaviorRawValue" : 337,
+    "displayLinkAvailable" : true,
+    "frame" : [
+      0,
+      0,
+      3008,
+      1692
+    ],
+    "hasShadow" : false,
+    "ignoresMouseEvents" : true,
+    "isLayerOpaque" : false,
+    "isOnActiveSpace" : true,
+    "isOpaque" : false,
+    "isVisible" : false,
+    "level" : 3,
+    "styleMaskRawValue" : 8,
+    "windowNumber" : 9696
+  }
+}

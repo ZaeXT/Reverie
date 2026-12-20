@@ -1,0 +1,244 @@
+{
+  "checks" : [
+    {
+      "detail" : "256x128, pixelFormat=rgba16Float",
+      "name" : "featureTextureAllocated",
+      "passed" : true
+    },
+    {
+      "detail" : "feature alpha at (48,64)=1.0",
+      "name" : "scharrEdgeDetectedAtBoundary",
+      "passed" : true
+    },
+    {
+      "detail" : "feature alpha rectangle interior=0.0, far outside=0.0",
+      "name" : "edgeMaskZeroOnFlatInterior",
+      "passed" : true
+    },
+    {
+      "detail" : "1.2.0 near-white headroom reduces the white-rectangle highlight to a residual: linear light sum=0.7565918, dark corner=0.0",
+      "name" : "luminanceHighlightExtracted",
+      "passed" : true
+    },
+    {
+      "detail" : "128x64 -> 64x32 -> 32x16",
+      "name" : "bloomPyramidHasThreeScales",
+      "passed" : true
+    },
+    {
+      "detail" : "BGRA at edge, pulse 0.75=[98, 95, 92, 104]",
+      "name" : "overlayEdgeIsTranslucentAndBright",
+      "passed" : true
+    },
+    {
+      "detail" : "BGRA at (2,2), pulse 0.75=[0, 0, 0, 0]",
+      "name" : "overlayFarCornerTransparent",
+      "passed" : true
+    },
+    {
+      "detail" : "BGRA at white rectangle interior=[37, 37, 38, 46]",
+      "name" : "highlightContributesLight",
+      "passed" : true
+    },
+    {
+      "detail" : "all RGBA bytes at pulse=0, ambient off: 0 non-zero bytes",
+      "name" : "zeroPulseAmbientOffFullyTransparent",
+      "passed" : true
+    },
+    {
+      "detail" : "edge alpha 0 -> 104 -> 128",
+      "name" : "pulseRaisesOverlayMonotonically",
+      "passed" : true
+    },
+    {
+      "detail" : "post-process alpha interior=255, edge=255",
+      "name" : "postProcessModeIsOpaque",
+      "passed" : true
+    },
+    {
+      "detail" : "post-process edge BGRA=[255, 255, 254, 255]",
+      "name" : "postProcessModeAddsGlow",
+      "passed" : true
+    },
+    {
+      "detail" : "Metal errors surfaced via MTLCommandBuffer.error",
+      "name" : "noCommandBufferErrors",
+      "passed" : true
+    }
+  ],
+  "measurements" : {
+    "bloomLevelCount" : 3,
+    "edgeAlphaBoundary" : 1,
+    "edgeAlphaFarOutside" : 0,
+    "edgeAlphaRectangleInterior" : 0,
+    "highlightLightSum" : 0.756591796875,
+    "outsideLightSum" : 0,
+    "overlayEdgeAlphaPulse0" : 0,
+    "overlayEdgeAlphaPulse075" : 104,
+    "overlayEdgeAlphaPulse1" : 128,
+    "overlayFarCornerAlpha" : 0,
+    "overlayHighlightInteriorAlpha" : 46,
+    "postProcessInteriorAlpha" : 255
+  },
+  "metalDevice" : "Apple M1 Pro",
+  "moduleConfiguration" : {
+    "ambient" : {
+      "enabled" : false,
+      "level" : 0.18
+    },
+    "audioReactiveExposure" : {
+      "enabled" : true,
+      "overlayEV" : 0.7,
+      "postProcessEV" : 0.35
+    },
+    "chromaticAberration" : {
+      "enabled" : false,
+      "overlayPixelsAtFullPulse" : 2.4,
+      "postProcessPixelsAtFullPulse" : 2.8
+    },
+    "dynamicColorGrading" : {
+      "enabled" : true,
+      "overlayContrast" : 1.04,
+      "overlayPulseSaturation" : 0.26,
+      "overlayPulseWarmth" : 0.08,
+      "overlaySaturation" : 1.22,
+      "overlayTemperature" : 0,
+      "postProcessContrast" : 1.02,
+      "postProcessPulseSaturation" : 0.12,
+      "postProcessPulseWarmth" : 0.05,
+      "postProcessSaturation" : 1.06,
+      "postProcessTemperature" : 0.03
+    },
+    "edgeColorStyle" : {
+      "accentHueDegrees" : 0,
+      "accentStrength" : 1,
+      "backgroundInfluence" : 0.55,
+      "enabled" : true,
+      "originalColorGain" : 1
+    },
+    "highlightExtraction" : {
+      "enabled" : true,
+      "lumaHigh" : 0.97,
+      "lumaLow" : 0.76,
+      "strength" : 0.38
+    },
+    "localAdaptation" : {
+      "brightLuma" : 0.56,
+      "contrastBloomBoost" : 0.08,
+      "contrastEdgeBoost" : 0.14,
+      "contrastHigh" : 0.2,
+      "contrastLow" : 0.035,
+      "darkBloomGain" : 1.25,
+      "darkColorGain" : 1.12,
+      "darkEdgeGain" : 1.25,
+      "darkExposureGain" : 1.1,
+      "darkHighlightGain" : 1.08,
+      "darkLuma" : 0.16,
+      "enabled" : true,
+      "lightBloomGain" : 0.24,
+      "lightColorGain" : 0.56,
+      "lightEdgeGain" : 0.56,
+      "lightExposureGain" : 0.24,
+      "lightHighlightGain" : 0.06,
+      "midLuma" : 0.48,
+      "saturationColorBoost" : 0.14,
+      "saturationHigh" : 0.55,
+      "saturationLow" : 0.1,
+      "strength" : 1,
+      "whiteBloomGain" : 0.02,
+      "whiteColorGain" : 0.42,
+      "whiteEdgeGain" : 0.58,
+      "whiteExposureGain" : 0.04,
+      "whiteHighlightGain" : 0,
+      "whiteLuma" : 0.9
+    },
+    "modulePulseResponse" : {
+      "bloom" : {
+        "attackSeconds" : 0.045,
+        "ceiling" : 1,
+        "exponent" : 1.1,
+        "releaseSeconds" : 0.17,
+        "softness" : 0.15,
+        "threshold" : 0
+      },
+      "chromatic" : {
+        "attackSeconds" : 0.01,
+        "ceiling" : 1,
+        "exponent" : 1,
+        "releaseSeconds" : 0.08,
+        "softness" : 0.22,
+        "threshold" : 0.55
+      },
+      "edge" : {
+        "attackSeconds" : 0.01,
+        "ceiling" : 1,
+        "exponent" : 0.72,
+        "releaseSeconds" : 0.07,
+        "softness" : 0.15,
+        "threshold" : 0.02
+      },
+      "exposure" : {
+        "attackSeconds" : 0.018,
+        "ceiling" : 1,
+        "exponent" : 1.8,
+        "releaseSeconds" : 0.06,
+        "softness" : 0.15,
+        "threshold" : 0
+      },
+      "grading" : {
+        "attackSeconds" : 0.14,
+        "ceiling" : 1,
+        "exponent" : 1,
+        "releaseSeconds" : 0.36,
+        "softness" : 0.2,
+        "threshold" : 0.05
+      }
+    },
+    "motionSuppression" : {
+      "differenceHigh" : 0.03,
+      "differenceLow" : 0.008,
+      "dilationTexels" : 8,
+      "enabled" : true,
+      "strength" : 1
+    },
+    "multiScaleBloom" : {
+      "enabled" : true,
+      "strength" : 1.1,
+      "weightFine" : 0.45,
+      "weightMid" : 0.33,
+      "weightWide" : 0.22
+    },
+    "overlayBlend" : {
+      "edgeOpacity" : 0.5,
+      "glowOpacity" : 0.3,
+      "maxAlpha" : 0.6,
+      "toneScale" : 1.8
+    },
+    "performance" : {
+      "adaptiveQuality" : true,
+      "gpuHighWaterMs" : 9,
+      "gpuLowWaterMs" : 7,
+      "minimumHoldSeconds" : 2.5,
+      "mode" : "balanced",
+      "recoveryHoldSeconds" : 4
+    },
+    "postProcessEffectStrength" : 0.55,
+    "schemaVersion" : 3,
+    "sourceColorAwareEdgeGlow" : {
+      "colorSampleRadiusPixels" : 10,
+      "coolAccent" : 0.14,
+      "enabled" : true,
+      "highThreshold" : 0.2,
+      "lowThreshold" : 0.055,
+      "neighborColorMix" : 0.85,
+      "saturationBoost" : 1.65,
+      "sourceMix" : 0.88
+    }
+  },
+  "passed" : true,
+  "sourceSize" : [
+    256,
+    128
+  ],
+  "stage" : "POC-03-GPU"
+}

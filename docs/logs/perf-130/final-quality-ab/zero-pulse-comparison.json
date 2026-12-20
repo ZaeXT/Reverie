@@ -1,0 +1,28 @@
+{
+  "changedFractionOver2" : 0.00010601918054822115,
+  "comparedPixels" : 9413391,
+  "cropFraction" : [
+    0.02,
+    0.12,
+    0.69999999999999996,
+    0.80000000000000004
+  ],
+  "height" : 3384,
+  "maxChannelDifference" : 5,
+  "maxLumaDelta" : 1.4304000000000201,
+  "meanAbsoluteChannelDifference" : 0.0017166325432921392,
+  "meanLumaDelta" : 0.00090820589519731139,
+  "minLumaDelta" : -1.4304000000000201,
+  "mode" : "zero",
+  "offImage" : "off.png",
+  "offMeanLuma" : 47.131845718938003,
+  "onImage" : "on-zero.png",
+  "onMeanLuma" : 47.132753924830382,
+  "passed" : true,
+  "pixelsDifferentOver1" : 11385,
+  "pixelsDifferentOver2" : 998,
+  "scharrEnergyOff" : 2.6642099794704093,
+  "scharrEnergyOn" : 2.6641813552570217,
+  "sharpnessRatioOnOverOff" : 0.99998925602200728,
+  "width" : 6016
+}

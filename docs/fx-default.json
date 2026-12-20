@@ -131,6 +131,14 @@
     "maxAlpha" : 0.6,
     "toneScale" : 1.8
   },
+  "performance" : {
+    "adaptiveQuality" : true,
+    "gpuHighWaterMs" : 9,
+    "gpuLowWaterMs" : 7,
+    "minimumHoldSeconds" : 2.5,
+    "mode" : "balanced",
+    "recoveryHoldSeconds" : 4
+  },
   "postProcessEffectStrength" : 0.55,
   "schemaVersion" : 3,
   "sourceColorAwareEdgeGlow" : {

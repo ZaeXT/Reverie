@@ -34,7 +34,11 @@ enum VisualPresetChoice: String, CaseIterable, Identifiable {
     }
 
     static func match(_ configuration: PulseFXConfiguration) -> VisualPresetChoice {
-        for preset in VisualPreset.allCases where preset.configuration() == configuration {
+        // Performance mode is orthogonal to the four visual presets. Ignore
+        // it while deciding whether the visual parameters still match a preset.
+        var visualConfiguration = configuration
+        visualConfiguration.performance = PerformanceSettings()
+        for preset in VisualPreset.allCases where preset.configuration() == visualConfiguration {
             switch preset {
             case .balanced: return .balanced
             case .darkNeon: return .darkNeon
@@ -258,7 +262,8 @@ final class VisualSettingsModel: ObservableObject {
     }
 
     private func applyPreset(_ preset: VisualPreset, status: String) {
-        let next = preset.configuration()
+        var next = preset.configuration()
+        next.performance = configuration.performance
         configuration = next
         presetChoice = VisualPresetChoice.match(next)
         statusMessage = status

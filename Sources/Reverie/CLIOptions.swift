@@ -50,6 +50,7 @@ struct CLIOptions {
     let ambientOverride: Bool?
     let motionSuppressionOverride: Bool?
     let effectsOff: Bool
+    let startEffectsOff: Bool
     let demoCanvasStatic: Bool
     let fxQualitySelfTest: Bool
     let fxPresetQualitySelfTest: Bool
@@ -57,6 +58,7 @@ struct CLIOptions {
     let pulseOverride: Double?
     let presetName: String?
     let debugView: String?
+    let performanceMode: PerformanceMode?
     let ignoreUserSettings: Bool
     let openVisualSettings: Bool
     let showHelp: Bool
@@ -133,6 +135,9 @@ struct CLIOptions {
                          Toggle dirty-region ghost suppression (default on).
       --effects-off      Quality-test baseline: show only the demo canvas,
                          without an overlay or screen capture.
+      --start-effects-off
+                         Start the running app with Effect off (overlay hidden,
+                         capture/audio still running); for performance tests.
       --demo-canvas-static
                          Freeze the controlled canvas for deterministic still A/B.
       --fx-quality-self-test
@@ -142,6 +147,10 @@ struct CLIOptions {
                          overriding the audio/fixed-beat source.
       --preset NAME      Visual preset: balanced (default), dark-neon,
                          light-adaptive, immersive. Cannot be combined with --config.
+      --performance-mode MODE
+                         Workload mode independent of the visual preset:
+                         performance, balanced (default) or quality.
+                         Balanced adapts with hysteresis; Quality never degrades.
       --debug-view MODE  Opt-in diagnostic overlay: luminance (local luma map),
                          adaptation (R=dark weight,G=contrast,B=bright weight),
                          edge, bloom, light or motion. Opaque; not normal mode.
@@ -188,6 +197,7 @@ struct CLIOptions {
         var ambientOverride: Bool?
         var motionSuppressionOverride: Bool?
         var effectsOff = false
+        var startEffectsOff = false
         var demoCanvasStatic = false
         var fxQualitySelfTest = false
         var fxPresetQualitySelfTest = false
@@ -195,6 +205,7 @@ struct CLIOptions {
         var pulseOverride: Double?
         var presetName: String?
         var debugView: String?
+        var performanceMode: PerformanceMode?
         var ignoreUserSettings = false
         var openVisualSettings = false
         var showHelp = false
@@ -350,6 +361,9 @@ struct CLIOptions {
             case "--effects-off":
                 effectsOff = true
                 index += 1
+            case "--start-effects-off":
+                startEffectsOff = true
+                index += 1
             case "--demo-canvas-static":
                 demoCanvasStatic = true
                 index += 1
@@ -387,6 +401,13 @@ struct CLIOptions {
                 }
                 debugView = arguments[index]
                 index += 1
+            case "--performance-mode":
+                index += 1
+                guard index < arguments.count, let selected = PerformanceMode(rawValue: arguments[index]) else {
+                    throw CLIError.invalidValue("--performance-mode requires one of: performance, balanced, quality")
+                }
+                performanceMode = selected
+                index += 1
             case "--ignore-user-settings":
                 ignoreUserSettings = true
                 index += 1
@@ -399,7 +420,7 @@ struct CLIOptions {
         }
 
         if showHelp {
-            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, captureFPSExplicit: captureFPSExplicit, captureScaleExplicit: captureScaleExplicit, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: true)
+            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, captureFPSExplicit: captureFPSExplicit, captureScaleExplicit: captureScaleExplicit, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, startEffectsOff: startEffectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, performanceMode: performanceMode, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: true)
         }
 
         let selectedStage = stage ?? defaultStage
@@ -410,7 +431,7 @@ struct CLIOptions {
             throw CLIError.invalidValue("stage \(selectedStage) is not implemented yet; max implemented stage is \(maxImplementedStage)")
         }
 
-        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, captureFPSExplicit: captureFPSExplicit, captureScaleExplicit: captureScaleExplicit, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: false)
+        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, audioOverrides: audioOverrides, excludedAudioAppNames: excludedAudioAppNames, tuningProbe: tuningProbe, captureFPS: captureFPS, captureScale: captureScale, captureFPSExplicit: captureFPSExplicit, captureScaleExplicit: captureScaleExplicit, fxDisabledModules: fxDisabledModules, ambientOverride: ambientOverride, motionSuppressionOverride: motionSuppressionOverride, effectsOff: effectsOff, startEffectsOff: startEffectsOff, demoCanvasStatic: demoCanvasStatic, fxQualitySelfTest: fxQualitySelfTest, fxPresetQualitySelfTest: fxPresetQualitySelfTest, debugDumpDir: debugDumpDir, pulseOverride: pulseOverride, presetName: presetName, debugView: debugView, performanceMode: performanceMode, ignoreUserSettings: ignoreUserSettings, openVisualSettings: openVisualSettings, showHelp: false)
     }
 }
 

@@ -5,6 +5,7 @@ import QuartzCore
 
 struct PerformanceContext {
     let framesPresented: Int
+    let activeRenderTicks: Int
     let captureSubmitted: Int
     let fxSourceUpdates: Int
     let fxCompositeFrames: Int
@@ -23,6 +24,7 @@ struct PerformanceSample: Codable {
     let systemGPUTilerUtilizationPercent: Double?
     let gpuInUseSystemMemoryMB: Double?
     let renderFPS: Double
+    let activeRenderFPS: Double
     let captureFPS: Double
     let compositeFPS: Double
     let fxSourceUpdatesPerSecond: Double
@@ -49,6 +51,8 @@ struct PerformanceSummary: Codable {
     let averageGpuInUseSystemMemoryMB: Double?
     let averageRenderFPS: Double
     let minRenderFPS: Double
+    let averageActiveRenderFPS: Double
+    let minActiveRenderFPS: Double
     let averageCaptureFPS: Double
     let minCaptureFPS: Double
     let averageCompositeFPS: Double
@@ -214,6 +218,7 @@ final class PerformanceMonitor {
             systemGPUTilerUtilizationPercent: gpu.tilerPercent,
             gpuInUseSystemMemoryMB: gpu.inUseSystemMemoryMB,
             renderFPS: Double(context.framesPresented - previousContext.framesPresented) / dt,
+            activeRenderFPS: Double(context.activeRenderTicks - previousContext.activeRenderTicks) / dt,
             captureFPS: Double(context.captureSubmitted - previousContext.captureSubmitted) / dt,
             compositeFPS: Double(context.fxCompositeFrames - previousContext.fxCompositeFrames) / dt,
             fxSourceUpdatesPerSecond: Double(context.fxSourceUpdates - previousContext.fxSourceUpdates) / dt,
@@ -234,6 +239,9 @@ final class PerformanceMonitor {
         let gpuDevice = samples.compactMap(\.systemGPUDeviceUtilizationPercent)
         let gpuMemory = samples.compactMap(\.gpuInUseSystemMemoryMB)
         let renderFPS = samples.map(\.renderFPS)
+        // Idle-skipped seconds have zero active ticks; exclude them so this
+        // metric measures smoothness during active seconds only.
+        let activeRenderFPS = samples.map(\.activeRenderFPS).filter { $0 > 0 }
         let captureFPS = samples.map(\.captureFPS)
         let compositeFPS = samples.map(\.compositeFPS)
         let gpuMs = samples.compactMap(\.gpuCommandAverageMs)
@@ -270,11 +278,15 @@ final class PerformanceMonitor {
             averageGpuInUseSystemMemoryMB: gpuMemory.isEmpty ? nil : average(gpuMemory),
             averageRenderFPS: average(renderFPS),
             minRenderFPS: renderFPS.min() ?? 0,
+            averageActiveRenderFPS: average(activeRenderFPS),
+            minActiveRenderFPS: activeRenderFPS.min() ?? 0,
             averageCaptureFPS: average(captureFPS),
             minCaptureFPS: captureFPS.min() ?? 0,
             averageCompositeFPS: average(compositeFPS),
             averageGPUTimePerCommandBufferMs: gpuMs.isEmpty ? nil : average(gpuMs),
-            notes: notes
+            notes: notes + [
+                "activeRenderFPS counts display-link ticks that were not idle-skipped; it measures smoothness while visuals are active. renderFPS counts only presented drawables and therefore includes idle/steady-state presentation skips."
+            ]
         )
     }
 }

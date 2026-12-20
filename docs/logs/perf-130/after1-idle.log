@@ -1,0 +1,26 @@
+2026-12-20T14:20:18.430Z [INFO] Loaded visual preset Balanced (balanced)
+2026-12-20T14:20:18.430Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T14:20:18.430Z [INFO] Reverie 1.2.8 (build 16); options: stage=6 duration=20.0 postProcess=false captureFPS=60 captureScale=1.0 ambient=false motionSuppression=true fxDisabled=[]
+2026-12-20T14:20:18.653Z [INFO] Reverie stage 6 launching; bundle=com.reverie.Reverie pid=29473
+2026-12-20T14:20:18.669Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=6016x3384 refresh=60.0Hz
+2026-12-20T14:20:18.773Z [INFO] Demo canvas shown (static): window=9578
+2026-12-20T14:20:18.877Z [INFO] Overlay shown: window=9577 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0 pulseSource=externalAudio
+2026-12-20T14:20:18.877Z [INFO] Starting ScreenCaptureKit stream with 6016x3384@60, excluding windows [9577]
+2026-12-20T14:20:18.877Z [INFO] Performance monitor started (1 Hz samples; stage 6)
+2026-12-20T14:20:18.892Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T14:20:19.164Z [INFO] SCShareableContent attempts=2: displays=1 windows=31 ownProcessWindows=[9577, 9578] matchedExclusions=[9577] ownApp=Reverie exceptionWindows=[9578]
+2026-12-20T14:20:19.164Z [INFO] Application-isolation capture filter: excluding apps ["Reverie", "音乐"] excepting windows [9578]
+2026-12-20T14:20:19.465Z [INFO] DirtyRects sample 1: count=0 rects=[] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:20:19.467Z [INFO] First captured frame analyzed: size=6016x3384 magentaProbeMatches=0/141564 ratio=0.000000
+2026-12-20T14:20:19.481Z [INFO] DirtyRects sample 2: count=5 rects=["{{4624, 0}, {48, 6}}", "{{4476, 6}, {122, 48}}", "{{4624, 6}, {48, 48}}", "{{4624, 54}, {48, 6}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:20:19.493Z [INFO] DirtyRects sample 3: count=9 rects=["{{4624, 0}, {48, 6}}", "{{4476, 6}, {120, 48}}", "{{4624, 6}, {48, 48}}", "{{4624, 54}, {48, 6}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:20:19.510Z [INFO] DirtyRects sample 4: count=7 rects=["{{4624, 0}, {48, 6}}", "{{4476, 6}, {122, 48}}", "{{4624, 6}, {48, 48}}", "{{4624, 54}, {48, 6}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:20:19.529Z [INFO] Screen capture started in 0.652s: display=2 output=6016x3384@60 cursor=false strategy=excludingApplications exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T14:20:19.529Z [INFO] Capture ready: output=6016x3384@60 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.652s
+2026-12-20T14:20:38.885Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T14:20:38.885Z [INFO] Reverie terminating
+2026-12-20T14:20:38.916Z [INFO] Screen capture stopped cleanly
+2026-12-20T14:20:38.916Z [INFO] Performance summary: samples=20 avgRenderFPS=0.05 minRenderFPS=0.00 avgCaptureFPS=15.75 avgCPUoneCore=4.2% peakCPU=21.5% avgFootprint=266.9MB peakFootprint=288.2MB avgSystemGPU=17.8% avgGPUCommand=-1.00ms
+2026-12-20T14:20:38.919Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/perf-130/after1-idle.json (passed=false)
+2026-12-20T14:20:38.919Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T14:20:38.921Z [INFO] Reverie cleanup complete

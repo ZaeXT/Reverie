@@ -92,6 +92,12 @@ do {
     if let motion = options.motionSuppressionOverride {
         fxConfiguration.motionSuppression.enabled = motion
     }
+    if let performanceMode = options.performanceMode {
+        fxConfiguration.performance.mode = performanceMode
+    }
+    if let performanceMode = options.performanceMode {
+        PulseLog.shared.info("Performance mode override: \(performanceMode.rawValue) (independent of visual preset)")
+    }
 
     var audioTuning = AudioResponseTuning()
     if let tuningPath = options.audioOverrides.tuningPath {

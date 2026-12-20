@@ -4,7 +4,7 @@ Reverie 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptureK
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.8 (build 16)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.9 (build 17)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
@@ -20,6 +20,10 @@ Swift 包/模块/源码目录/测试目标改为 `Reverie`、`ReverieCore`、`Re
 **Bundle ID 改变后 macOS 会把 app 视为新身份，需在「屏幕与系统音频录制」里重新授权 Reverie。**
 1.2.8 把帧率上限从 60 提升到 **120 FPS**：`captureFPS` / `--capture-fps` 支持 15–120；
 显示链路目标跟随显示器刷新率（最高 120Hz）。当前显示器若是 60Hz，120 设置仍只能以 60Hz 呈现。
+1.2.9 **1.2.2 性能与能耗专项**：Idle 透明后跳过全部渲染/源特征计算，GPU static-frame
+复用，Ambient 稳态跳过重复 composite，双 drawable（6K 约 −81 MB），并新增独立于视觉预设的
+`--performance-mode performance|balanced|quality` 与带滞回的自适应质量。详见
+[docs/quality/1.2.2-PERFORMANCE-REPORT.md](docs/quality/1.2.2-PERFORMANCE-REPORT.md)。
 第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
@@ -42,7 +46,7 @@ cd /Users/akaze/Pulse
 # Release 构建 → 组装 .app → 签名 → codesign --verify
 ./scripts/build-app.sh
 
-# 38 个核心单元测试（Swift Testing/XCTest，无第三方依赖）
+# 43 个核心单元测试（Swift Testing/XCTest，无第三方依赖）
 ./scripts/test.sh
 
 # 画质回归自测：零脉冲严格透明、ambient、六模块 A/B、滚动/移动/切换运动抑制
@@ -228,6 +232,10 @@ Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（�
 `~/Library/Application Support/Reverie/visual-settings.json`，普通启动时在无
 `--config` / `--preset` 的情况下自动载入（见 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)）。
 
+1.2.9 新增：`--performance-mode MODE`（`performance` / `balanced` 默认 / `quality`，独立于
+`--preset`，亦可写入 config 的 `performance` 对象）；`--start-effects-off`（测量用：启动后
+立即关闭 Effect，保留 capture/audio）。Idle/静态/Ambient 跳过默认开启，不需要 CLI。
+
 ## 4. 目录结构
 
 ```text
@@ -236,6 +244,7 @@ Sources/ReverieCore/               纯算法核心（可单测）
   AppConstants.swift                 稳定 Bundle ID / 版本 / 初始值
   DisplayGeometry.swift              原生→采集偶数尺寸
   CaptureSettings.swift             采集 FPS/比例设置（1.2.8 起 15–120，0.25–1.0×）
+  PerformancePolicy.swift           1.2.9 性能模式、自适应质量状态机（hysteresis/hold/recovery）
   PulseFXConfiguration.swift         六个 FX 模块独立 JSON 参数
   EdgeMath.swift                     Scharr / 阈值 / alpha 参考数学
   PulseEnvelope.swift                旧版包络/内部定时（POC-01/02 纹样）
@@ -268,7 +277,7 @@ Sources/Reverie/                    AppKit / Metal / SCK 可执行目标
   VisualSettingsView.swift          七页实时配置界面（预设/采集/模块/亮度/边缘色彩/脉冲/音频响应）
   VisualSettingsPersistence.swift   UI 启动默认（visual-settings.json + audio-response.json）
   Resources/Info.plist, Reverie.entitlements
-Tests/ReverieCoreTests/             38 个 XCTest
+Tests/ReverieCoreTests/             43 个 XCTest
 scripts/build-app.sh, run-app.sh, test.sh
 scripts/quality-ab-test.sh, image-quality-compare.swift  live OFF/ON 画质对比
 scripts/preset-live-capture.sh       1.2.0 四预设 live 受控画布截图
@@ -277,6 +286,7 @@ docs/quality/QUALITY-REPORT.md        1.1.0 画质根因/证据/修复/对比报
 docs/quality/1.2.0-REPORT.md          1.2.0 自适应算法/预设/测试/性能回归报告
 docs/VISUAL-PRESETS.md                四预设与全部新参数的视觉配置指南
 docs/VISUAL-SETTINGS-UI.md            1.2.1/1.2.2 实时配置界面（含 Audio Response）说明与验证
+docs/quality/1.2.2-PERFORMANCE-REPORT.md  1.2.9 性能/能耗专项报告（基线、优化、回归、边界）
 docs/presets/*.json                   四个完整 schema3 预设配置
 docs/quality/evidence/                画质证据图（OFF/ON、运动、预设 contact sheet、debug/）
 docs/quality/evidence/ui/             1.2.1 设置窗口截图（预设/局部亮度/边缘与色彩）
@@ -306,7 +316,7 @@ docs/logs/                            每阶段 JSON / 日志 / CSV / 性能采�
   **零脉冲 OFF/ON 在 9,413,391 个像素上 0 像素不同；pulse=1 的 Scharr 清晰度比 1.25、
   平均亮度 +1.39/255、无变暗/糊化。** 60×1.0 默认稳态：render 60.00 / capture 54.93 FPS；
   全矩阵与逐模块 A/B 见 [QUALITY-REPORT](docs/quality/QUALITY-REPORT.md)。
-- **单测**：38/38 通过；`--fx-quality-self-test` 12/12；`--fx-preset-self-test` 11/11；
+- **单测**：43/43 通过；`--fx-quality-self-test` 12/12；`--fx-preset-self-test` 11/11；
   1.2.0 GPU 自检 13/13；1.1.0 GPU 自检 13/13；
   POC-01 overlay 合成点击 1/1 命中下方窗口。
 - **排除**：洋红探针 0/35,391 匹配；SCK 枚举自身窗口后显式 `excludingWindows`，捕获 dump 无 overlay。

@@ -38,6 +38,11 @@ struct RenderStatistics {
     var dirtyAreaFractionTotal: Double = 0
     var lastDirtyRectCount: Int = 0
     var lastDirtyAreaFraction: Double = 0
+    var activeDisplayLinkTicks: Int = 0
+    var idleRenderSkips: Int = 0
+    var idleClearFrames: Int = 0
+    var fxStaticSourceReuseFrames: Int = 0
+    var compositeRenderSkips: Int = 0
 }
 
 enum OverlayRenderMode {
@@ -89,6 +94,20 @@ struct FXRenderInspection: Codable {
     let motionSuppression: MotionSuppressionInspection
     let debugView: String?
     let modulePulseState: ModulePulseState
+    let idleRenderSkips: Int
+    let idleClearFrames: Int
+    let staticSourceReuseFrames: Int
+    let compositeRenderSkips: Int
+    let adaptiveQuality: AdaptiveQualityInspection
+}
+
+struct AdaptiveQualityInspection: Codable {
+    let mode: String
+    let adaptiveQualityEnabled: Bool
+    let workloadLevel: Int
+    let transitions: Int
+    let luminanceStatsStride: Int
+    let bloomUpdateStride: Int
 }
 
 struct MotionSuppressionInspection: Codable {
@@ -131,10 +150,33 @@ final class OverlayRenderer {
                 pulseMapper = ModulePulseMapper(configuration: fxConfiguration.modulePulseResponse)
                 lastRenderTimestamp = nil
             }
+            if oldValue != fxConfiguration {
+                needsFXUpdate = true
+                fxProcessor.resetStaticSourceReuse()
+                renderConfigRevision += 1
+                if oldValue.performance != fxConfiguration.performance {
+                    qualityController = AdaptiveQualityController(mode: fxConfiguration.performance.mode)
+                    resetQualityWindow()
+                }
+            }
         }
     }
-    var postProcessMode = false
-    var debugView: FXDebugView = .off
+    var postProcessMode = false {
+        didSet {
+            if oldValue != postProcessMode {
+                needsFXUpdate = true
+                renderConfigRevision += 1
+            }
+        }
+    }
+    var debugView: FXDebugView = .off {
+        didSet {
+            if oldValue != debugView {
+                needsFXUpdate = true
+                renderConfigRevision += 1
+            }
+        }
+    }
 
     private(set) var statistics = RenderStatistics()
     private var currentSourceCVTexture: CVMetalTexture?
@@ -147,6 +189,19 @@ final class OverlayRenderer {
     private var pulseMapper = ModulePulseMapper(configuration: ModulePulseResponse())
     private var lastRenderTimestamp: CFTimeInterval?
     private var lastModulePulses: ModulePulseState = .zero
+    private var idleScreenTransparent = false
+    private var idleTransparentSize = CGSize.zero
+    private var wasIdle = false
+    private var renderConfigRevision = 0
+    private var lastCompositedPulse: Float?
+    private var lastCompositedModules: ModulePulseState?
+    private var lastCompositedConfigRevision: Int?
+    private var qualityController = AdaptiveQualityController(mode: .balanced)
+    private var qualityWindowBaselineSamples = 0
+    private var qualityWindowBaselineMs: Double = 0
+    private var lastQualityWindowTime: CFTimeInterval = 0
+    private var lastQualityWindowGPUMs: Double?
+    private let log = PulseLog.shared
 
     private let gpuErrorLock = NSLock()
     private var gpuCommandErrors = 0
@@ -203,6 +258,10 @@ final class OverlayRenderer {
         layer.pixelFormat = .bgra8Unorm
         layer.framebufferOnly = true
         layer.isOpaque = false
+        // Keep double-buffering (instead of the default three drawables): one
+        // fewer 6016×3384 BGRA drawable saves ~81 MB of physical footprint at
+        // 6K while still covering the ~8–10 ms GPU frame time.
+        layer.maximumDrawableCount = 2
         layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         layer.presentsWithTransaction = false
     }
@@ -210,16 +269,6 @@ final class OverlayRenderer {
     func render(pulse: Double, at timestamp: CFTimeInterval) {
         statistics.displayLinkTicks += 1
         consumeLatestCaptureFrame()
-
-        let size = layer.drawableSize
-        guard size.width > 0, size.height > 0, let drawable = layer.nextDrawable() else {
-            statistics.drawablesUnavailable += 1
-            return
-        }
-        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
-            statistics.drawablesUnavailable += 1
-            return
-        }
 
         let clampedPulse = Float(min(max(pulse, 0), 1))
         let deltaTime: Float
@@ -231,6 +280,40 @@ final class OverlayRenderer {
         lastRenderTimestamp = timestamp
         let modulePulses = pulseMapper.update(rawPulse: clampedPulse, deltaTime: deltaTime)
         lastModulePulses = modulePulses
+
+        // Idle: with Ambient off and no visual module activity the overlay is
+        // byte-exact transparent. Present one transparent clear frame (only
+        // when the previous presentation was not already transparent), then
+        // skip drawable acquisition, feature processing and the full-screen
+        // composite until a pulse/ambient change makes output visible again.
+        // Source capture and audio analysis continue unchanged.
+        if renderMode == .edgeDetection, !postProcessMode, debugView == .off,
+           isVisuallyIdle(modulePulses: modulePulses) {
+            wasIdle = true
+            renderIdleClearIfNeeded(at: timestamp)
+            return
+        }
+        let returningFromIdle = wasIdle
+        wasIdle = false
+        if returningFromIdle {
+            needsFXUpdate = true
+            fxProcessor.resetStaticSourceReuse()
+            resetQualityWindow()
+        }
+        statistics.activeDisplayLinkTicks += 1
+        idleScreenTransparent = false
+
+        let size = layer.drawableSize
+        guard size.width > 0, size.height > 0, let drawable = layer.nextDrawable() else {
+            statistics.drawablesUnavailable += 1
+            return
+        }
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+            statistics.drawablesUnavailable += 1
+            return
+        }
+        updateAdaptiveQuality(at: timestamp)
+        var shouldPresentDrawable = true
 
         switch renderMode {
         case .testPattern:
@@ -256,15 +339,24 @@ final class OverlayRenderer {
         case .edgeDetection:
             var updatedFXThisTick = false
             if needsFXUpdate, let sourceTexture = currentSourceTexture {
-                if fxProcessor.encodeSourceUpdate(
+                let outcome = fxProcessor.encodeSourceUpdateWithStaticReuse(
                     sourceTexture: sourceTexture,
                     commandBuffer: commandBuffer,
-                    configuration: fxConfiguration
-                ) {
+                    configuration: fxConfiguration,
+                    allowStaticReuse: !postProcessMode && debugView == .off,
+                    workloadLevel: qualityController.level
+                )
+                switch outcome {
+                case .fullUpdate:
                     needsFXUpdate = false
                     fxStateValid = true
                     updatedFXThisTick = true
                     statistics.fxSourceUpdates += 1
+                case .reusedStaticSource:
+                    needsFXUpdate = false
+                    statistics.fxStaticSourceReuseFrames += 1
+                case .failed:
+                    break
                 }
             }
 
@@ -280,6 +372,16 @@ final class OverlayRenderer {
                         configuration: fxConfiguration
                     )
                     composited = debugRendered
+                } else if lastCompositedConfigRevision == renderConfigRevision,
+                          lastCompositedPulse == clampedPulse,
+                          lastCompositedModules == modulePulses,
+                          !updatedFXThisTick {
+                    // No new source features, no pulse/ambient change and no
+                    // configuration change: the previous drawable is still the
+                    // correct image (steady Ambient / held pulse state). Reuse
+                    // it instead of running another full-screen composite.
+                    shouldPresentDrawable = false
+                    statistics.compositeRenderSkips += 1
                 } else {
                     composited = fxProcessor.encodeComposite(
                         commandBuffer: commandBuffer,
@@ -295,11 +397,16 @@ final class OverlayRenderer {
             }
 
             if !composited {
-                encodeClearPass(commandBuffer: commandBuffer, target: drawable.texture)
+                if shouldPresentDrawable {
+                    encodeClearPass(commandBuffer: commandBuffer, target: drawable.texture)
+                }
             } else if debugRendered {
                 statistics.debugViewFrames += 1
             } else {
                 statistics.fxCompositeFrames += 1
+                lastCompositedPulse = clampedPulse
+                lastCompositedModules = modulePulses
+                lastCompositedConfigRevision = renderConfigRevision
                 if !updatedFXThisTick {
                     statistics.fxCachedReuseFrames += 1
                 }
@@ -334,11 +441,59 @@ final class OverlayRenderer {
                 self?.recordGPUTime(gpuMs)
             }
         }
-        commandBuffer.present(drawable)
+        if shouldPresentDrawable {
+            commandBuffer.present(drawable)
+        }
         commandBuffer.commit()
+        guard shouldPresentDrawable else { return }
 
         statistics.framesPresented += 1
         statistics.lastPulse = Double(clampedPulse)
+        statistics.lastDrawableSize = size
+        if statistics.firstFrameTime == nil {
+            statistics.firstFrameTime = timestamp
+        }
+        statistics.lastFrameTime = timestamp
+    }
+
+    private func isVisuallyIdle(modulePulses: ModulePulseState) -> Bool {
+        let ambientLevel = fxConfiguration.ambient.enabled
+            ? min(max(fxConfiguration.ambient.level, 0), 0.8)
+            : 0
+        func activity(_ pulse: Float) -> Float {
+            ambientLevel + (1 - ambientLevel) * pulse
+        }
+        let maxActivity = max(activity(modulePulses.edge),
+                              max(activity(modulePulses.bloom), activity(modulePulses.exposure)))
+        return maxActivity <= 0.00001
+    }
+
+    private func renderIdleClearIfNeeded(at timestamp: CFTimeInterval) {
+        let size = layer.drawableSize
+        if idleScreenTransparent, idleTransparentSize == size {
+            statistics.idleRenderSkips += 1
+            return
+        }
+        guard size.width > 0, size.height > 0, let drawable = layer.nextDrawable() else {
+            statistics.drawablesUnavailable += 1
+            return
+        }
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
+            statistics.drawablesUnavailable += 1
+            return
+        }
+        encodeClearPass(commandBuffer: commandBuffer, target: drawable.texture)
+        commandBuffer.label = "Reverie Idle Clear"
+        commandBuffer.addCompletedHandler { [weak self] buffer in
+            if let error = buffer.error { self?.recordGPUError(error.localizedDescription) }
+        }
+        commandBuffer.present(drawable)
+        commandBuffer.commit()
+        idleScreenTransparent = true
+        idleTransparentSize = size
+        statistics.idleClearFrames += 1
+        statistics.framesPresented += 1
+        statistics.lastPulse = 0
         statistics.lastDrawableSize = size
         if statistics.firstFrameTime == nil {
             statistics.firstFrameTime = timestamp
@@ -534,7 +689,19 @@ final class OverlayRenderer {
                     ? statistics.dirtyAreaFractionTotal / Double(statistics.motionFrameCount) : 0
             ),
             debugView: debugView == .off ? nil : debugView.rawValue,
-            modulePulseState: lastModulePulses
+            modulePulseState: lastModulePulses,
+            idleRenderSkips: statistics.idleRenderSkips,
+            idleClearFrames: statistics.idleClearFrames,
+            staticSourceReuseFrames: statistics.fxStaticSourceReuseFrames
+            , compositeRenderSkips: statistics.compositeRenderSkips,
+            adaptiveQuality: AdaptiveQualityInspection(
+                mode: fxConfiguration.performance.mode.rawValue,
+                adaptiveQualityEnabled: fxConfiguration.performance.adaptiveQuality,
+                workloadLevel: qualityController.level,
+                transitions: qualityController.transitions,
+                luminanceStatsStride: qualityController.luminanceStatsStride,
+                bloomUpdateStride: qualityController.bloomUpdateStride
+            )
         )
     }
 
@@ -542,6 +709,41 @@ final class OverlayRenderer {
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return }
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
+    }
+
+    private func resetQualityWindow() {
+        let snapshot = gpuTimingSnapshot()
+        qualityWindowBaselineSamples = snapshot.samples
+        qualityWindowBaselineMs = snapshot.totalMs
+        lastQualityWindowTime = 0
+        lastQualityWindowGPUMs = nil
+    }
+
+    private func updateAdaptiveQuality(at timestamp: CFTimeInterval) {
+        let snapshot = gpuTimingSnapshot()
+        if lastQualityWindowTime == 0 {
+            lastQualityWindowTime = timestamp
+            qualityWindowBaselineSamples = snapshot.samples
+            qualityWindowBaselineMs = snapshot.totalMs
+        } else if timestamp - lastQualityWindowTime >= 0.5 {
+            let deltaSamples = snapshot.samples - qualityWindowBaselineSamples
+            let deltaMs = snapshot.totalMs - qualityWindowBaselineMs
+            lastQualityWindowGPUMs = deltaSamples > 0 ? deltaMs / Double(deltaSamples) : nil
+            qualityWindowBaselineSamples = snapshot.samples
+            qualityWindowBaselineMs = snapshot.totalMs
+            lastQualityWindowTime = timestamp
+        }
+        let previousLevel = qualityController.level
+        qualityController.update(
+            mode: fxConfiguration.performance.mode,
+            settings: fxConfiguration.performance,
+            averageGPUMs: lastQualityWindowGPUMs,
+            timestamp: timestamp
+        )
+        if qualityController.level != previousLevel {
+            let detail = lastQualityWindowGPUMs.map { String(format: "%.2f", $0) } ?? "n/a"
+            log.info("Adaptive quality: mode=\(fxConfiguration.performance.mode.rawValue) level \(previousLevel)->\(qualityController.level) rollingGPU=\(detail)ms transitions=\(qualityController.transitions) statsStride=\(qualityController.luminanceStatsStride) bloomStride=\(qualityController.bloomUpdateStride)")
+        }
     }
 }
 

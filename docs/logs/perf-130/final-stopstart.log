@@ -1,0 +1,54 @@
+2026-12-20T14:36:08.529Z [INFO] Loaded visual preset Balanced (balanced)
+2026-12-20T14:36:08.529Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T14:36:08.529Z [INFO] Reverie 1.2.9 (build 17); options: stage=6 duration=30.0 postProcess=false captureFPS=60 captureScale=1.0 ambient=false motionSuppression=true fxDisabled=[]
+2026-12-20T14:36:08.644Z [INFO] Reverie stage 6 launching; bundle=com.reverie.Reverie pid=35821
+2026-12-20T14:36:08.644Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=6016x3384 refresh=60.0Hz
+2026-12-20T14:36:08.691Z [INFO] Demo canvas shown (static): window=9714
+2026-12-20T14:36:08.743Z [INFO] Overlay shown: window=9713 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0 pulseSource=externalAudio
+2026-12-20T14:36:08.744Z [INFO] Starting ScreenCaptureKit stream with 6016x3384@60, excluding windows [9713]
+2026-12-20T14:36:08.744Z [INFO] Performance monitor started (1 Hz samples; stage 6)
+2026-12-20T14:36:08.757Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T14:36:09.015Z [INFO] SCShareableContent attempts=2: displays=1 windows=31 ownProcessWindows=[9713, 9714] matchedExclusions=[9713] ownApp=Reverie exceptionWindows=[9714]
+2026-12-20T14:36:09.015Z [INFO] Application-isolation capture filter: excluding apps ["Reverie", "音乐"] excepting windows [9714]
+2026-12-20T14:36:09.321Z [INFO] DirtyRects sample 1: count=0 rects=[] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:36:09.324Z [INFO] First captured frame analyzed: size=6016x3384 magentaProbeMatches=0/141564 ratio=0.000000
+2026-12-20T14:36:09.344Z [INFO] DirtyRects sample 2: count=4 rects=["{{4616, 0}, {48, 6}}", "{{4468, 6}, {122, 48}}", "{{4616, 6}, {48, 48}}", "{{4616, 54}, {48, 6}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:36:09.354Z [INFO] DirtyRects sample 3: count=4 rects=["{{4616, 0}, {48, 6}}", "{{4468, 6}, {120, 48}}", "{{4616, 6}, {48, 48}}", "{{4616, 54}, {48, 6}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:36:09.372Z [INFO] DirtyRects sample 4: count=4 rects=["{{4616, 0}, {48, 6}}", "{{4468, 6}, {122, 48}}", "{{4616, 6}, {48, 48}}", "{{4616, 54}, {48, 6}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T14:36:09.381Z [INFO] Screen capture started in 0.638s: display=2 output=6016x3384@60 cursor=false strategy=excludingApplications exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T14:36:09.382Z [INFO] Capture ready: output=6016x3384@60 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.638s
+2026-12-20T14:36:10.716Z [INFO] Audio trigger #1: bandRMS=0.0633 threshold=0.0043 excess=0.93 pulse=0.000 inputRate=48000
+2026-12-20T14:36:11.229Z [INFO] Audio trigger #2: bandRMS=0.0637 threshold=0.0146 excess=0.77 pulse=0.138 inputRate=48000
+2026-12-20T14:36:11.719Z [INFO] Audio trigger #3: bandRMS=0.0636 threshold=0.0156 excess=0.75 pulse=0.138 inputRate=48000
+2026-12-20T14:36:12.231Z [INFO] Audio trigger #4: bandRMS=0.0640 threshold=0.0158 excess=0.75 pulse=0.138 inputRate=48000
+2026-12-20T14:36:12.722Z [INFO] Audio trigger #5: bandRMS=0.0640 threshold=0.0158 excess=0.75 pulse=0.138 inputRate=48000
+2026-12-20T14:36:13.234Z [INFO] Audio trigger #6: bandRMS=0.0640 threshold=0.0157 excess=0.75 pulse=0.138 inputRate=48000
+2026-12-20T14:36:13.714Z [INFO] Audio trigger #7: bandRMS=0.0644 threshold=0.0158 excess=0.75 pulse=0.138 inputRate=48000
+2026-12-20T14:36:16.764Z [INFO] Audio trigger #8: bandRMS=0.0505 threshold=0.0036 excess=0.93 pulse=0.000 inputRate=48000
+2026-12-20T14:36:17.276Z [INFO] Audio trigger #9: bandRMS=0.0965 threshold=0.0155 excess=0.84 pulse=0.135 inputRate=48000
+2026-12-20T14:36:17.757Z [INFO] Audio trigger #10: bandRMS=0.0963 threshold=0.0164 excess=0.83 pulse=0.138 inputRate=48000
+2026-12-20T14:36:18.269Z [INFO] Audio trigger #11: bandRMS=0.0964 threshold=0.0166 excess=0.83 pulse=0.138 inputRate=48000
+2026-12-20T14:36:18.759Z [INFO] Audio trigger #12: bandRMS=0.0965 threshold=0.0166 excess=0.83 pulse=0.138 inputRate=48000
+2026-12-20T14:36:19.271Z [INFO] Audio trigger #13: bandRMS=0.0961 threshold=0.0166 excess=0.83 pulse=0.138 inputRate=48000
+2026-12-20T14:36:19.763Z [INFO] Audio trigger #14: bandRMS=0.0966 threshold=0.0166 excess=0.83 pulse=0.138 inputRate=48000
+2026-12-20T14:36:22.802Z [INFO] Audio trigger #15: bandRMS=0.0716 threshold=0.0047 excess=0.94 pulse=0.000 inputRate=48000
+2026-12-20T14:36:23.314Z [INFO] Audio trigger #16: bandRMS=0.0720 threshold=0.0149 excess=0.79 pulse=0.138 inputRate=48000
+2026-12-20T14:36:23.805Z [INFO] Audio trigger #17: bandRMS=0.0719 threshold=0.0159 excess=0.78 pulse=0.138 inputRate=48000
+2026-12-20T14:36:24.317Z [INFO] Audio trigger #18: bandRMS=0.0724 threshold=0.0161 excess=0.78 pulse=0.138 inputRate=48000
+2026-12-20T14:36:24.807Z [INFO] Audio trigger #19: bandRMS=0.0723 threshold=0.0161 excess=0.78 pulse=0.138 inputRate=48000
+2026-12-20T14:36:25.319Z [INFO] Audio trigger #20: bandRMS=0.0723 threshold=0.0160 excess=0.78 pulse=0.138 inputRate=48000
+2026-12-20T14:36:25.799Z [INFO] Audio trigger #21: bandRMS=0.0727 threshold=0.0161 excess=0.78 pulse=0.138 inputRate=48000
+2026-12-20T14:36:28.829Z [INFO] Audio trigger #22: bandRMS=0.0532 threshold=0.0039 excess=0.93 pulse=0.000 inputRate=48000
+2026-12-20T14:36:29.319Z [INFO] Audio trigger #23: bandRMS=0.0532 threshold=0.0141 excess=0.74 pulse=0.138 inputRate=48000
+2026-12-20T14:36:29.821Z [INFO] Audio trigger #24: bandRMS=0.0531 threshold=0.0151 excess=0.72 pulse=0.138 inputRate=48000
+2026-12-20T14:36:30.311Z [INFO] Audio trigger #25: bandRMS=0.0533 threshold=0.0153 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T14:36:30.823Z [INFO] Audio trigger #26: bandRMS=0.0534 threshold=0.0152 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T14:36:31.314Z [INFO] Audio trigger #27: bandRMS=0.0533 threshold=0.0152 excess=0.71 pulse=0.138 inputRate=48000
+2026-12-20T14:36:31.826Z [INFO] Audio trigger #28: bandRMS=0.0537 threshold=0.0153 excess=0.72 pulse=0.138 inputRate=48000
+2026-12-20T14:36:38.751Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T14:36:38.752Z [INFO] Reverie terminating
+2026-12-20T14:36:38.783Z [INFO] Screen capture stopped cleanly
+2026-12-20T14:36:38.783Z [INFO] Performance summary: samples=30 avgRenderFPS=41.57 minRenderFPS=0.00 avgCaptureFPS=42.84 avgCPUoneCore=10.5% peakCPU=18.6% avgFootprint=632.4MB peakFootprint=667.8MB avgSystemGPU=58.0% avgGPUCommand=8.60ms
+2026-12-20T14:36:38.786Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/perf-130/final-stopstart.json (passed=true)
+2026-12-20T14:36:38.786Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T14:36:38.795Z [INFO] Reverie cleanup complete

@@ -31,6 +31,9 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
     /// Scales the additive light layers in the independent --post-process mode
     /// so the re-rendered frame stays close to the original desktop exposure.
     public var postProcessEffectStrength: Float
+    /// 1.2.2 performance stage: independent workload mode and adaptive quality
+    /// thresholds. Absent in older documents, where it defaults to balanced.
+    public var performance: PerformanceSettings
 
     public init(
         schemaVersion: Int = 3,
@@ -46,7 +49,8 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         overlayBlend: OverlayBlend = OverlayBlend(),
         localAdaptation: LocalLuminanceAdaptation = LocalLuminanceAdaptation(),
         edgeColorStyle: EdgeColorStyle = EdgeColorStyle(),
-        modulePulseResponse: ModulePulseResponse = ModulePulseResponse()
+        modulePulseResponse: ModulePulseResponse = ModulePulseResponse(),
+        performance: PerformanceSettings = PerformanceSettings()
     ) {
         self.schemaVersion = schemaVersion
         self.highlightExtraction = highlightExtraction
@@ -62,13 +66,14 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         self.localAdaptation = localAdaptation
         self.edgeColorStyle = edgeColorStyle
         self.modulePulseResponse = modulePulseResponse
+        self.performance = performance
     }
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, highlightExtraction, audioReactiveExposure, multiScaleBloom
         case dynamicColorGrading, sourceColorAwareEdgeGlow, chromaticAberration
         case postProcessEffectStrength, ambient, motionSuppression, overlayBlend
-        case localAdaptation, edgeColorStyle, modulePulseResponse
+        case localAdaptation, edgeColorStyle, modulePulseResponse, performance
     }
 
     /// Schema 2 (1.1.0) documents do not contain the three 1.2.0 keys. Decode
@@ -89,6 +94,7 @@ public struct PulseFXConfiguration: Codable, Equatable, Sendable {
         localAdaptation = try container.decodeIfPresent(LocalLuminanceAdaptation.self, forKey: .localAdaptation) ?? LocalLuminanceAdaptation()
         edgeColorStyle = try container.decodeIfPresent(EdgeColorStyle.self, forKey: .edgeColorStyle) ?? EdgeColorStyle()
         modulePulseResponse = try container.decodeIfPresent(ModulePulseResponse.self, forKey: .modulePulseResponse) ?? ModulePulseResponse()
+        performance = try container.decodeIfPresent(PerformanceSettings.self, forKey: .performance) ?? PerformanceSettings()
     }
 
     public static let `default` = PulseFXConfiguration()

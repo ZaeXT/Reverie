@@ -163,6 +163,12 @@ struct BloomLevel {
     let scratch: MTLTexture
 }
 
+enum SourceUpdateOutcome {
+    case fullUpdate
+    case reusedStaticSource
+    case failed
+}
+
 enum PostFXError: LocalizedError {
     case textureUnavailable(String)
     case samplerUnavailable
@@ -196,10 +202,20 @@ final class PostFXProcessor {
     let featureHeight: Int
     let storageMode: MTLStorageMode
     let linearSampler: MTLSamplerState
+    private let motionReadbackBuffers: [MTLBuffer]
+    private let motionReadbackBytesPerRow: Int
+    private let motionReadbackZero: Data
+    private let motionReadbackLock = NSLock()
+    private var motionReadbackBusy: [Bool]
+    private var motionReadbackCursor = 0
+    private var motionReadbackGeneration: UInt64 = 0
+    private var lastAppliedMotionGeneration: UInt64 = 0
+    private var lastMotionWasStatic = false
 
     private(set) var hasSourceState = false
     private var lumaIndex = 0
     private var hasPreviousLuma = false
+    private var fullSourceUpdateSequence: UInt64 = 0
 
     init(
         device: MTLDevice,
@@ -226,6 +242,23 @@ final class PostFXProcessor {
             throw PostFXError.samplerUnavailable
         }
         self.linearSampler = sampler
+
+        let readbackBytesPerRow = ((self.motionWidth + 255) / 256) * 256
+        var readbackBuffers: [MTLBuffer] = []
+        for _ in 0..<3 {
+            guard let buffer = device.makeBuffer(
+                length: readbackBytesPerRow * self.motionHeight,
+                options: .storageModeShared
+            ) else {
+                throw PostFXError.textureUnavailable("motion readback buffer")
+            }
+            buffer.label = "Reverie.FX.MotionReadback"
+            readbackBuffers.append(buffer)
+        }
+        self.motionReadbackBuffers = readbackBuffers
+        self.motionReadbackBytesPerRow = readbackBytesPerRow
+        self.motionReadbackBusy = [Bool](repeating: false, count: readbackBuffers.count)
+        self.motionReadbackZero = Data(count: readbackBytesPerRow * self.motionHeight)
 
         self.featureTexture = try Self.makeLightTexture(
             device: device,
@@ -335,24 +368,11 @@ final class PostFXProcessor {
             commandBuffer: commandBuffer
         ) else { return false }
 
-        guard let featureEncoder = commandBuffer.makeRenderCommandEncoder(
-            descriptor: colorPass(target: featureTexture, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0))
-        ) else {
-            return false
-        }
-        featureEncoder.label = "FX.FeatureExtract"
-        var featureUniforms = Self.makeFeatureUniforms(
-            configuration: configuration,
-            featureWidth: featureWidth,
-            featureHeight: featureHeight
-        )
-        featureEncoder.setRenderPipelineState(pipelines.featureExtract)
-        featureEncoder.setFragmentTexture(sourceTexture, index: 0)
-        featureEncoder.setFragmentTexture(luminanceStatsTexture, index: 1)
-        featureEncoder.setFragmentSamplerState(linearSampler, index: 0)
-        featureEncoder.setFragmentBytes(&featureUniforms, length: MemoryLayout<FeatureUniforms>.stride, index: 0)
-        featureEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-        featureEncoder.endEncoding()
+        guard encodeFeatureExtract(
+            sourceTexture: sourceTexture,
+            commandBuffer: commandBuffer,
+            configuration: configuration
+        ) else { return false }
 
         guard encodeMotionAnalysis(
             sourceTexture: sourceTexture,
@@ -387,6 +407,217 @@ final class PostFXProcessor {
         }
 
         hasSourceState = true
+        return true
+    }
+
+    /// Live-renderer entry point with a GPU-side static-screen fast path.
+    ///
+    /// The motion mask is the existing whole-screen change sensor. It is
+    /// copied into a tiny shared staging buffer (async, after the command buffer
+    /// completes) so the next source update can skip luminance stats, feature
+    /// extraction and the whole bloom pyramid when the screen is unchanged.
+    /// The screen's feature textures stay valid, and the composite still runs
+    /// at the display refresh rate for pulse animation and Ambient.
+    ///
+    /// If the first changed frame is still classified from the previous quiet
+    /// result, its freshly encoded motion mask suppresses light in the changed
+    /// regions for that one frame; the next frame does a full feature update.
+    /// `resetStaticSourceReuse()` is called on idle wake and config changes.
+    @discardableResult
+    func encodeSourceUpdateWithStaticReuse(
+        sourceTexture: MTLTexture,
+        commandBuffer: MTLCommandBuffer,
+        configuration: PulseFXConfiguration,
+        allowStaticReuse: Bool,
+        workloadLevel: Int
+    ) -> SourceUpdateOutcome {
+        guard sourceTexture.width == featureWidth, sourceTexture.height == featureHeight else {
+            return .failed
+        }
+        let motionAvailable = configuration.motionSuppression.enabled
+        if !allowStaticReuse || !motionAvailable {
+            return encodeSourceUpdate(
+                sourceTexture: sourceTexture,
+                commandBuffer: commandBuffer,
+                configuration: configuration
+            ) ? .fullUpdate : .failed
+        }
+
+        guard encodeMotionAnalysis(
+            sourceTexture: sourceTexture,
+            commandBuffer: commandBuffer,
+            configuration: configuration
+        ) else { return .failed }
+        scheduleMotionReadback(commandBuffer: commandBuffer)
+
+        if hasSourceState, isPreviousSourceStatic() {
+            return .reusedStaticSource
+        }
+
+        fullSourceUpdateSequence &+= 1
+        let firstUpdate = !hasSourceState
+        let statsStride = Self.luminanceStatsStride(for: workloadLevel)
+        let bloomStride = Self.bloomUpdateStride(for: workloadLevel)
+        if firstUpdate || fullSourceUpdateSequence % UInt64(statsStride) == 0 {
+            guard encodeLuminanceStats(sourceTexture: sourceTexture, commandBuffer: commandBuffer) else {
+                return .failed
+            }
+        }
+        guard encodeFeatureExtract(
+            sourceTexture: sourceTexture,
+            commandBuffer: commandBuffer,
+            configuration: configuration
+        ) else { return .failed }
+        if configuration.multiScaleBloom.enabled,
+           firstUpdate || fullSourceUpdateSequence % UInt64(bloomStride) == 0 {
+            guard encodeBloom(commandBuffer: commandBuffer) else { return .failed }
+        }
+        hasSourceState = true
+        return .fullUpdate
+    }
+
+    static func luminanceStatsStride(for workloadLevel: Int) -> Int {
+        switch workloadLevel {
+        case ...0: return 1
+        case 1...2: return 2
+        default: return 4
+        }
+    }
+
+    static func bloomUpdateStride(for workloadLevel: Int) -> Int {
+        workloadLevel >= 2 ? 2 : 1
+    }
+
+    /// Invalidate the GPU static-screen hint after idle/settings changes. The
+    /// next source update is forced through the full feature path so a resumé
+    /// from Idle never uses a stale feature texture or motion history.
+    func resetStaticSourceReuse() {
+        motionReadbackLock.lock()
+        lastAppliedMotionGeneration = motionReadbackGeneration
+        lastMotionWasStatic = false
+        motionReadbackLock.unlock()
+        hasPreviousLuma = false
+        // Force the next update through the complete luminance/feature/bloom
+        // path after a wake or configuration change.
+        hasSourceState = false
+    }
+
+    private func isPreviousSourceStatic() -> Bool {
+        motionReadbackLock.lock()
+        defer { motionReadbackLock.unlock() }
+        return lastAppliedMotionGeneration > 0 && lastMotionWasStatic
+    }
+
+    private func scheduleMotionReadback(commandBuffer: MTLCommandBuffer) {
+        motionReadbackLock.lock()
+        var slot: Int?
+        for offset in 0..<motionReadbackBuffers.count {
+            let candidate = (motionReadbackCursor + offset) % motionReadbackBuffers.count
+            if !motionReadbackBusy[candidate] {
+                slot = candidate
+                break
+            }
+        }
+        guard let slot else {
+            motionReadbackLock.unlock()
+            return
+        }
+        motionReadbackBusy[slot] = true
+        motionReadbackCursor = (slot + 1) % motionReadbackBuffers.count
+        motionReadbackGeneration &+= 1
+        let generation = motionReadbackGeneration
+        motionReadbackLock.unlock()
+
+        let buffer = motionReadbackBuffers[slot]
+        guard let blit = commandBuffer.makeBlitCommandEncoder() else {
+            motionReadbackLock.lock()
+            motionReadbackBusy[slot] = false
+            motionReadbackLock.unlock()
+            return
+        }
+        blit.label = "FX.MotionReadback"
+        blit.copy(
+            from: motionMaskTexture,
+            sourceSlice: 0,
+            sourceLevel: 0,
+            sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
+            sourceSize: MTLSize(width: motionWidth, height: motionHeight, depth: 1),
+            to: buffer,
+            destinationOffset: 0,
+            destinationBytesPerRow: motionReadbackBytesPerRow,
+            destinationBytesPerImage: motionReadbackBytesPerRow * motionHeight
+        )
+        blit.endEncoding()
+
+        let byteCount = motionReadbackBytesPerRow * motionHeight
+        commandBuffer.addCompletedHandler { [weak self] completed in
+            guard let self else { return }
+            var isStatic = false
+            if completed.error == nil {
+                isStatic = self.motionReadbackZero.withUnsafeBytes { zero in
+                    memcmp(buffer.contents(), zero.baseAddress!, byteCount) == 0
+                }
+            }
+            self.motionReadbackLock.lock()
+            if completed.error == nil, generation >= self.lastAppliedMotionGeneration {
+                self.lastAppliedMotionGeneration = generation
+                self.lastMotionWasStatic = isStatic
+            }
+            self.motionReadbackBusy[slot] = false
+            self.motionReadbackLock.unlock()
+        }
+    }
+
+    private func encodeFeatureExtract(
+        sourceTexture: MTLTexture,
+        commandBuffer: MTLCommandBuffer,
+        configuration: PulseFXConfiguration
+    ) -> Bool {
+        guard let featureEncoder = commandBuffer.makeRenderCommandEncoder(
+            descriptor: colorPass(target: featureTexture, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0))
+        ) else {
+            return false
+        }
+        featureEncoder.label = "FX.FeatureExtract"
+        var featureUniforms = Self.makeFeatureUniforms(
+            configuration: configuration,
+            featureWidth: featureWidth,
+            featureHeight: featureHeight
+        )
+        featureEncoder.setRenderPipelineState(pipelines.featureExtract)
+        featureEncoder.setFragmentTexture(sourceTexture, index: 0)
+        featureEncoder.setFragmentTexture(luminanceStatsTexture, index: 1)
+        featureEncoder.setFragmentSamplerState(linearSampler, index: 0)
+        featureEncoder.setFragmentBytes(&featureUniforms, length: MemoryLayout<FeatureUniforms>.stride, index: 0)
+        featureEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        featureEncoder.endEncoding()
+        return true
+    }
+
+    private func encodeBloom(commandBuffer: MTLCommandBuffer) -> Bool {
+        var downsampleSource: MTLTexture = featureTexture
+        for level in bloomLevels {
+            guard encodeDownsample(
+                source: downsampleSource,
+                destination: level.final,
+                commandBuffer: commandBuffer
+            ) else { return false }
+            guard encodeBlur(
+                source: level.final,
+                destination: level.scratch,
+                direction: SIMD2<Float>(1, 0),
+                commandBuffer: commandBuffer,
+                label: "FX.Bloom.H"
+            ) else { return false }
+            guard encodeBlur(
+                source: level.scratch,
+                destination: level.final,
+                direction: SIMD2<Float>(0, 1),
+                commandBuffer: commandBuffer,
+                label: "FX.Bloom.V"
+            ) else { return false }
+            downsampleSource = level.final
+        }
         return true
     }
 

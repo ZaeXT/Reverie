@@ -61,7 +61,7 @@ struct VisualSettingsView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Text("Reverie 1.2.8")
+                Text("Reverie 1.2.9")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
