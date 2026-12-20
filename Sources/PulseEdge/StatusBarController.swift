@@ -18,6 +18,7 @@ final class StatusBarController: NSObject {
     private let onPulse: (() -> Void)?
     private let onAudioAdjust: ((AudioTuningAdjustment) -> Void)?
     private let onOpenSettings: (() -> Void)?
+    private let onOpenVisualSettings: (() -> Void)?
     private let onQuit: () -> Void
 
     init(
@@ -29,12 +30,14 @@ final class StatusBarController: NSObject {
         onPulse: (() -> Void)? = nil,
         onAudioAdjust: ((AudioTuningAdjustment) -> Void)? = nil,
         onOpenSettings: (() -> Void)? = nil,
+        onOpenVisualSettings: (() -> Void)? = nil,
         onQuit: @escaping () -> Void
     ) {
         self.onToggle = onToggle
         self.onPulse = onPulse
         self.onAudioAdjust = onAudioAdjust
         self.onOpenSettings = onOpenSettings
+        self.onOpenVisualSettings = onOpenVisualSettings
         self.onQuit = onQuit
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         self.titleItem = NSMenuItem(title: "PulseEdge · POC-0\(stage)", action: nil, keyEquivalent: "")
@@ -91,6 +94,13 @@ final class StatusBarController: NSObject {
             let settingsItem = NSMenuItem(title: "Open Screen Recording Settings…", action: #selector(openSettings), keyEquivalent: "")
             settingsItem.target = self
             menu.addItem(settingsItem)
+        }
+
+        if onOpenVisualSettings != nil {
+            let visualSettingsItem = NSMenuItem(title: "Open Visual Settings…", action: #selector(openVisualSettings), keyEquivalent: ",")
+            visualSettingsItem.keyEquivalentModifierMask = [.command]
+            visualSettingsItem.target = self
+            menu.addItem(visualSettingsItem)
         }
 
         menu.addItem(.separator())
@@ -151,6 +161,10 @@ final class StatusBarController: NSObject {
 
     @objc private func openSettings() {
         onOpenSettings?()
+    }
+
+    @objc private func openVisualSettings() {
+        onOpenVisualSettings?()
     }
 
     func updateStatusTitle(_ title: String) {

@@ -28,6 +28,15 @@ do {
         }
         fxConfiguration = preset.configuration()
         PulseLog.shared.info("Loaded visual preset \(preset.displayName) (\(preset.rawValue))")
+    } else if !options.ignoreUserSettings,
+              !options.gpuSelfTest,
+              !options.fxQualitySelfTest,
+              !options.fxPresetQualitySelfTest,
+              !options.effectsOff,
+              options.writeDefaultConfigPath == nil,
+              let saved = VisualSettingsPersistence.load() {
+        fxConfiguration = saved
+        PulseLog.shared.info("Loaded UI-saved startup visual settings from \(VisualSettingsPersistence.fileURL.path)")
     } else {
         fxConfiguration = .default
     }

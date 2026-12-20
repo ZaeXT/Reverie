@@ -75,7 +75,8 @@ struct InputProbeInspection: Codable {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let options: CLIOptions
-    private let fxConfiguration: PulseFXConfiguration
+    private var fxConfiguration: PulseFXConfiguration
+    private var visualSettingsWindowController: VisualSettingsWindowController?
     private var audioTuning: AudioResponseTuning
     private let log = PulseLog.shared
 
@@ -176,6 +177,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 onOpenSettings: { [weak self] in
                     self?.openScreenRecordingSettings()
                 },
+                onOpenVisualSettings: { [weak self] in
+                    self?.showVisualSettings()
+                },
                 onQuit: {
                     NSApp.terminate(nil)
                 }
@@ -185,6 +189,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
             overlay.show()
             statusBar.updateEffectsEnabled(overlay.effectsEnabled)
+            if options.openVisualSettings {
+                showVisualSettings()
+            }
 
             if options.stage >= 2 {
                 startScreenCapture(
@@ -319,6 +326,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static func describe(_ error: Error) -> String {
         let nsError = error as NSError
         return "\(error.localizedDescription) [\(nsError.domain) \(nsError.code)]"
+    }
+
+    /// Open (or re-focus) the live visual configuration window. The window sits
+    /// one level above the floating overlay so controls remain clickable.
+    private func showVisualSettings() {
+        guard let overlay else { return }
+        if visualSettingsWindowController == nil {
+            visualSettingsWindowController = VisualSettingsWindowController(
+                configuration: fxConfiguration,
+                debugView: overlay.renderer.debugView,
+                onApply: { [weak self] configuration in
+                    self?.applyVisualConfigurationFromUI(configuration)
+                },
+                onDebugViewChanged: { [weak overlay] view in
+                    overlay?.renderer.debugView = view
+                }
+            )
+        }
+        visualSettingsWindowController?.showWindow()
+    }
+
+    /// Called on the main thread by every settings-window edit. Updating the
+    /// renderer's configuration is safe between display-link ticks; the renderer
+    /// keeps its pulse-mapper state when only modules/parameters changed.
+    private func applyVisualConfigurationFromUI(_ configuration: PulseFXConfiguration) {
+        fxConfiguration = configuration
+        overlay?.renderer.fxConfiguration = configuration
+        log.info("Applied visual settings from UI: schema=\(configuration.schemaVersion) ambient=\(configuration.ambient.enabled) localAdaptation=\(configuration.localAdaptation.enabled) modules(h/e/b/g/edge/ca)=\(configuration.highlightExtraction.enabled ? 1 : 0)/\(configuration.audioReactiveExposure.enabled ? 1 : 0)/\(configuration.multiScaleBloom.enabled ? 1 : 0)/\(configuration.dynamicColorGrading.enabled ? 1 : 0)/\(configuration.sourceColorAwareEdgeGlow.enabled ? 1 : 0)/\(configuration.chromaticAberration.enabled ? 1 : 0)")
     }
 
     func applicationWillTerminate(_ notification: Notification) {

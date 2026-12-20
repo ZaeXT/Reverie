@@ -1,0 +1,64 @@
+2026-12-20T13:14:15.229Z [INFO] Loaded visual preset Balanced (balanced)
+2026-12-20T13:14:15.230Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T13:14:15.230Z [INFO] PulseEdge 1.2.1 (build 9); options: stage=4 duration=20.0 postProcess=false captureFPS=60 captureScale=1.0 ambient=false motionSuppression=true fxDisabled=[]
+2026-12-20T13:14:15.341Z [INFO] PulseEdge stage 4 launching; bundle=com.pulseedge.PulseEdge pid=5986
+2026-12-20T13:14:15.342Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=6016x3384 refresh=60.0Hz
+2026-12-20T13:14:15.387Z [INFO] Demo canvas shown (static): window=8905
+2026-12-20T13:14:15.441Z [INFO] Overlay shown: window=8904 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0 pulseSource=fixedBeat
+2026-12-20T13:14:15.604Z [INFO] Starting ScreenCaptureKit stream with 6016x3384@60, excluding windows [8904]
+2026-12-20T13:14:15.619Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T13:14:15.744Z [INFO] Fixed beat trigger #1
+2026-12-20T13:14:15.905Z [INFO] SCShareableContent attempts=2: displays=1 windows=31 ownProcessWindows=[8906, 8904, 8905] matchedExclusions=[8904] ownApp=PulseEdge exceptionWindows=[8905]
+2026-12-20T13:14:16.163Z [INFO] Screen capture started in 0.559s: display=2 output=6016x3384@60 cursor=false strategy=excludingWindows exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T13:14:16.163Z [INFO] Capture ready: output=6016x3384@60 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.559s
+2026-12-20T13:14:16.184Z [INFO] DirtyRects sample 1: count=0 rects=[] output=6016x3384 rawType=Optional<Any>
+2026-12-20T13:14:16.187Z [INFO] First captured frame analyzed: size=6016x3384 magentaProbeMatches=0/141564 ratio=0.000000
+2026-12-20T13:14:16.201Z [INFO] DirtyRects sample 2: count=8 rects=["{{0, 0}, {6016, 608}}", "{{0, 608}, {2278, 50}}", "{{4018, 608}, {1998, 50}}", "{{0, 658}, {2228, 1356}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T13:14:16.217Z [INFO] DirtyRects sample 3: count=1 rects=["{{5968, 2}, {48, 56}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T13:14:16.234Z [INFO] DirtyRects sample 4: count=15 rects=["{{4650, 0}, {48, 2}}", "{{4650, 2}, {48, 4}}", "{{5968, 2}, {48, 4}}", "{{4502, 6}, {122, 4}}"] output=6016x3384 rawType=Optional<Any>
+2026-12-20T13:14:16.242Z [INFO] Fixed beat trigger #2
+2026-12-20T13:14:16.742Z [INFO] Fixed beat trigger #3
+2026-12-20T13:14:17.242Z [INFO] Fixed beat trigger #4
+2026-12-20T13:14:17.742Z [INFO] Fixed beat trigger #5
+2026-12-20T13:14:18.228Z [INFO] Fixed beat trigger #6
+2026-12-20T13:14:18.742Z [INFO] Fixed beat trigger #7
+2026-12-20T13:14:19.242Z [INFO] Fixed beat trigger #8
+2026-12-20T13:14:19.742Z [INFO] Fixed beat trigger #9
+2026-12-20T13:14:20.242Z [INFO] Fixed beat trigger #10
+2026-12-20T13:14:20.742Z [INFO] Fixed beat trigger #11
+2026-12-20T13:14:21.242Z [INFO] Fixed beat trigger #12
+2026-12-20T13:14:21.742Z [INFO] Fixed beat trigger #13
+2026-12-20T13:14:22.024Z [INFO] Applied visual settings from UI: schema=3 ambient=false localAdaptation=true modules(h/e/b/g/edge/ca)=1/1/1/1/1/1
+2026-12-20T13:14:22.242Z [INFO] Fixed beat trigger #14
+2026-12-20T13:14:22.742Z [INFO] Fixed beat trigger #15
+2026-12-20T13:14:23.242Z [INFO] Fixed beat trigger #16
+2026-12-20T13:14:23.742Z [INFO] Fixed beat trigger #17
+2026-12-20T13:14:24.242Z [INFO] Fixed beat trigger #18
+2026-12-20T13:14:24.742Z [INFO] Fixed beat trigger #19
+2026-12-20T13:14:25.242Z [INFO] Fixed beat trigger #20
+2026-12-20T13:14:25.742Z [INFO] Fixed beat trigger #21
+2026-12-20T13:14:26.242Z [INFO] Fixed beat trigger #22
+2026-12-20T13:14:26.742Z [INFO] Fixed beat trigger #23
+2026-12-20T13:14:27.242Z [INFO] Fixed beat trigger #24
+2026-12-20T13:14:27.742Z [INFO] Fixed beat trigger #25
+2026-12-20T13:14:28.242Z [INFO] Fixed beat trigger #26
+2026-12-20T13:14:28.742Z [INFO] Fixed beat trigger #27
+2026-12-20T13:14:29.242Z [INFO] Fixed beat trigger #28
+2026-12-20T13:14:29.742Z [INFO] Fixed beat trigger #29
+2026-12-20T13:14:30.242Z [INFO] Fixed beat trigger #30
+2026-12-20T13:14:30.742Z [INFO] Fixed beat trigger #31
+2026-12-20T13:14:31.242Z [INFO] Fixed beat trigger #32
+2026-12-20T13:14:31.742Z [INFO] Fixed beat trigger #33
+2026-12-20T13:14:32.243Z [INFO] Fixed beat trigger #34
+2026-12-20T13:14:32.742Z [INFO] Fixed beat trigger #35
+2026-12-20T13:14:33.242Z [INFO] Fixed beat trigger #36
+2026-12-20T13:14:33.742Z [INFO] Fixed beat trigger #37
+2026-12-20T13:14:34.242Z [INFO] Fixed beat trigger #38
+2026-12-20T13:14:34.742Z [INFO] Fixed beat trigger #39
+2026-12-20T13:14:35.242Z [INFO] Fixed beat trigger #40
+2026-12-20T13:14:35.607Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T13:14:35.607Z [INFO] PulseEdge terminating
+2026-12-20T13:14:35.634Z [INFO] Screen capture stopped cleanly
+2026-12-20T13:14:35.636Z [INFO] Wrote report to /tmp/ui-toggle-final.json (passed=true)
+2026-12-20T13:14:35.637Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T13:14:35.642Z [INFO] PulseEdge cleanup complete

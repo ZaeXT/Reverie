@@ -4,12 +4,14 @@ PulseEdge 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptur
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.0 (build 8)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.1 (build 9)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
 见 [docs/quality/1.2.0-REPORT.md](docs/quality/1.2.0-REPORT.md) 与
-[docs/VISUAL-PRESETS.md](docs/VISUAL-PRESETS.md)。第一轮分阶段记录见
+[docs/VISUAL-PRESETS.md](docs/VISUAL-PRESETS.md)。1.2.1 新增 app 内实时视觉配置界面
+（菜单栏 **Open Visual Settings…**，见 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)）。
+第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
 
@@ -54,6 +56,9 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --gpu-self-test \
 
 # 正常启动（经 LaunchServices；默认 stage 6 = 完整音频驱动特效）
 ./scripts/run-app.sh
+
+# 打开实时视觉配置窗口（与菜单栏 Open Visual Settings… 相同；见配置界面文档）
+./scripts/run-app.sh --open-visual-settings --duration 60
 ```
 
 **权限（首次通过 LaunchServices 运行必须人工完成）**
@@ -68,7 +73,8 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 6 --gpu-self-test \
    常规运行不上传任何屏幕/音频数据。
 4. 菜单栏图标（LSUIElement，无 Dock 图标）提供：`Effects: On/Off`、
    `Audio Response`（Sensitivity ±0.10、Attack ±5 ms、Release ±20 ms、Reset）、
-   `Open Screen Recording Settings…`、`Quit PulseEdge (⌘Q)`。
+   `Open Screen Recording Settings…`、**`Open Visual Settings…`（实时视觉配置界面）**、
+   `Quit PulseEdge (⌘Q)`。
    只有 `--stage 4` 额外提供 `Trigger Test Pulse`。
 
 **自动化/开发启动（本报告中的 live 证据均用此方式）**
@@ -207,6 +213,10 @@ Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（�
 1.2.0 新增：`--preset NAME`（balanced / dark-neon / light-adaptive / immersive）、
 `--debug-view MODE`（luminance / adaptation / edge / bloom / light / motion，off 为默认）、
 `--fx-preset-self-test`、`--debug-dump-dir DIR`（配合 preset self-test 导出 PNG 调试视图）。
+1.2.1 新增：`--open-visual-settings`（启动时打开配置窗口）、`--ignore-user-settings`
+（忽略界面保存的启动默认）；配置界面写出的启动默认在
+`~/Library/Application Support/PulseEdge/visual-settings.json`，普通启动时在无
+`--config` / `--preset` 的情况下自动载入（见 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)）。
 
 ## 4. 目录结构
 
@@ -243,6 +253,9 @@ Sources/PulseEdge/                    AppKit / Metal / SCK 可执行目标
   GPUEdgeSelfTest.swift              无窗口 Metal 管线自检
   FXQualitySelfTest.swift            画质回归：零脉冲/ambient/模块 A/B/运动抑制
   FXPresetQualityTest.swift          1.2.0 4 预设 × 8 场景 × 3 pulse + 运动矩阵
+  VisualSettingsWindow.swift        1.2.1 设置窗口 controller / SwiftUI model / 预设/文件/持久化
+  VisualSettingsView.swift          1.2.1 五页实时配置界面（预设/模块/亮度/边缘色彩/脉冲）
+  VisualSettingsPersistence.swift   UI 启动默认设置文件（Application Support）
   Resources/Info.plist, PulseEdge.entitlements
 Tests/PulseEdgeCoreTests/             37 个 XCTest
 scripts/build-app.sh, run-app.sh, test.sh
@@ -252,8 +265,10 @@ docs/POC-REPORT.md                    分阶段技术验证报告（本文件是
 docs/quality/QUALITY-REPORT.md        1.1.0 画质根因/证据/修复/对比报告
 docs/quality/1.2.0-REPORT.md          1.2.0 自适应算法/预设/测试/性能回归报告
 docs/VISUAL-PRESETS.md                四预设与全部新参数的视觉配置指南
+docs/VISUAL-SETTINGS-UI.md            1.2.1 实时视觉配置界面说明、持久化与验证
 docs/presets/*.json                   四个完整 schema3 预设配置
 docs/quality/evidence/                画质证据图（OFF/ON、运动、预设 contact sheet、debug/）
+docs/quality/evidence/ui/             1.2.1 设置窗口截图（预设/局部亮度/边缘与色彩）
 docs/fx-default.json, fx-showcase.json, audio-tuning-default.json
 docs/fixtures/pulse_120bpm_80hz_12s.wav
 docs/evidence/                        受控画布截图、波形图、对照图

@@ -124,8 +124,13 @@ final class OverlayRenderer {
     var renderMode: OverlayRenderMode = .testPattern
     var fxConfiguration: PulseFXConfiguration = .default {
         didSet {
-            pulseMapper = ModulePulseMapper(configuration: fxConfiguration.modulePulseResponse)
-            lastRenderTimestamp = nil
+            // Only a pulse-curve change needs to re-seed the visual envelopes.
+            // Slider edits to modules/luminance/edge colour keep pulse state
+            // continuous and must not create a visible re-attack pop.
+            if oldValue.modulePulseResponse != fxConfiguration.modulePulseResponse {
+                pulseMapper = ModulePulseMapper(configuration: fxConfiguration.modulePulseResponse)
+                lastRenderTimestamp = nil
+            }
         }
     }
     var postProcessMode = false

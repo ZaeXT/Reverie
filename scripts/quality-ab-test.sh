@@ -41,12 +41,12 @@ run_capture "Demo canvas shown" "$OUT/off.png" "$OUT/off.log" 2.5 \
 
 echo "[ab] Effect ON, pulse=0 (ambient off)"
 run_capture "Capture ready" "$OUT/on-zero.png" "$OUT/on-zero.log" 2.5 \
-    --stage 6 --duration 7 --demo-canvas-static --pulse-override 0 \
+    --stage 6 --duration 7 --preset balanced --ignore-user-settings --demo-canvas-static --pulse-override 0 \
     --exclude-audio-app com.apple.Music --report "$OUT/on-zero.json"
 
 echo "[ab] Effect ON, pulse=1"
 run_capture "Capture ready" "$OUT/on-pulse.png" "$OUT/on-pulse.log" 2.5 \
-    --stage 6 --duration 7 --demo-canvas-static --pulse-override 1 \
+    --stage 6 --duration 7 --preset balanced --ignore-user-settings --demo-canvas-static --pulse-override 1 \
     --exclude-audio-app com.apple.Music --report "$OUT/on-pulse.json"
 
 echo "[ab] GPU quality, module A/B, motion tests"

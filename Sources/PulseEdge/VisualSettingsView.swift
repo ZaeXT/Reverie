@@ -1,0 +1,455 @@
+import SwiftUI
+import PulseEdgeCore
+
+struct VisualSettingsView: View {
+    @ObservedObject var model: VisualSettingsModel
+    @State private var tab = 0
+
+    private let tabTitles = ["预设", "模块与氛围", "局部亮度", "边缘与色彩", "脉冲曲线"]
+
+    init(model: VisualSettingsModel, initialTab: Int = 0) {
+        _model = ObservedObject(wrappedValue: model)
+        _tab = State(initialValue: max(0, min(4, initialTab)))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("PulseEdge 视觉配置")
+                        .font(.title2.weight(.semibold))
+                    Text("本地实时预览 · Overlay 仍只输出光效分量，不重绘桌面")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(model.presetChoice.title)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3)
+                    .background(Color.secondary.opacity(0.12), in: Capsule())
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
+
+            Divider()
+
+            Picker("配置页面", selection: $tab) {
+                ForEach(Array(tabTitles.enumerated()), id: \.offset) { index, title in
+                    Text(title).tag(index)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 18)
+            .padding(.vertical, 9)
+
+            Divider()
+
+            tabContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            Divider()
+            HStack(alignment: .top, spacing: 6) {
+                Image(systemName: "info.circle")
+                    .foregroundStyle(.secondary)
+                Text(model.statusMessage)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Text("PulseEdge 1.2.1")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 9)
+        }
+        .frame(minWidth: 780, minHeight: 540)
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
+        switch tab {
+        case 0: presetTab
+        case 1: moduleTab
+        case 2: luminanceTab
+        case 3: edgeColorTab
+        default: pulseTab
+        }
+    }
+
+    // MARK: - generic bindings
+
+    private func b<Value>(_ keyPath: WritableKeyPath<PulseFXConfiguration, Value>) -> Binding<Value> {
+        Binding(
+            get: { model.configuration[keyPath: keyPath] },
+            set: { model.set(keyPath, to: $0) }
+        )
+    }
+
+    private var presetBinding: Binding<VisualPresetChoice> {
+        Binding(
+            get: { model.presetChoice },
+            set: { model.selectPreset($0) }
+        )
+    }
+
+    private var debugBinding: Binding<FXDebugView> {
+        Binding(
+            get: { model.debugView },
+            set: { model.setDebugView($0) }
+        )
+    }
+
+    private var presetSummary: String {
+        switch model.presetChoice {
+        case .balanced:
+            return "默认。适合混合亮度桌面：暗区略加强 edge/Bloom，亮区压低 Bloom、曝光与高光，保留细彩色边缘。"
+        case .darkNeon:
+            return "面向深色桌面：更强的暗区边缘辉光与彩色 Bloom、较高的源色饱和、偏紫辅助色与可选色散。"
+        case .lightAdaptive:
+            return "面向浅色网页和文档：更低的 Bloom/曝光/高光、更严格的白色保护与更强的亮背景借色，突出细彩色轮廓。"
+        case .immersive:
+            return "更宽、更慢的 Bloom/Grading 与更丰富的色彩。默认 Ambient level 0.10 是可选的脉冲外底雾；--no-ambient 可回到零脉冲严格透明。"
+        case .custom:
+            return "当前参数是自定义组合，不等于任何内置预设。可用「恢复该预设默认」或「恢复 Balanced 默认」。"
+        }
+    }
+
+    private func debugLabel(_ view: FXDebugView) -> String {
+        switch view {
+        case .off: return "关闭（正常光效 overlay）"
+        case .luminance: return "luminance · 局部平均亮度灰阶图"
+        case .adaptation: return "adaptation · R=暗区 G=对比度 B=亮区"
+        case .edge: return "edge · 特征边缘遮罩"
+        case .bloom: return "bloom · Bloom 光层遮罩"
+        case .light: return "light · feature+Bloom 光效层"
+        case .motion: return "motion · 运动抑制 mask"
+        }
+    }
+
+    // MARK: - tabs
+
+    private var presetTab: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                GroupBox("视觉预设") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("预设")
+                            Picker("预设", selection: presetBinding) {
+                                ForEach(VisualPresetChoice.allCases) { choice in
+                                    Text(choice.title).tag(choice)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 300)
+                            Spacer()
+                        }
+                        Text(presetSummary)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack {
+                            Button("恢复该预设默认") { model.restoreSelectedPreset() }
+                            Button("恢复 Balanced 默认") { model.resetToBalanced() }
+                            Spacer()
+                            Button("载入 JSON…") { model.loadConfigurationFile() }
+                            Button("导出当前 JSON…") { model.exportConfigurationFile() }
+                        }
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("启动默认") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Button("设为启动默认") { model.saveAsStartupDefault() }
+                            Button("清除启动默认") { model.clearStartupDefault() }
+                                .disabled(!model.startupDefaultExists)
+                            Spacer()
+                            Text(model.startupDefaultExists ? "已设置启动默认" : "未设置启动默认（启动使用 Balanced 或 CLI 预设）")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Text("设为启动默认后，仅在无 --config / --preset 的普通启动时自动载入；文件位于 ~/Library/Application Support/PulseEdge/visual-settings.json。自检/质量测试与 --write-default-config 不会读取它。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("当前配置文件：\(model.configuration.schemaVersion) schema · 更改实时生效；预设 JSON 可在 docs/presets/ 查看。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("诊断视图（仅检查用）") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Picker("调试视图", selection: debugBinding) {
+                            ForEach(FXDebugView.allCases, id: \.self) { view in
+                                Text(debugLabel(view)).tag(view)
+                            }
+                        }
+                        .labelsHidden()
+                        Text("诊断视图是 opaque 的，会覆盖桌面用于检查局部亮度图/特效遮罩；不是正常光效，也不用于零脉冲透明验收。关闭后恢复正常 overlay。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(6)
+                }
+            }
+            .padding(18)
+        }
+    }
+
+    private var moduleTab: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                GroupBox("六模块独立开关") {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
+                        Toggle("Highlight Extraction（高亮）", isOn: b(\.highlightExtraction.enabled))
+                        Toggle("Audio-reactive Exposure（曝光）", isOn: b(\.audioReactiveExposure.enabled))
+                        Toggle("Multi-scale Bloom", isOn: b(\.multiScaleBloom.enabled))
+                        Toggle("Dynamic Color Grading", isOn: b(\.dynamicColorGrading.enabled))
+                        Toggle("Source-color-aware Edge Glow", isOn: b(\.sourceColorAwareEdgeGlow.enabled))
+                        Toggle("Chromatic Aberration（CA）", isOn: b(\.chromaticAberration.enabled))
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("光效强度") {
+                    VStack(spacing: 7) {
+                        FloatSliderRow(title: "Highlight strength", value: b(\.highlightExtraction.strength), range: 0...1, format: "%.2f")
+                        FloatSliderRow(title: "Highlight lumaLow", value: b(\.highlightExtraction.lumaLow), range: 0.4...0.98, format: "%.3f")
+                        FloatSliderRow(title: "Highlight lumaHigh", value: b(\.highlightExtraction.lumaHigh), range: 0.5...1.0, format: "%.3f")
+                        FloatSliderRow(title: "Exposure overlay EV @pulse=1", value: b(\.audioReactiveExposure.overlayEV), range: 0...1.5, format: "%.2f")
+                        FloatSliderRow(title: "Bloom strength", value: b(\.multiScaleBloom.strength), range: 0...2.5, format: "%.2f")
+                        FloatSliderRow(title: "Bloom weight fine", value: b(\.multiScaleBloom.weightFine), range: 0...1, format: "%.2f")
+                        FloatSliderRow(title: "Bloom weight mid", value: b(\.multiScaleBloom.weightMid), range: 0...1, format: "%.2f")
+                        FloatSliderRow(title: "Bloom weight wide", value: b(\.multiScaleBloom.weightWide), range: 0...1, format: "%.2f")
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("Ambient（可选底雾）") {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Toggle("Ambient enabled（关闭时 pulse=0 完全透明）", isOn: b(\.ambient.enabled))
+                        FloatSliderRow(title: "Ambient level @pulse=0", value: b(\.ambient.level), range: 0...0.5, format: "%.3f")
+                        Text("Ambient 开启时 pulse=0 也有很轻的底雾；这是 Immersive 的可选氛围。若需零脉冲严格透明，请关闭它。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("Overlay 合成边界（透明 source-over 光效）") {
+                    VStack(spacing: 7) {
+                        FloatSliderRow(title: "Edge opacity @pulse=1", value: b(\.overlayBlend.edgeOpacity), range: 0...1, format: "%.2f")
+                        FloatSliderRow(title: "Glow opacity @pulse=1", value: b(\.overlayBlend.glowOpacity), range: 0...1, format: "%.2f")
+                        FloatSliderRow(title: "Max alpha（硬上限）", value: b(\.overlayBlend.maxAlpha), range: 0...1, format: "%.2f")
+                        FloatSliderRow(title: "Tone scale（光层软肩）", value: b(\.overlayBlend.toneScale), range: 0.5...3.0, format: "%.2f")
+                    }
+                    .padding(6)
+                }
+
+                Text("提示：Highlight 是光源模块，其光随 feature（Edge）活动门控并进入 Bloom；它没有单独的第六条脉冲曲线。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(18)
+        }
+    }
+
+    private var luminanceTab: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                GroupBox("局部亮度自适应") {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Toggle("启用 Local Luminance Adaptation", isOn: b(\.localAdaptation.enabled))
+                        FloatSliderRow(title: "Strength（0=关闭，1=全量）", value: b(\.localAdaptation.strength), range: 0...1, format: "%.2f")
+                        Text("GPU 每个新源帧在 detail/16（6K 下 376×211）计算局部平均亮度 R、luma 标准差 G、平均饱和度 B 并做可分离高斯平滑；只用源帧统计，不读合成输出，无历史累积，因此不会亮度反馈泵动。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("亮度/对比度/饱和度分区阈值") {
+                    VStack(spacing: 7) {
+                        FloatSliderRow(title: "darkLuma（≤ 为暗区）", value: b(\.localAdaptation.darkLuma), range: 0...0.45, format: "%.3f")
+                        FloatSliderRow(title: "midLuma（暗区过渡终点）", value: b(\.localAdaptation.midLuma), range: 0.05...0.8, format: "%.3f")
+                        FloatSliderRow(title: "brightLuma（亮区起点）", value: b(\.localAdaptation.brightLuma), range: 0.1...0.99, format: "%.3f")
+                        FloatSliderRow(title: "whiteLuma（近白起点）", value: b(\.localAdaptation.whiteLuma), range: 0.5...1.0, format: "%.3f")
+                        FloatSliderRow(title: "contrastLow（对比度下限）", value: b(\.localAdaptation.contrastLow), range: 0...0.2, format: "%.3f")
+                        FloatSliderRow(title: "contrastHigh（对比度上限）", value: b(\.localAdaptation.contrastHigh), range: 0.02...0.5, format: "%.3f")
+                        FloatSliderRow(title: "saturationLow（饱和下限）", value: b(\.localAdaptation.saturationLow), range: 0...0.5, format: "%.3f")
+                        FloatSliderRow(title: "saturationHigh（饱和上限）", value: b(\.localAdaptation.saturationHigh), range: 0.05...1.0, format: "%.3f")
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("暗区增益（smoothstep dark 权重）") {
+                    VStack(spacing: 7) {
+                        FloatSliderRow(title: "darkEdgeGain", value: b(\.localAdaptation.darkEdgeGain), range: 0.2...2, format: "%.2f")
+                        FloatSliderRow(title: "darkBloomGain", value: b(\.localAdaptation.darkBloomGain), range: 0.2...2, format: "%.2f")
+                        FloatSliderRow(title: "darkExposureGain", value: b(\.localAdaptation.darkExposureGain), range: 0.2...1.5, format: "%.2f")
+                        FloatSliderRow(title: "darkColorGain", value: b(\.localAdaptation.darkColorGain), range: 0.2...1.5, format: "%.2f")
+                        FloatSliderRow(title: "darkHighlightGain", value: b(\.localAdaptation.darkHighlightGain), range: 0.2...1.5, format: "%.2f")
+                        FloatSliderRow(title: "contrastEdgeBoost（仅暗区）", value: b(\.localAdaptation.contrastEdgeBoost), range: 0...1, format: "%.2f")
+                        FloatSliderRow(title: "contrastBloomBoost（仅暗区）", value: b(\.localAdaptation.contrastBloomBoost), range: 0...1, format: "%.2f")
+                        FloatSliderRow(title: "saturationColorBoost（仅暗区）", value: b(\.localAdaptation.saturationColorBoost), range: 0...1, format: "%.2f")
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("亮区增益（smoothstep bright 权重）") {
+                    VStack(spacing: 7) {
+                        FloatSliderRow(title: "lightEdgeGain", value: b(\.localAdaptation.lightEdgeGain), range: 0...1.5, format: "%.2f")
+                        FloatSliderRow(title: "lightBloomGain", value: b(\.localAdaptation.lightBloomGain), range: 0...1.5, format: "%.2f")
+                        FloatSliderRow(title: "lightExposureGain", value: b(\.localAdaptation.lightExposureGain), range: 0...1.5, format: "%.2f")
+                        FloatSliderRow(title: "lightColorGain", value: b(\.localAdaptation.lightColorGain), range: 0...1.5, format: "%.2f")
+                        FloatSliderRow(title: "lightHighlightGain", value: b(\.localAdaptation.lightHighlightGain), range: 0...1.5, format: "%.2f")
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("近白 SDR 余量保护（smoothstep white 权重）") {
+                    VStack(alignment: .leading, spacing: 7) {
+                        FloatSliderRow(title: "whiteEdgeGain", value: b(\.localAdaptation.whiteEdgeGain), range: 0...1.5, format: "%.2f")
+                        FloatSliderRow(title: "whiteBloomGain", value: b(\.localAdaptation.whiteBloomGain), range: 0...0.5, format: "%.3f")
+                        FloatSliderRow(title: "whiteExposureGain", value: b(\.localAdaptation.whiteExposureGain), range: 0...0.5, format: "%.3f")
+                        FloatSliderRow(title: "whiteColorGain", value: b(\.localAdaptation.whiteColorGain), range: 0...1.5, format: "%.2f")
+                        FloatSliderRow(title: "whiteHighlightGain", value: b(\.localAdaptation.whiteHighlightGain), range: 0...0.5, format: "%.3f")
+                        Text("近白区把 Bloom/Highlight/Exposure 压向 0（默认 Highlight=0），只保留有界细边光；hot-luma 保护仍限制高 alpha 光色压暗白像素。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(6)
+                }
+            }
+            .padding(18)
+        }
+    }
+
+    private var edgeColorTab: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                GroupBox("Source-color-aware Edge Glow") {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Toggle("启用 Edge Glow", isOn: b(\.sourceColorAwareEdgeGlow.enabled))
+                        FloatSliderRow(title: "lowThreshold", value: b(\.sourceColorAwareEdgeGlow.lowThreshold), range: 0.02...0.2, format: "%.3f")
+                        FloatSliderRow(title: "highThreshold", value: b(\.sourceColorAwareEdgeGlow.highThreshold), range: 0.05...0.6, format: "%.3f")
+                        FloatSliderRow(title: "sourceMix（保留源色比例）", value: b(\.sourceColorAwareEdgeGlow.sourceMix), range: 0...1, format: "%.2f")
+                        FloatSliderRow(title: "saturationBoost（色度增强）", value: b(\.sourceColorAwareEdgeGlow.saturationBoost), range: 0.5...3, format: "%.2f")
+                        FloatSliderRow(title: "coolAccent（冷色辅助量）", value: b(\.sourceColorAwareEdgeGlow.coolAccent), range: 0...0.6, format: "%.2f")
+                        FloatSliderRow(title: "colorSampleRadiusPixels", value: b(\.sourceColorAwareEdgeGlow.colorSampleRadiusPixels), range: 2...32, format: "%.0f")
+                        FloatSliderRow(title: "neighborColorMix（邻居借色）", value: b(\.sourceColorAwareEdgeGlow.neighborColorMix), range: 0...1, format: "%.2f")
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("1.2.0 源色样式（平滑加权四对角邻色）") {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Toggle("启用源色样式增强", isOn: b(\.edgeColorStyle.enabled))
+                        FloatSliderRow(title: "originalColorGain（原色增强）", value: b(\.edgeColorStyle.originalColorGain), range: 0.2...2, format: "%.2f")
+                        FloatSliderRow(title: "backgroundInfluence（亮背景借色）", value: b(\.edgeColorStyle.backgroundInfluence), range: 0...1, format: "%.2f")
+                        FloatSliderRow(title: "accentHueDegrees（辅助色偏移）", value: b(\.edgeColorStyle.accentHueDegrees), range: -180...180, format: "%.0f°")
+                        FloatSliderRow(title: "accentStrength（辅助色强度）", value: b(\.edgeColorStyle.accentStrength), range: 0...2.5, format: "%.2f")
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("Dynamic Color Grading（只分级光层）") {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Toggle("启用 Dynamic Color Grading", isOn: b(\.dynamicColorGrading.enabled))
+                        FloatSliderRow(title: "overlaySaturation", value: b(\.dynamicColorGrading.overlaySaturation), range: 0.8...2, format: "%.2f")
+                        FloatSliderRow(title: "overlayPulseSaturation", value: b(\.dynamicColorGrading.overlayPulseSaturation), range: 0...0.8, format: "%.2f")
+                        FloatSliderRow(title: "overlayTemperature", value: b(\.dynamicColorGrading.overlayTemperature), range: -0.2...0.2, format: "%.2f")
+                        FloatSliderRow(title: "overlayPulseWarmth", value: b(\.dynamicColorGrading.overlayPulseWarmth), range: 0...0.3, format: "%.2f")
+                        FloatSliderRow(title: "overlayContrast", value: b(\.dynamicColorGrading.overlayContrast), range: 0.9...1.3, format: "%.2f")
+                    }
+                    .padding(6)
+                }
+
+                GroupBox("Chromatic Aberration") {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Toggle("启用 Chromatic Aberration", isOn: b(\.chromaticAberration.enabled))
+                        FloatSliderRow(title: "overlayPixelsAtFullPulse", value: b(\.chromaticAberration.overlayPixelsAtFullPulse), range: 0...8, format: "%.1f")
+                        Text("CA 只在强瞬态（默认 pulse threshold .55，四像素阈值随预设变化）开启，并随局部 colorGain 在亮区减弱。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(6)
+                }
+            }
+            .padding(18)
+        }
+    }
+
+    private var pulseTab: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("同一份音频包络经每个模块自己的曲线得到活动量。exponent 越小越早响应；exposure 的 exponent 越大越偏向峰值；CA 的 threshold 表示仅强瞬态启用。曲线只影响视觉值，不改音频检测/DSP。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                PulseCurveEditor(title: "Edge Glow · 快速响应", curve: b(\.modulePulseResponse.edge))
+                PulseCurveEditor(title: "Bloom · 较柔响应", curve: b(\.modulePulseResponse.bloom))
+                PulseCurveEditor(title: "Exposure · 短暂克制", curve: b(\.modulePulseResponse.exposure))
+                PulseCurveEditor(title: "Grading · 平滑渐暖", curve: b(\.modulePulseResponse.grading))
+                PulseCurveEditor(title: "Chromatic · 强瞬态门控", curve: b(\.modulePulseResponse.chromatic))
+                Text("Highlight Extraction 的光在 feature 层中随 Edge 活动门控，并进入 Bloom 链；它仍可通过模块开关独立关闭。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(18)
+        }
+    }
+}
+
+private struct FloatSliderRow: View {
+    let title: String
+    @Binding var value: Float
+    let range: ClosedRange<Float>
+    let format: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .font(.callout)
+                .frame(width: 238, alignment: .leading)
+                .lineLimit(1)
+            Slider(value: $value, in: range)
+            Text(String(format: format, Double(value)))
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(width: 52, alignment: .trailing)
+        }
+    }
+}
+
+private struct PulseCurveEditor: View {
+    let title: String
+    @Binding var curve: PulseCurve
+
+    var body: some View {
+        GroupBox(title) {
+            VStack(spacing: 7) {
+                FloatSliderRow(title: "exponent", value: $curve.exponent, range: 0.3...2.5, format: "%.2f")
+                FloatSliderRow(title: "threshold", value: $curve.threshold, range: 0...0.9, format: "%.2f")
+                FloatSliderRow(title: "softness", value: $curve.softness, range: 0.02...0.5, format: "%.2f")
+                FloatSliderRow(title: "attackSeconds", value: $curve.attackSeconds, range: 0.002...0.3, format: "%.3f")
+                FloatSliderRow(title: "releaseSeconds", value: $curve.releaseSeconds, range: 0.01...0.9, format: "%.3f")
+                FloatSliderRow(title: "ceiling", value: $curve.ceiling, range: 0.05...1, format: "%.2f")
+            }
+            .padding(6)
+        }
+    }
+}
