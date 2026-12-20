@@ -10,16 +10,45 @@ do {
     }
 
     PulseLog.shared.configure(filePath: options.logPath)
+
+    if let path = options.writeDefaultConfigPath {
+        let url = URL(fileURLWithPath: path)
+        try PulseFXConfiguration.default.write(to: url)
+        print("Wrote default FX configuration to \(url.path)")
+        exit(0)
+    }
+
+    let fxConfiguration: PulseFXConfiguration
+    if let configPath = options.configPath {
+        let url = URL(fileURLWithPath: configPath)
+        fxConfiguration = try PulseFXConfiguration.load(from: url)
+        PulseLog.shared.info("Loaded FX configuration from \(url.path) (schemaVersion=\(fxConfiguration.schemaVersion))")
+    } else {
+        fxConfiguration = .default
+    }
+
+    if options.gpuSelfTest {
+        let report = try GPUEdgeSelfTest.run()
+        if let reportPath = options.reportPath {
+            try ReportWriter.write(report, to: reportPath)
+        }
+        let passedCount = report.checks.filter(\.passed).count
+        let summary = "GPU FX self-test: passed=\(report.passed) checks=\(passedCount)/\(report.checks.count) device=\(report.metalDevice) edgeAlpha0/075/1=\(Int(report.measurements["overlayEdgeAlphaPulse0"] ?? -1))/\(Int(report.measurements["overlayEdgeAlphaPulse075"] ?? -1))/\(Int(report.measurements["overlayEdgeAlphaPulse1"] ?? -1))"
+        PulseLog.shared.info(summary)
+        print(summary)
+        exit(report.passed ? 0 : 1)
+    }
+
     let durationText: String
     if let duration = options.duration {
         durationText = String(duration)
     } else {
         durationText = "until quit"
     }
-    PulseLog.shared.info("PulseEdge \(PulseEdgeConstants.version) (build \(PulseEdgeConstants.build)); options: stage=\(options.stage) duration=\(durationText)")
+    PulseLog.shared.info("PulseEdge \(PulseEdgeConstants.version) (build \(PulseEdgeConstants.build)); options: stage=\(options.stage) duration=\(durationText) postProcess=\(options.postProcess)")
 
     let application = NSApplication.shared
-    let delegate = AppDelegate(options: options)
+    let delegate = AppDelegate(options: options, fxConfiguration: fxConfiguration)
     application.delegate = delegate
     application.setActivationPolicy(.accessory)
     application.run()

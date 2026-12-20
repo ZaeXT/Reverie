@@ -142,7 +142,7 @@ private struct CaptureMutableMetrics {
 /// POC-05 onward) arrives on a second queue so FFT work cannot stall video.
 final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate {
     let configuration: CaptureConfiguration
-    var onVideoFrame: ((CVPixelBuffer, CMTime) -> Void)?
+    var onVideoFrame: ((CVPixelBuffer, CMTime, CFTimeInterval?) -> Void)?
     var onAudioSamples: (([Float], Double) -> Void)?
     var onUnexpectedStop: ((String) -> Void)?
 
@@ -498,10 +498,26 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
     }
 
     private func handleScreenSample(_ sampleBuffer: CMSampleBuffer) {
+        let attachments = (CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[String: Any]])?.first
         var status: SCFrameStatus?
-        if let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[String: Any]],
-           let rawStatus = attachments.first?[SCStreamFrameInfo.status.rawValue] as? Int {
+        if let rawStatus = attachments?[SCStreamFrameInfo.status.rawValue] as? Int {
             status = SCFrameStatus(rawValue: rawStatus)
+        }
+        let displayTicks: UInt64?
+        if let number = attachments?[SCStreamFrameInfo.displayTime.rawValue] as? NSNumber {
+            displayTicks = number.uint64Value
+        } else if let value = attachments?[SCStreamFrameInfo.displayTime.rawValue] as? UInt64 {
+            displayTicks = value
+        } else if let value = attachments?[SCStreamFrameInfo.displayTime.rawValue] as? Int, value > 0 {
+            displayTicks = UInt64(value)
+        } else {
+            displayTicks = nil
+        }
+        let sourceDisplayTime: CFTimeInterval?
+        if let displayTicks, displayTicks > 0 {
+            sourceDisplayTime = Self.secondsFromMachTicks(displayTicks)
+        } else {
+            sourceDisplayTime = nil
         }
 
         stateLock.lock()
@@ -537,7 +553,14 @@ final class ScreenCaptureController: NSObject, SCStreamOutput, SCStreamDelegate 
         metrics.lastFramePixelFormat = CVPixelBufferGetPixelFormatType(pixelBuffer)
         stateLock.unlock()
 
-        onVideoFrame?(pixelBuffer, CMSampleBufferGetPresentationTimeStamp(sampleBuffer))
+        onVideoFrame?(pixelBuffer, CMSampleBufferGetPresentationTimeStamp(sampleBuffer), sourceDisplayTime)
+    }
+
+    private static func secondsFromMachTicks(_ ticks: UInt64) -> CFTimeInterval {
+        var info = mach_timebase_info_data_t()
+        mach_timebase_info(&info)
+        guard info.denom != 0 else { return 0 }
+        return Double(ticks) * Double(info.numer) / Double(info.denom) / 1_000_000_000.0
     }
 
     private func handleAudioSample(_ sampleBuffer: CMSampleBuffer) {

@@ -20,11 +20,23 @@ struct RenderStatistics {
     var lastFrameTime: CFTimeInterval = 0
     var captureFramesConsumed: Int = 0
     var lastSourceSequence: UInt64 = 0
+    var fxSourceUpdates: Int = 0
+    var fxCompositeFrames: Int = 0
+    var fxCachedReuseFrames: Int = 0
+    var captureToSubmitSamples: Int = 0
+    var captureToSubmitTotalMs: Double = 0
+    var captureToSubmitMaxMs: Double = 0
+    var captureToSubmitLastMs: Double = 0
+    var sourceDisplayToSubmitSamples: Int = 0
+    var sourceDisplayToSubmitTotalMs: Double = 0
+    var sourceDisplayToSubmitMaxMs: Double = 0
+    var sourceDisplayToSubmitLastMs: Double = 0
 }
 
 enum OverlayRenderMode {
     case testPattern
     case exclusionProbeMagenta
+    case edgeDetection
 }
 
 enum RendererError: LocalizedError {
@@ -45,23 +57,57 @@ enum RendererError: LocalizedError {
     }
 }
 
+struct CaptureLatencyInspection: Codable {
+    let samples: Int
+    let lastMs: Double
+    let averageMs: Double
+    let maxMs: Double
+    let includesDisplayScanout: Bool
+}
+
+struct FXRenderInspection: Codable {
+    let postProcessMode: Bool
+    let featureWidth: Int
+    let featureHeight: Int
+    let bloomLevelSizes: [[Int]]
+    let sourceUpdates: Int
+    let compositeFrames: Int
+    let cachedFXReuseFrames: Int
+    let gpuCommandErrors: Int
+    let lastGPUError: String?
+    let configuration: PulseFXConfiguration
+    let captureToSubmitLatency: CaptureLatencyInspection
+    let sourceDisplayToSubmitLatency: CaptureLatencyInspection?
+}
+
 final class OverlayRenderer {
     let device: MTLDevice
     private let commandQueue: MTLCommandQueue
     private let layer: CAMetalLayer
     private let testPatternPipeline: MTLRenderPipelineState
     private let exclusionProbePipeline: MTLRenderPipelineState
+    private let fxProcessor: PostFXProcessor
     private let textureBridge: CaptureTextureBridge
     private let startedAt = CACurrentMediaTime()
 
     var frameHandoff: CaptureFrameHandoff?
     var renderMode: OverlayRenderMode = .testPattern
+    var fxConfiguration: PulseFXConfiguration = .default
+    var postProcessMode = false
 
     private(set) var statistics = RenderStatistics()
     private var currentSourceCVTexture: CVMetalTexture?
     private var currentSourceTexture: MTLTexture?
+    private var needsFXUpdate = false
+    private var fxStateValid = false
+    private var pendingFrameReceivedAt: CFTimeInterval?
+    private var pendingFrameSourceDisplayTime: CFTimeInterval?
 
-    init(device: MTLDevice, layer: CAMetalLayer) throws {
+    private let gpuErrorLock = NSLock()
+    private var gpuCommandErrors = 0
+    private var lastGPUError: String?
+
+    init(device: MTLDevice, layer: CAMetalLayer, edgeSize: PixelSize) throws {
         self.device = device
         self.layer = layer
 
@@ -71,19 +117,11 @@ final class OverlayRenderer {
         queue.label = "PulseEdge.RenderQueue"
         self.commandQueue = queue
 
-        let library: MTLLibrary
-        do {
-            guard let shaderURL = Bundle.main.url(forResource: "Shaders", withExtension: "metal") else {
-                throw RendererError.missingShaderLibrary("Shaders.metal is missing from the app bundle")
-            }
-            let source = try String(contentsOf: shaderURL, encoding: .utf8)
-            library = try device.makeLibrary(source: source, options: nil)
-        } catch {
-            throw RendererError.missingShaderLibrary(error.localizedDescription)
-        }
-        guard let vertexFunction = library.makeFunction(name: "pulseEdgeFullscreenVertex") else {
-            throw RendererError.missingFunction("pulseEdgeFullscreenVertex")
-        }
+        let fxProcessor = try PostFXProcessor(device: device, featureSize: edgeSize)
+        self.fxProcessor = fxProcessor
+        let library = try MetalEdgeFactory.loadLibrary(device: device)
+        let vertexFunction = fxProcessor.pipelines.vertexFunction
+
         guard let testFragment = library.makeFunction(name: "pulseEdgeTestPatternFragment") else {
             throw RendererError.missingFunction("pulseEdgeTestPatternFragment")
         }
@@ -130,45 +168,148 @@ final class OverlayRenderer {
             statistics.drawablesUnavailable += 1
             return
         }
-
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = drawable.texture
-        pass.colorAttachments[0].loadAction = .clear
-        pass.colorAttachments[0].storeAction = .store
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-
-        guard let commandBuffer = commandQueue.makeCommandBuffer(),
-              let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
+        guard let commandBuffer = commandQueue.makeCommandBuffer() else {
             statistics.drawablesUnavailable += 1
             return
         }
 
+        let clampedPulse = Float(min(max(pulse, 0), 1))
+
         switch renderMode {
+        case .testPattern:
+            encodeDrawablePass(
+                commandBuffer: commandBuffer,
+                target: drawable.texture,
+                mode: .testPattern,
+                pulse: clampedPulse,
+                timestamp: timestamp,
+                size: size
+            )
+
+        case .exclusionProbeMagenta:
+            encodeDrawablePass(
+                commandBuffer: commandBuffer,
+                target: drawable.texture,
+                mode: .exclusionProbeMagenta,
+                pulse: clampedPulse,
+                timestamp: timestamp,
+                size: size
+            )
+
+        case .edgeDetection:
+            var updatedFXThisTick = false
+            if needsFXUpdate, let sourceTexture = currentSourceTexture {
+                if fxProcessor.encodeSourceUpdate(
+                    sourceTexture: sourceTexture,
+                    commandBuffer: commandBuffer,
+                    configuration: fxConfiguration
+                ) {
+                    needsFXUpdate = false
+                    fxStateValid = true
+                    updatedFXThisTick = true
+                    statistics.fxSourceUpdates += 1
+                }
+            }
+
+            var composited = false
+            if fxStateValid {
+                composited = fxProcessor.encodeComposite(
+                    commandBuffer: commandBuffer,
+                    target: drawable.texture,
+                    targetSize: size,
+                    pulse: pulse,
+                    configuration: fxConfiguration,
+                    postProcessMode: postProcessMode,
+                    sourceTexture: currentSourceTexture
+                )
+            }
+
+            if !composited {
+                encodeClearPass(commandBuffer: commandBuffer, target: drawable.texture)
+            } else {
+                statistics.fxCompositeFrames += 1
+                if !updatedFXThisTick {
+                    statistics.fxCachedReuseFrames += 1
+                }
+                if updatedFXThisTick, let receivedAt = pendingFrameReceivedAt {
+                    let latencyMs = max(0, (timestamp - receivedAt) * 1000.0)
+                    statistics.captureToSubmitSamples += 1
+                    statistics.captureToSubmitTotalMs += latencyMs
+                    statistics.captureToSubmitMaxMs = max(statistics.captureToSubmitMaxMs, latencyMs)
+                    statistics.captureToSubmitLastMs = latencyMs
+                    if let sourceDisplayTime = pendingFrameSourceDisplayTime {
+                        let displayLatencyMs = (timestamp - sourceDisplayTime) * 1000.0
+                        // Ignore nonsensical values if a host reports attachment
+                        // timestamps in a different clock domain.
+                        if displayLatencyMs >= 0 && displayLatencyMs < 1000 {
+                            statistics.sourceDisplayToSubmitSamples += 1
+                            statistics.sourceDisplayToSubmitTotalMs += displayLatencyMs
+                            statistics.sourceDisplayToSubmitMaxMs = max(statistics.sourceDisplayToSubmitMaxMs, displayLatencyMs)
+                            statistics.sourceDisplayToSubmitLastMs = displayLatencyMs
+                        }
+                    }
+                }
+            }
+        }
+
+        commandBuffer.label = "PulseEdge Overlay Frame"
+        commandBuffer.addCompletedHandler { [weak self] buffer in
+            if let error = buffer.error {
+                self?.recordGPUError(error.localizedDescription)
+            }
+        }
+        commandBuffer.present(drawable)
+        commandBuffer.commit()
+
+        statistics.framesPresented += 1
+        statistics.lastPulse = Double(clampedPulse)
+        statistics.lastDrawableSize = size
+        if statistics.firstFrameTime == nil {
+            statistics.firstFrameTime = timestamp
+        }
+        statistics.lastFrameTime = timestamp
+    }
+
+    private func encodeDrawablePass(
+        commandBuffer: MTLCommandBuffer,
+        target: MTLTexture,
+        mode: OverlayRenderMode,
+        pulse: Float,
+        timestamp: CFTimeInterval,
+        size: CGSize
+    ) {
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+        switch mode {
         case .testPattern:
             var uniforms = TestPatternUniforms(
                 time: Float(timestamp - startedAt),
-                pulse: Float(min(max(pulse, 0), 1)),
+                pulse: pulse,
                 resolution: SIMD2<Float>(Float(size.width), Float(size.height))
             )
             encoder.setRenderPipelineState(testPatternPipeline)
             encoder.setFragmentBytes(&uniforms, length: MemoryLayout<TestPatternUniforms>.stride, index: 0)
         case .exclusionProbeMagenta:
             encoder.setRenderPipelineState(exclusionProbePipeline)
+        case .edgeDetection:
+            break
         }
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
+    }
 
-        commandBuffer.label = "POC-01 Overlay Frame"
-        commandBuffer.present(drawable)
-        commandBuffer.commit()
-
-        statistics.framesPresented += 1
-        statistics.lastPulse = pulse
-        statistics.lastDrawableSize = size
-        if statistics.firstFrameTime == nil {
-            statistics.firstFrameTime = timestamp
-        }
-        statistics.lastFrameTime = timestamp
+    private func encodeClearPass(commandBuffer: MTLCommandBuffer, target: MTLTexture) {
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+        encoder.endEncoding()
     }
 
     private func consumeLatestCaptureFrame() {
@@ -180,6 +321,22 @@ final class OverlayRenderer {
         // lifetime ends when the next frame replaces both references.
         currentSourceCVTexture = baked.cvTexture
         currentSourceTexture = baked.texture
+        needsFXUpdate = true
+        pendingFrameReceivedAt = frame.receivedAt
+        pendingFrameSourceDisplayTime = frame.sourceDisplayTime
+    }
+
+    private func recordGPUError(_ message: String) {
+        gpuErrorLock.lock()
+        gpuCommandErrors += 1
+        lastGPUError = message
+        gpuErrorLock.unlock()
+    }
+
+    func gpuErrorSnapshot() -> (count: Int, last: String?) {
+        gpuErrorLock.lock()
+        defer { gpuErrorLock.unlock() }
+        return (gpuCommandErrors, lastGPUError)
     }
 
     func textureBridgeInspection() -> CaptureTextureBridgeInspection {
@@ -190,6 +347,45 @@ final class OverlayRenderer {
             lastTextureWidth: textureBridge.lastWidth > 0 ? textureBridge.lastWidth : nil,
             lastTextureHeight: textureBridge.lastHeight > 0 ? textureBridge.lastHeight : nil,
             lastSourcePixelFormatFourCC: textureBridge.lastSourcePixelFormat == 0 ? nil : textureBridge.lastSourcePixelFormat
+        )
+    }
+
+    func fxInspection() -> FXRenderInspection {
+        let gpuErrors = gpuErrorSnapshot()
+        let averageLatency = statistics.captureToSubmitSamples > 0
+            ? statistics.captureToSubmitTotalMs / Double(statistics.captureToSubmitSamples)
+            : 0
+        let sourceDisplayLatency: CaptureLatencyInspection?
+        if statistics.sourceDisplayToSubmitSamples > 0 {
+            sourceDisplayLatency = CaptureLatencyInspection(
+                samples: statistics.sourceDisplayToSubmitSamples,
+                lastMs: statistics.sourceDisplayToSubmitLastMs,
+                averageMs: statistics.sourceDisplayToSubmitTotalMs / Double(statistics.sourceDisplayToSubmitSamples),
+                maxMs: statistics.sourceDisplayToSubmitMaxMs,
+                includesDisplayScanout: false
+            )
+        } else {
+            sourceDisplayLatency = nil
+        }
+        return FXRenderInspection(
+            postProcessMode: postProcessMode,
+            featureWidth: fxProcessor.featureWidth,
+            featureHeight: fxProcessor.featureHeight,
+            bloomLevelSizes: fxProcessor.bloomLevels.map { [$0.width, $0.height] },
+            sourceUpdates: statistics.fxSourceUpdates,
+            compositeFrames: statistics.fxCompositeFrames,
+            cachedFXReuseFrames: statistics.fxCachedReuseFrames,
+            gpuCommandErrors: gpuErrors.count,
+            lastGPUError: gpuErrors.last,
+            configuration: fxConfiguration,
+            captureToSubmitLatency: CaptureLatencyInspection(
+                samples: statistics.captureToSubmitSamples,
+                lastMs: statistics.captureToSubmitLastMs,
+                averageMs: averageLatency,
+                maxMs: statistics.captureToSubmitMaxMs,
+                includesDisplayScanout: false
+            ),
+            sourceDisplayToSubmitLatency: sourceDisplayLatency
         )
     }
 

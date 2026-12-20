@@ -1,0 +1,17 @@
+2026-12-20T10:54:52.658Z [INFO] PulseEdge 0.3.0 (build 3); options: stage=3 duration=10.0 postProcess=false
+2026-12-20T10:54:52.819Z [INFO] PulseEdge stage 3 launching; bundle=com.pulseedge.PulseEdge pid=50484
+2026-12-20T10:54:52.829Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=3008x1692 refresh=60.0Hz
+2026-12-20T10:54:52.889Z [INFO] Demo canvas shown: window=7897 frame={{0, 0}, {3008, 1692}}
+2026-12-20T10:54:52.944Z [INFO] Overlay shown: window=7896 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0
+2026-12-20T10:54:52.944Z [INFO] Starting ScreenCaptureKit stream with 3008x1692@30, excluding windows [7896]
+2026-12-20T10:54:52.958Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T10:54:53.217Z [INFO] SCShareableContent attempts=2: displays=1 windows=29 ownProcessWindows=[7896, 7897] matchedExclusions=[7896] ownApp=PulseEdge exceptionWindows=[7897]
+2026-12-20T10:54:53.492Z [INFO] Screen capture started in 0.548s: display=2 output=3008x1692@30 cursor=false strategy=excludingWindows exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T10:54:53.492Z [INFO] Capture ready: output=3008x1692@30 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.548s
+2026-12-20T10:54:53.514Z [INFO] First captured frame analyzed: size=3008x1692 magentaProbeMatches=0/35391 ratio=0.000000
+2026-12-20T10:55:02.945Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T10:55:02.947Z [INFO] PulseEdge terminating
+2026-12-20T10:55:02.961Z [INFO] Screen capture stopped cleanly
+2026-12-20T10:55:02.963Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/poc03-selfcheck.json (passed=true)
+2026-12-20T10:55:02.963Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T10:55:02.967Z [INFO] PulseEdge cleanup complete

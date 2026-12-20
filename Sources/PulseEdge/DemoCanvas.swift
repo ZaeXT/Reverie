@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 
 /// A self-contained visual test surface used only when --demo-canvas is passed.
 /// It sits at the normal window level below the overlay and gives screenshots a
@@ -76,6 +77,9 @@ final class DemoCanvasView: NSView {
         movingCardView = DemoMovingCardView(frame: NSRect(x: 0, y: 0, width: 270, height: 170))
         super.init(frame: frameRect)
         autoresizingMask = [.width, .height]
+        wantsLayer = true
+        backgroundView.wantsLayer = true
+        movingCardView.wantsLayer = true
         addSubview(backgroundView)
         addSubview(movingCardView)
         updateCardFrame()
@@ -110,7 +114,10 @@ final class DemoCanvasView: NSView {
 
         let travelX = movingRect.width - 300
         let travelY = movingRect.height - 380
-        let phase = CGFloat(time * 0.42)
+        // Deliberately slow motion: it still produces fresh pixels every frame
+        // for the 30 FPS capture stream, while keeping screenshot-time lag
+        // between the live card and the captured glow layer small.
+        let phase = CGFloat(time * 0.07)
         let nx = 0.5 - 0.5 * cos(phase * 2.0)
         let ny = 0.5 - 0.5 * cos(phase * 1.35 + 0.6)
         let frame = CGRect(
@@ -120,7 +127,10 @@ final class DemoCanvasView: NSView {
             height: 170
         ).integral
         if movingCardView.frame != frame {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
             movingCardView.frame = frame
+            CATransaction.commit()
         }
     }
 }

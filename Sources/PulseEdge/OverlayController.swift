@@ -3,6 +3,12 @@ import CoreGraphics
 import Metal
 import PulseEdgeCore
 
+private enum OverlayPulseSource {
+    case internalClock
+    case constant(Double)
+    case external
+}
+
 final class OverlayController {
     let geometry: ScreenGeometry
     let window: OverlayWindow
@@ -13,6 +19,9 @@ final class OverlayController {
     private let startedAt = CACurrentMediaTime()
     private var lastTickTime: CFTimeInterval?
     private let displayLinkTickInterval: CFTimeInterval
+    private let pulseSource: OverlayPulseSource
+    private let externalPulseLock = NSLock()
+    private var externalPulse: Double = 0
     private var pulseClock = InternalPulseClock(
         interval: 0.8,
         holdSeconds: 0.035,
@@ -21,8 +30,19 @@ final class OverlayController {
     private(set) var effectsEnabled = true
     private(set) var renderedPulses: [Double] = []
 
-    init(geometry: ScreenGeometry) throws {
+    init(geometry: ScreenGeometry, stage: Int) throws {
         self.geometry = geometry
+        switch stage {
+        case ...2:
+            self.pulseSource = .internalClock
+        case 3:
+            // POC-03 is a static edge-visualisation stage; pulsing arrives in POC-04.
+            self.pulseSource = .constant(0.80)
+        case 4:
+            self.pulseSource = .internalClock
+        default:
+            self.pulseSource = .external
+        }
         guard let device = MTLCreateSystemDefaultDevice() else {
             throw RendererError.missingDevice
         }
@@ -32,7 +52,11 @@ final class OverlayController {
         window.contentView = view
         window.setFrame(geometry.frame, display: true)
 
-        let renderer = try OverlayRenderer(device: device, layer: view.metalLayer)
+        let renderer = try OverlayRenderer(
+            device: device,
+            layer: view.metalLayer,
+            edgeSize: geometry.capturePixelSize
+        )
         self.window = window
         self.view = view
         self.renderer = renderer
@@ -74,7 +98,18 @@ final class OverlayController {
     }
 
     func triggerInternalPulseNow() {
+        guard case .internalClock = pulseSource else { return }
         pulseClock.reset()
+    }
+
+    /// Called from the audio analysis queue once POC-05 is active. The value is
+    /// clamped and read on the render thread under a short lock; only the most
+    /// recent pulse matters, so no queue is needed.
+    func setExternalPulse(_ value: Double) {
+        let clamped = min(max(value.isFinite ? value : 0, 0), 1)
+        externalPulseLock.lock()
+        externalPulse = clamped
+        externalPulseLock.unlock()
     }
 
     private func displayLinkFired(at timestamp: CFTimeInterval) {
@@ -87,11 +122,22 @@ final class OverlayController {
         }
         lastTickTime = timestamp
 
-        let tick = pulseClock.step(deltaTime: deltaTime)
-        if tick.triggered {
-            log.info("Internal pulse trigger")
+        let pulse: Double
+        switch pulseSource {
+        case .constant(let value):
+            pulse = value
+        case .internalClock:
+            let tick = pulseClock.step(deltaTime: deltaTime)
+            if tick.triggered {
+                log.info("Internal pulse trigger")
+            }
+            pulse = tick.pulse
+        case .external:
+            externalPulseLock.lock()
+            pulse = externalPulse
+            externalPulseLock.unlock()
         }
-        render(pulse: tick.pulse, timestamp: timestamp)
+        render(pulse: pulse, timestamp: timestamp)
     }
 
     private func render(pulse: Double, timestamp: CFTimeInterval) {
@@ -113,4 +159,3 @@ final class OverlayController {
         log.info("Overlay torn down; display link stopped and window closed")
     }
 }
-

@@ -186,7 +186,97 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 1 --duration 3 --input-probe \
 
 ### POC-03 — GPU 边缘检测与透明高亮描边
 
-尚未实施。
+**设计调整（按用户新增的视觉特效要求）**
+
+在 3×3 Scharr（Sobel 家族的旋转对称改进版）边缘检测基础上，PulseEdge 增加了
+六个相互独立、可单独开关与调参的 GPU 模块。默认仍是**透明覆盖层模式**：不重画原始桌面；
+需要改原始像素的色彩分级放在独立的 `--post-process` 全帧模式中。所有动态模块共用同一个
+`pulse ∈ [0,1]` 包络输入（POC-04 为固定节拍，POC-05 为系统音频包络）。
+
+| 模块 | GPU 实现与参数（`docs/fx-default.json`） | 音频包络参与方式 |
+| --- | --- | --- |
+| 1. Luminance Highlight Extraction | Rec.709 luma 的 `smoothstep(0.76, 0.97) × 0.38`，把高亮源颜色写入线性 HDR 光层；可 `enabled=false` | 光层乘以 `baseActivity` 后再经曝光，属于统一包络控制 |
+| 2. Audio-reactive Exposure | 覆盖层只对生成的光层应用 `exp2(pulse × 0.70 EV)`；`--post-process` 对整帧应用 `exp2(pulse × 0.35 EV)`；覆盖层有 `1-exp(-x)` 软肩，全帧模式有 0.75 拐点 soft-clip，防止过曝 | 直接由 pulse 驱动 EV |
+| 3. Multi-scale Bloom | 从光层建立 3 级金字塔：1504×846 → 752×423 → 376×211；每级 4-tap box downsample + 可分离 9-tap Gaussian（H/V）；权重 0.45/0.33/0.22，强度 1.10；仅在新采集帧到达时计算并缓存 | 光层强度先受 `baseActivity+exposure` 影响；Bloom 混合随 envelope 增强/恢复 |
+| 4. Dynamic Color Grading | 覆盖层模式只对**生成的光**应用饱和度/色温/对比度（饱和 1.22 + pulse×0.26，色温偏暖 +pulse×0.08，对比 1.04），绝不改桌面像素；`--post-process` 模式才直接对源帧像素分级（饱和 1.06+pulse×0.12，色温 0.03+pulse×0.05，对比 1.02，附加光强度 0.55） | 额外的 pulse 项驱动饱和度/色温 |
+| 5. Source-color-aware Edge Glow | Scharr 梯度阈值 0.055/0.20；在 10 个捕获像素半径内搜索饱和度最高的邻近材质色，85% 邻近色 + 15% 边缘像素色，色度×1.65，混入 0.14 冷色 accent；光层为 RGBA16F（RGB=线性光，A=边缘强度）；非边缘且远离光晕处保持透明 | 核心边缘 alpha 与光层乘以 `baseActivity = 0.18 + 0.82×pulse` |
+| 6. Optional Chromatic Aberration | 默认关闭；`docs/fx-showcase.json` 中打开：覆盖层仅对边缘/Bloom 光层做径向 R/B 通道偏移（pulse=1 时 3.5 个输出像素），`--post-process` 对源帧逐通道采样（pulse=1 时 2.8 像素）；偏移随 pulse 缩放 | R/B 通道径向偏移量 × pulse |
+
+**GPU 数据流**
+
+1. ScreenCaptureKit 3008×1692 BGRA 帧（30 Hz）→ `CVMetalTextureCache` → `MTLTexture`。
+2. 仅新帧到达时，在同一个 command buffer 内编码：1 个 Feature/Highlight/Edge pass →
+   3 个 Bloom 级别各 3 个 pass（downsample、H blur、V blur）→ 总计 10 个源更新 pass。
+3. 每个 60 Hz display-link tick 的 Present pass 只采样缓存的 feature 与 3 个 bloom 纹理，
+   应用 pulse、曝光、动态分级、CA 与透明度合成；没有新帧时不重跑特征或 Bloom。
+4. 覆盖层 fragment 输出预乘 alpha 的 `bgra8Unorm`，中间光层均为 GPU private 的
+   `rgba16Float`；完整实时路径不做 GPU→CPU 回读。只有诊断探针/GPU 自测做读回。
+5. 所有中间纹理合计约 65 MB（feature 40.7 MB + 3 级 final/scratch 约 24 MB）。
+
+**调参与实时配置**
+
+- `--write-default-config docs/fx-default.json` 写出完整默认 JSON；`--config PATH` 在启动时读取。
+  每个模块有独立的 `enabled` 与数值参数，见 `docs/fx-default.json` 与
+  `Sources/PulseEdgeCore/PulseFXConfiguration.swift`。
+- `docs/fx-showcase.json` 是示例配置：打开 CA（3.5 px）、Bloom 1.25、Edge 色度 1.90、
+  Highlight 0.42。它用于验证模块开关/参数不是写死的。
+- `--post-process` 是用户要求的独立后处理模式：它把采集帧重新显示（整帧 alpha=1），
+  因而不再满足「仅叠加、不重画桌面」的默认约束；默认模式仍是 overlay。
+
+**编译与自动测试**
+
+- `swift test`：**15/15 通过**（新增 EdgeMath 5 个、FX 配置往返/独立开关 2 个；原有 8 个）；
+  日志 `docs/logs/poc03-tests.log`。
+- `./scripts/build-app.sh`：通过；日志 `docs/logs/poc03-build.log`。
+- `--gpu-self-test`（`docs/logs/poc03-gpu-selftest.json`）：使用**真实 Metal shader 与真实
+  `PostFXProcessor`** 在 256×128 合成 BGRA 图上跑完整管线，**12/12 检查通过**：
+  边界 Scharr alpha=1、平坦内部/远端 alpha=0、高亮线性光和≈0.82（白块）/≈0（暗角）、
+  Bloom 三级尺寸为 128×64→64×32→32×16 对应缩放、覆盖层边界 BGRA 在 pulse 0→0.75→1 时
+  alpha=52→203→255、远角 alpha=0、全帧 post 模式 alpha=255、`MTLCommandBuffer.error=nil`。
+- 默认透明覆盖层 live（`--stage 3 --duration 10 --demo-canvas`，direct）：
+  `docs/logs/poc03-selfcheck.json` `passed=true`；source updates **266**、
+  composite **567** 帧、其中 **301** 帧复用缓存（无新帧不重跑特征/Bloom）；
+  `gpuCommandErrors=0`；渲染 **59.77 FPS**；采集 **28.20 FPS**（266 complete 帧）。
+  延迟：capture 回调→合成提交 平均 **9.33 ms**（max 19.80 ms，n=266）；
+  源帧 WindowServer 显示时间戳→合成提交 平均 **13.23 ms**（max 28.44 ms，n=265）。
+- 独立全帧后处理 live（`--stage 3 --duration 8 --demo-canvas --post-process`）：
+  `docs/logs/poc03-postprocess.json` `passed=true`；source updates 208、composites 439、
+  cached reuse 231；`gpuCommandErrors=0`；渲染 60.02 FPS、采集 28.40 FPS。
+  延迟：capture 回调→合成提交 平均 **8.78 ms**（max 16.61，n=208）；
+  源帧显示时间戳→合成提交 平均 **13.26 ms**（max 24.91，n=201）。
+  说明：以上是「源帧显示时间 → 新合成命令提交」的管线延迟，**不含**最终扫描输出
+  （60 Hz 下再加 0–16.7 ms，平均约 8.3 ms），也不是用高速相机测到的光子级延迟；
+  两者都已记录，避免把命令提交时间说成完整显示延迟。
+- 配置 showcase live（`--config docs/fx-showcase.json`，8 s）：
+  `docs/logs/poc03-showcase.json` `passed=true`；CA 与调参配置实际加载；
+  source updates 199、composites 445、cached reuse 246、errors 0、渲染 59.72 FPS。
+
+**视觉观察（受控画布，已由开发者查看）**
+
+- `docs/evidence/poc03-fx-overlay-demo.jpg`：默认透明覆盖层。大面积背景/面板内部保持原样，
+  文字和边界只增加柔和的多尺度光晕，没有整屏统一青色粗线，也没有不透明遮挡；
+  彩色图案周围的光晕带有源色倾向。
+- `docs/evidence/poc03-fx-overlay-detail.jpg`：局部放大，可看到边缘/高亮光晕与彩色材质。
+- `docs/evidence/poc03-fx-showcase-demo.jpg`：打开 CA 和更强 Bloom/色度后的 showcase；
+  边缘出现轻微 R/B 色散彩边，仍保持透明覆盖层（没有重画整帧）。
+- `docs/evidence/poc03-fx-postprocess-demo.jpg`：`--post-process` 独立模式；全帧源像素经
+  颜色分级后再叠光，亮部经 soft-clip 处理，但明显比默认 overlay 更亮、更不属于纯叠加模式。
+  它是显式 opt-in 的对照模式，不用于默认运行。
+
+**已知视觉限制（如实记录）**
+
+- 30 Hz 采集相对 60 Hz 的桌面存在最多一个采集周期的滞后：在开发过程中的较快移动卡片上
+  可见高亮残影。已把受控画布的移动速度放慢，最终证据静帧不再出现双影；
+  真实快速拖动窗口仍会有捕捉节奏带来的光晕滞后，POC-06 再给延迟测量与优化结论。
+- 白字/白色细线本身的高亮和冷色 accent 仍会偏白；彩色填充旁的光晕才明显带色。
+  这是「保留原图材质」与「统一青色描边」之间的折中；源色半径 10 px 的参数可继续调。
+- 当前是单显示器、固定主屏；没有设置 UI（用 JSON 配置文件替代），没有 BPM 检测。
+- 本轮没有拿到参考视频/音轨文件本体，只能按用户消息给出的量化特征（120 BPM、60–110 Hz、
+  ~100 ms 峰值延迟等）设计；POC-05 会明确区分「用户提供的分析」与「本机实测」。
+
+**阶段结论**：编译通过；15 个单测通过；GPU 自测 12/12 通过；默认 overlay、独立 post-process
+与自定义配置三次 live 集成运行 `passed=true`；无 Metal command buffer 错误；受控画布视觉
+观察通过。`--post-process` 的整帧重画是独立 opt-in 模式，不改变默认 overlay 的原始桌面保留语义。
 
 ### POC-04 — 内部定时信号驱动描边脉冲
 

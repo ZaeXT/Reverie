@@ -8,6 +8,7 @@ struct CapturedFrame {
     let presentationTime: CMTime
     let sequence: UInt64
     let receivedAt: CFTimeInterval
+    let sourceDisplayTime: CFTimeInterval?
 }
 
 struct CaptureHandoffSnapshot: Codable {
@@ -34,9 +35,8 @@ final class CaptureFrameHandoff {
 
     private let lock = NSLock()
     private var state = State()
-    private let referenceTime = CACurrentMediaTime()
 
-    func submit(pixelBuffer: CVPixelBuffer, presentationTime: CMTime) {
+    func submit(pixelBuffer: CVPixelBuffer, presentationTime: CMTime, sourceDisplayTime: CFTimeInterval? = nil) {
         lock.lock()
         if state.pending != nil {
             state.replacedPending += 1
@@ -47,7 +47,8 @@ final class CaptureFrameHandoff {
             pixelBuffer: pixelBuffer,
             presentationTime: presentationTime,
             sequence: sequence,
-            receivedAt: CACurrentMediaTime() - referenceTime
+            receivedAt: CACurrentMediaTime(),
+            sourceDisplayTime: sourceDisplayTime
         )
         lock.unlock()
     }
@@ -80,4 +81,3 @@ final class CaptureFrameHandoff {
         )
     }
 }
-

@@ -1,0 +1,153 @@
+import Foundation
+
+/// User-editable, module-independent post-processing configuration.
+///
+/// The unified audio pulse envelope is applied to every enabled module by the
+/// GPU composite. All numeric fields are plain JSON numbers; the full document
+/// can be written with `PulseEdge --write-default-config PATH`.
+public struct PulseFXConfiguration: Codable, Equatable, Sendable {
+    public var schemaVersion: Int
+    public var highlightExtraction: HighlightExtraction
+    public var audioReactiveExposure: AudioReactiveExposure
+    public var multiScaleBloom: MultiScaleBloom
+    public var dynamicColorGrading: DynamicColorGrading
+    public var sourceColorAwareEdgeGlow: SourceColorAwareEdgeGlow
+    public var chromaticAberration: ChromaticAberration
+    /// Scales the additive light layers in the independent --post-process mode
+    /// so the re-rendered frame stays close to the original desktop exposure.
+    public var postProcessEffectStrength: Float
+
+    public init(
+        schemaVersion: Int = 1,
+        highlightExtraction: HighlightExtraction = HighlightExtraction(),
+        audioReactiveExposure: AudioReactiveExposure = AudioReactiveExposure(),
+        multiScaleBloom: MultiScaleBloom = MultiScaleBloom(),
+        dynamicColorGrading: DynamicColorGrading = DynamicColorGrading(),
+        sourceColorAwareEdgeGlow: SourceColorAwareEdgeGlow = SourceColorAwareEdgeGlow(),
+        chromaticAberration: ChromaticAberration = ChromaticAberration(),
+        postProcessEffectStrength: Float = 0.55
+    ) {
+        self.schemaVersion = schemaVersion
+        self.highlightExtraction = highlightExtraction
+        self.audioReactiveExposure = audioReactiveExposure
+        self.multiScaleBloom = multiScaleBloom
+        self.dynamicColorGrading = dynamicColorGrading
+        self.sourceColorAwareEdgeGlow = sourceColorAwareEdgeGlow
+        self.chromaticAberration = chromaticAberration
+        self.postProcessEffectStrength = postProcessEffectStrength
+    }
+
+    public static let `default` = PulseFXConfiguration()
+
+    public static func load(from url: URL) throws -> PulseFXConfiguration {
+        let data = try Data(contentsOf: url)
+        let decoder = JSONDecoder()
+        let config = try decoder.decode(PulseFXConfiguration.self, from: data)
+        guard config.schemaVersion == 1 else {
+            throw PulseFXConfigurationError.unsupportedSchema(config.schemaVersion)
+        }
+        return config
+    }
+
+    public func write(to url: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let data = try encoder.encode(self)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url, options: .atomic)
+    }
+
+    public struct HighlightExtraction: Codable, Equatable, Sendable {
+        public var enabled: Bool = true
+        /// Rec.709 luma threshold where highlight extraction starts.
+        public var lumaLow: Float = 0.76
+        /// Rec.709 luma where highlight extraction is at full configured strength.
+        public var lumaHigh: Float = 0.97
+        /// Peak light weight added by a highlight. Kept modest to avoid a white veil.
+        public var strength: Float = 0.38
+
+        public init() {}
+    }
+
+    public struct AudioReactiveExposure: Codable, Equatable, Sendable {
+        public var enabled: Bool = true
+        /// Extra exposure (EV) applied to the transparent effect-light layer at pulse = 1.
+        public var overlayEV: Float = 0.70
+        /// Extra exposure (EV) applied to the whole frame in --post-process mode at pulse = 1.
+        public var postProcessEV: Float = 0.35
+
+        public init() {}
+    }
+
+    public struct MultiScaleBloom: Codable, Equatable, Sendable {
+        public var enabled: Bool = true
+        /// Overall blend weight of the blurred light added back to the effect layer.
+        public var strength: Float = 1.10
+        /// Relative weights for the three blurred mip levels (fine, mid, wide).
+        public var weightFine: Float = 0.45
+        public var weightMid: Float = 0.33
+        public var weightWide: Float = 0.22
+
+        public init() {}
+    }
+
+    public struct DynamicColorGrading: Codable, Equatable, Sendable {
+        public var enabled: Bool = true
+        // Overlay mode: grades the generated light only, never the original desktop.
+        public var overlaySaturation: Float = 1.22
+        public var overlayPulseSaturation: Float = 0.26
+        public var overlayTemperature: Float = 0.0
+        public var overlayPulseWarmth: Float = 0.08
+        public var overlayContrast: Float = 1.04
+        // Independent full-frame --post-process mode: grades captured source pixels.
+        public var postProcessSaturation: Float = 1.06
+        public var postProcessPulseSaturation: Float = 0.12
+        public var postProcessTemperature: Float = 0.03
+        public var postProcessPulseWarmth: Float = 0.05
+        public var postProcessContrast: Float = 1.02
+
+        public init() {}
+    }
+
+    public struct SourceColorAwareEdgeGlow: Codable, Equatable, Sendable {
+        public var enabled: Bool = true
+        /// Scharr gradient thresholds used for the edge mask.
+        public var lowThreshold: Float = 0.055
+        public var highThreshold: Float = 0.20
+        /// Fraction of the local source colour retained in the glow. The remainder
+        /// receives a small cool accent so low-saturation edges still read as light.
+        public var sourceMix: Float = 0.88
+        /// Chroma multiplier for the light taken from the source pixels.
+        public var saturationBoost: Float = 1.65
+        public var coolAccent: Float = 0.14
+        /// Radius (in capture pixels) searched for the most chromatic nearby material.
+        public var colorSampleRadiusPixels: Float = 10.0
+        /// How much the most chromatic neighbour replaces the exact edge-pixel colour.
+        public var neighborColorMix: Float = 0.85
+        /// Baseline effect-light activity at pulse = 0; pulse = 1 raises it to 1.0.
+        public var baseLevel: Float = 0.18
+
+        public init() {}
+    }
+
+    public struct ChromaticAberration: Codable, Equatable, Sendable {
+        /// Off by default: opt in through a config JSON for a subtle colored fringe.
+        public var enabled: Bool = false
+        /// Radial red/blue sample offset at the display edge when pulse = 1.
+        public var overlayPixelsAtFullPulse: Float = 2.4
+        public var postProcessPixelsAtFullPulse: Float = 2.8
+
+        public init() {}
+    }
+}
+
+public enum PulseFXConfigurationError: LocalizedError {
+    case unsupportedSchema(Int)
+
+    public var errorDescription: String? {
+        switch self {
+        case .unsupportedSchema(let version):
+            return "Unsupported FX configuration schemaVersion \(version); expected 1"
+        }
+    }
+}

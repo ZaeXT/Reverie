@@ -1,0 +1,1 @@
+2026-12-20T10:54:23.426Z [INFO] GPU FX self-test: passed=true checks=12/12 device=Apple M1 Pro edgeAlpha0/075/1=52/203/255

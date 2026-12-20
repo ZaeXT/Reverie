@@ -42,6 +42,7 @@ struct PulseEdgeReport: Codable {
     let capture: CaptureInspection?
     let captureDiagnostics: CaptureDiagnosticsInspection?
     let textureBridge: CaptureTextureBridgeInspection?
+    let fxRender: FXRenderInspection?
     let notes: [String]
 }
 
@@ -71,6 +72,7 @@ struct InputProbeInspection: Codable {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let options: CLIOptions
+    private let fxConfiguration: PulseFXConfiguration
     private let log = PulseLog.shared
 
     private var geometry: ScreenGeometry?
@@ -97,8 +99,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         options.demoCanvas || options.exclusionProbe
     }
 
-    init(options: CLIOptions) {
+    init(options: CLIOptions, fxConfiguration: PulseFXConfiguration) {
         self.options = options
+        self.fxConfiguration = fxConfiguration
         super.init()
     }
 
@@ -111,7 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.geometry = geometry
             log.info("Primary display: id=\(geometry.displayID) name=\(geometry.localizedName) points=\(geometry.pointSize.width)x\(geometry.pointSize.height) frame=\(NSStringFromRect(geometry.frame)) scale=\(geometry.backingScale) native=\(geometry.nativePixelSize.width)x\(geometry.nativePixelSize.height) capture=\(geometry.capturePixelSize.width)x\(geometry.capturePixelSize.height) refresh=\(geometry.refreshRate)Hz")
 
-            let overlay = try OverlayController(geometry: geometry)
+            let overlay = try OverlayController(geometry: geometry, stage: options.stage)
             self.overlay = overlay
             if usesDemoCanvas {
                 let canvas = DemoCanvasController(frame: geometry.frame)
@@ -120,7 +123,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if options.exclusionProbe {
                 overlay.renderer.renderMode = .exclusionProbeMagenta
+            } else if options.stage >= 3 {
+                overlay.renderer.renderMode = .edgeDetection
             }
+            overlay.renderer.fxConfiguration = fxConfiguration
+            overlay.renderer.postProcessMode = options.postProcess && options.stage >= 3 && !options.exclusionProbe
 
             let statusBar = StatusBarController(
                 stage: options.stage,
@@ -183,8 +190,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             capturesAudio: false
         )
         let controller = ScreenCaptureController(configuration: configuration)
-        controller.onVideoFrame = { [weak handoff, weak diagnostics] pixelBuffer, presentationTime in
-            handoff?.submit(pixelBuffer: pixelBuffer, presentationTime: presentationTime)
+        controller.onVideoFrame = { [weak handoff, weak diagnostics] pixelBuffer, presentationTime, sourceDisplayTime in
+            handoff?.submit(
+                pixelBuffer: pixelBuffer,
+                presentationTime: presentationTime,
+                sourceDisplayTime: sourceDisplayTime
+            )
             diagnostics?.observe(pixelBuffer: pixelBuffer, presentationTime: presentationTime)
         }
         controller.onUnexpectedStop = { [weak self] message in
@@ -429,6 +440,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else {
                 passed = false
             }
+            if options.stage >= 3 {
+                notes.append("POC-03 runs the feature extract + 3-level bloom chain only when a new captured frame is consumed; the 60 Hz composite pass reuses the cached light textures between source frames.")
+                notes.append("Default mode is a transparent overlay: source pixels are never re-displayed and dynamic grading affects only generated light. --post-process is an independent full-frame opt-in mode and is labelled separately.")
+                notes.append("All six FX modules have independent JSON parameters. The same pulse envelope scales edge/highlight activity, exposure, dynamic grading and optional chromatic aberration.")
+            }
+        }
+
+        let fxInspection: FXRenderInspection? = options.stage >= 3 ? overlay.renderer.fxInspection() : nil
+        if let fxInspection {
+            passed = passed
+                && fxInspection.sourceUpdates > 0
+                && fxInspection.compositeFrames > 0
+                && fxInspection.gpuCommandErrors == 0
+                && fxInspection.featureWidth == geometry.capturePixelSize.width
+                && fxInspection.featureHeight == geometry.capturePixelSize.height
+                && fxInspection.captureToSubmitLatency.samples > 0
         }
 
         if let shutdownError {
@@ -474,6 +501,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             capture: captureInspection,
             captureDiagnostics: diagnosticsInspection,
             textureBridge: bridgeInspection,
+            fxRender: fxInspection,
             notes: notes
         )
     }

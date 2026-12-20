@@ -1,0 +1,455 @@
+import Foundation
+import Metal
+import PulseEdgeCore
+
+struct FeatureUniforms {
+    var texelSize: SIMD2<Float>
+    var edgeEnabled: Float
+    var edgeLow: Float
+    var edgeHigh: Float
+    var highlightEnabled: Float
+    var highlightLow: Float
+    var highlightHigh: Float
+    var highlightStrength: Float
+    var glowEnabled: Float
+    var glowSourceMix: Float
+    var glowSaturation: Float
+    var glowCoolAccent: Float
+    var glowColorRadius: Float
+    var glowNeighborMix: Float
+    var pad2: Float = 0
+}
+
+struct BloomDownsampleUniforms {
+    var sourceTexelSize: SIMD2<Float>
+    var pad: SIMD2<Float> = .zero
+}
+
+struct BloomBlurUniforms {
+    var sourceTexelSize: SIMD2<Float>
+    var direction: SIMD2<Float>
+}
+
+struct CompositeUniforms {
+    var pulse: Float
+    var featureInvW: Float
+    var featureInvH: Float
+    var bloom0InvW: Float
+    var bloom0InvH: Float
+    var bloom1InvW: Float
+    var bloom1InvH: Float
+    var bloom2InvW: Float
+    var bloom2InvH: Float
+    var bloomStrength: Float
+    var bloomWeight0: Float
+    var bloomWeight1: Float
+    var bloomWeight2: Float
+    var exposureGain: Float
+    var baseActivity: Float
+    var gradeSaturation: Float
+    var gradeTemperature: Float
+    var gradeContrast: Float
+    var caPixels: Float
+    var dstWidth: Float
+    var dstHeight: Float
+    var bloomEnabled: Float
+    var gradeEnabled: Float
+    var caEnabled: Float
+    var edgeEnabled: Float
+}
+
+struct BloomLevel {
+    let width: Int
+    let height: Int
+    let final: MTLTexture
+    let scratch: MTLTexture
+}
+
+enum PostFXError: LocalizedError {
+    case textureUnavailable(String)
+    case samplerUnavailable
+
+    var errorDescription: String? {
+        switch self {
+        case .textureUnavailable(let label): return "Could not create FX texture: \(label)"
+        case .samplerUnavailable: return "Could not create FX sampler"
+        }
+    }
+}
+
+/// Owns the GPU-only intermediate textures and encodes the complete visual FX
+/// pipeline: feature extraction -> 3-level bloom pyramid -> overlay / post
+/// composite. The same processor is used by the live renderer and the headless
+/// GPU self-test; only texture storage mode differs (`.private` vs `.shared`).
+final class PostFXProcessor {
+    let device: MTLDevice
+    let pipelines: EdgeMetalPipelines
+    let featureTexture: MTLTexture
+    let bloomLevels: [BloomLevel]
+    let featureWidth: Int
+    let featureHeight: Int
+    let storageMode: MTLStorageMode
+    let linearSampler: MTLSamplerState
+
+    private(set) var hasSourceState = false
+
+    init(
+        device: MTLDevice,
+        featureSize: PixelSize,
+        storageMode: MTLStorageMode = .private
+    ) throws {
+        self.device = device
+        self.featureWidth = max(featureSize.width, 2)
+        self.featureHeight = max(featureSize.height, 2)
+        self.storageMode = storageMode
+        let library = try MetalEdgeFactory.loadLibrary(device: device)
+        self.pipelines = try MetalEdgeFactory.makeEdgePipelines(device: device, library: library)
+
+        let samplerDescriptor = MTLSamplerDescriptor()
+        samplerDescriptor.minFilter = .linear
+        samplerDescriptor.magFilter = .linear
+        samplerDescriptor.sAddressMode = .clampToEdge
+        samplerDescriptor.tAddressMode = .clampToEdge
+        guard let sampler = device.makeSamplerState(descriptor: samplerDescriptor) else {
+            throw PostFXError.samplerUnavailable
+        }
+        self.linearSampler = sampler
+
+        self.featureTexture = try Self.makeLightTexture(
+            device: device,
+            width: self.featureWidth,
+            height: self.featureHeight,
+            label: "PulseEdge.FX.Feature",
+            storageMode: storageMode
+        )
+
+        var levels: [BloomLevel] = []
+        var levelWidth = self.featureWidth
+        var levelHeight = self.featureHeight
+        for index in 0..<3 {
+            levelWidth = max(1, levelWidth / 2)
+            levelHeight = max(1, levelHeight / 2)
+            let finalTexture = try Self.makeLightTexture(
+                device: device,
+                width: levelWidth,
+                height: levelHeight,
+                label: "PulseEdge.FX.Bloom\(index)",
+                storageMode: storageMode
+            )
+            let scratchTexture = try Self.makeLightTexture(
+                device: device,
+                width: levelWidth,
+                height: levelHeight,
+                label: "PulseEdge.FX.Bloom\(index).Scratch",
+                storageMode: storageMode
+            )
+            levels.append(BloomLevel(width: levelWidth, height: levelHeight, final: finalTexture, scratch: scratchTexture))
+        }
+        self.bloomLevels = levels
+    }
+
+    private static func makeLightTexture(
+        device: MTLDevice,
+        width: Int,
+        height: Int,
+        label: String,
+        storageMode: MTLStorageMode
+    ) throws -> MTLTexture {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba16Float,
+            width: width,
+            height: height,
+            mipmapped: false
+        )
+        descriptor.usage = [.shaderRead, .renderTarget]
+        descriptor.storageMode = storageMode
+        guard let texture = device.makeTexture(descriptor: descriptor) else {
+            throw PostFXError.textureUnavailable(label)
+        }
+        texture.label = label
+        return texture
+    }
+
+    // MARK: - Source update passes (run only when a new capture frame arrives)
+
+    @discardableResult
+    func encodeSourceUpdate(
+        sourceTexture: MTLTexture,
+        commandBuffer: MTLCommandBuffer,
+        configuration: PulseFXConfiguration
+    ) -> Bool {
+        guard sourceTexture.width == featureWidth, sourceTexture.height == featureHeight else {
+            return false
+        }
+
+        guard let featureEncoder = commandBuffer.makeRenderCommandEncoder(
+            descriptor: colorPass(target: featureTexture, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0))
+        ) else {
+            return false
+        }
+        featureEncoder.label = "FX.FeatureExtract"
+        var featureUniforms = Self.makeFeatureUniforms(
+            configuration: configuration,
+            featureWidth: featureWidth,
+            featureHeight: featureHeight
+        )
+        featureEncoder.setRenderPipelineState(pipelines.featureExtract)
+        featureEncoder.setFragmentTexture(sourceTexture, index: 0)
+        featureEncoder.setFragmentSamplerState(linearSampler, index: 0)
+        featureEncoder.setFragmentBytes(&featureUniforms, length: MemoryLayout<FeatureUniforms>.stride, index: 0)
+        featureEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        featureEncoder.endEncoding()
+
+        if configuration.multiScaleBloom.enabled {
+            var downsampleSource: MTLTexture = featureTexture
+            for level in bloomLevels {
+                guard encodeDownsample(
+                    source: downsampleSource,
+                    destination: level.final,
+                    commandBuffer: commandBuffer
+                ) else { return false }
+                guard encodeBlur(
+                    source: level.final,
+                    destination: level.scratch,
+                    direction: SIMD2<Float>(1, 0),
+                    commandBuffer: commandBuffer,
+                    label: "FX.Bloom.H"
+                ) else { return false }
+                guard encodeBlur(
+                    source: level.scratch,
+                    destination: level.final,
+                    direction: SIMD2<Float>(0, 1),
+                    commandBuffer: commandBuffer,
+                    label: "FX.Bloom.V"
+                ) else { return false }
+                downsampleSource = level.final
+            }
+        }
+
+        hasSourceState = true
+        return true
+    }
+
+    private func encodeDownsample(
+        source: MTLTexture,
+        destination: MTLTexture,
+        commandBuffer: MTLCommandBuffer
+    ) -> Bool {
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(
+            descriptor: colorPass(target: destination, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0))
+        ) else { return false }
+        encoder.label = "FX.Bloom.Downsample"
+        var uniforms = BloomDownsampleUniforms(
+            sourceTexelSize: SIMD2<Float>(1.0 / Float(max(source.width, 1)), 1.0 / Float(max(source.height, 1)))
+        )
+        encoder.setRenderPipelineState(pipelines.bloomDownsample)
+        encoder.setFragmentTexture(source, index: 0)
+        encoder.setFragmentSamplerState(linearSampler, index: 0)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<BloomDownsampleUniforms>.stride, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+        return true
+    }
+
+    private func encodeBlur(
+        source: MTLTexture,
+        destination: MTLTexture,
+        direction: SIMD2<Float>,
+        commandBuffer: MTLCommandBuffer,
+        label: String
+    ) -> Bool {
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(
+            descriptor: colorPass(target: destination, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0))
+        ) else { return false }
+        encoder.label = label
+        var uniforms = BloomBlurUniforms(
+            sourceTexelSize: SIMD2<Float>(1.0 / Float(max(source.width, 1)), 1.0 / Float(max(source.height, 1))),
+            direction: direction
+        )
+        encoder.setRenderPipelineState(pipelines.bloomBlur)
+        encoder.setFragmentTexture(source, index: 0)
+        encoder.setFragmentSamplerState(linearSampler, index: 0)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<BloomBlurUniforms>.stride, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+        return true
+    }
+
+    // MARK: - Composite pass (runs at render rate, reuses cached feature/bloom)
+
+    @discardableResult
+    func encodeComposite(
+        commandBuffer: MTLCommandBuffer,
+        target: MTLTexture,
+        targetSize: CGSize,
+        pulse: Double,
+        configuration: PulseFXConfiguration,
+        postProcessMode: Bool,
+        sourceTexture: MTLTexture?,
+        clear: Bool = true
+    ) -> Bool {
+        guard hasSourceState else { return false }
+
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = clear ? .clear : .load
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
+            return false
+        }
+        encoder.label = postProcessMode ? "FX.PostComposite" : "FX.OverlayComposite"
+
+        var uniforms = Self.makeCompositeUniforms(
+            configuration: configuration,
+            pulse: pulse,
+            targetWidth: Int(targetSize.width.rounded()),
+            targetHeight: Int(targetSize.height.rounded()),
+            featureWidth: featureWidth,
+            featureHeight: featureHeight,
+            bloomLevels: bloomLevels,
+            postProcessMode: postProcessMode
+        )
+        encoder.setRenderPipelineState(postProcessMode ? pipelines.postComposite : pipelines.overlayComposite)
+        encoder.setFragmentTexture(featureTexture, index: 0)
+        encoder.setFragmentTexture(bloomLevels[0].final, index: 1)
+        encoder.setFragmentTexture(bloomLevels[1].final, index: 2)
+        encoder.setFragmentTexture(bloomLevels[2].final, index: 3)
+        if let sourceTexture {
+            encoder.setFragmentTexture(sourceTexture, index: 4)
+        }
+        encoder.setFragmentSamplerState(linearSampler, index: 0)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<CompositeUniforms>.stride, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+        return true
+    }
+
+    private func colorPass(target: MTLTexture, clear: MTLClearColor) -> MTLRenderPassDescriptor {
+        let descriptor = MTLRenderPassDescriptor()
+        descriptor.colorAttachments[0].texture = target
+        descriptor.colorAttachments[0].loadAction = .clear
+        descriptor.colorAttachments[0].storeAction = .store
+        descriptor.colorAttachments[0].clearColor = clear
+        return descriptor
+    }
+
+    // MARK: - Uniform construction
+
+    static func makeFeatureUniforms(
+        configuration: PulseFXConfiguration,
+        featureWidth: Int,
+        featureHeight: Int
+    ) -> FeatureUniforms {
+        let edge = configuration.sourceColorAwareEdgeGlow
+        let highlight = configuration.highlightExtraction
+        let low = min(max(edge.lowThreshold, 0.001), 0.98)
+        let high = min(max(edge.highThreshold, low + 0.002), 1.5)
+        let hlLow = min(max(highlight.lumaLow, 0.0), 0.98)
+        let hlHigh = min(max(highlight.lumaHigh, hlLow + 0.002), 1.5)
+        return FeatureUniforms(
+            texelSize: SIMD2<Float>(1.0 / Float(max(featureWidth, 1)), 1.0 / Float(max(featureHeight, 1))),
+            edgeEnabled: edge.enabled ? 1 : 0,
+            edgeLow: low,
+            edgeHigh: high,
+            highlightEnabled: highlight.enabled ? 1 : 0,
+            highlightLow: hlLow,
+            highlightHigh: hlHigh,
+            highlightStrength: max(0, highlight.strength),
+            glowEnabled: edge.enabled ? 1 : 0,
+            glowSourceMix: min(max(edge.sourceMix, 0), 1),
+            glowSaturation: max(0, edge.saturationBoost),
+            glowCoolAccent: min(max(edge.coolAccent, 0), 1),
+            glowColorRadius: max(1, edge.colorSampleRadiusPixels),
+            glowNeighborMix: min(max(edge.neighborColorMix, 0), 1)
+        )
+    }
+
+    static func makeCompositeUniforms(
+        configuration: PulseFXConfiguration,
+        pulse: Double,
+        targetWidth: Int,
+        targetHeight: Int,
+        featureWidth: Int,
+        featureHeight: Int,
+        bloomLevels: [BloomLevel],
+        postProcessMode: Bool
+    ) -> CompositeUniforms {
+        let p = Float(min(max(pulse.isFinite ? pulse : 0, 0), 1))
+        let edge = configuration.sourceColorAwareEdgeGlow
+        let grade = configuration.dynamicColorGrading
+        let exposure = configuration.audioReactiveExposure
+        let bloom = configuration.multiScaleBloom
+        let chromatic = configuration.chromaticAberration
+
+        let base = min(max(edge.baseLevel, 0), 1)
+        let rawActivity = base + (1 - base) * p
+        let activity = postProcessMode
+            ? rawActivity * min(max(configuration.postProcessEffectStrength, 0), 2)
+            : rawActivity
+
+        let rawWeights = [max(0, bloom.weightFine), max(0, bloom.weightMid), max(0, bloom.weightWide)]
+        let weightSum = rawWeights.reduce(0, +)
+        let weights: [Float]
+        if bloom.enabled && weightSum > 1e-6 {
+            weights = rawWeights.map { $0 / weightSum }
+        } else {
+            weights = [0, 0, 0]
+        }
+
+        let exposureGain: Float
+        let enabledGrade: Bool
+        let saturation: Float
+        let temperature: Float
+        let contrast: Float
+        let caPixels: Float
+
+        if postProcessMode {
+            exposureGain = exposure.enabled ? exp2(p * exposure.postProcessEV) : 1
+            enabledGrade = grade.enabled
+            saturation = grade.postProcessSaturation + p * grade.postProcessPulseSaturation
+            temperature = grade.postProcessTemperature + p * grade.postProcessPulseWarmth
+            contrast = grade.postProcessContrast
+            caPixels = chromatic.enabled ? max(0, chromatic.postProcessPixelsAtFullPulse) * p : 0
+        } else {
+            exposureGain = exposure.enabled ? exp2(p * exposure.overlayEV) : 1
+            enabledGrade = grade.enabled
+            saturation = grade.overlaySaturation + p * grade.overlayPulseSaturation
+            temperature = grade.overlayTemperature + p * grade.overlayPulseWarmth
+            contrast = grade.overlayContrast
+            caPixels = chromatic.enabled ? max(0, chromatic.overlayPixelsAtFullPulse) * p : 0
+        }
+
+        let inv0 = bloomLevels.count > 0 ? bloomLevels[0] : nil
+        let inv1 = bloomLevels.count > 1 ? bloomLevels[1] : nil
+        let inv2 = bloomLevels.count > 2 ? bloomLevels[2] : nil
+
+        return CompositeUniforms(
+            pulse: p,
+            featureInvW: 1.0 / Float(max(featureWidth, 1)),
+            featureInvH: 1.0 / Float(max(featureHeight, 1)),
+            bloom0InvW: 1.0 / Float(max(inv0?.width ?? 1, 1)),
+            bloom0InvH: 1.0 / Float(max(inv0?.height ?? 1, 1)),
+            bloom1InvW: 1.0 / Float(max(inv1?.width ?? 1, 1)),
+            bloom1InvH: 1.0 / Float(max(inv1?.height ?? 1, 1)),
+            bloom2InvW: 1.0 / Float(max(inv2?.width ?? 1, 1)),
+            bloom2InvH: 1.0 / Float(max(inv2?.height ?? 1, 1)),
+            bloomStrength: bloom.enabled ? max(0, bloom.strength) : 0,
+            bloomWeight0: weights[0],
+            bloomWeight1: weights[1],
+            bloomWeight2: weights[2],
+            exposureGain: exposureGain,
+            baseActivity: activity,
+            gradeSaturation: enabledGrade ? saturation : 1,
+            gradeTemperature: enabledGrade ? temperature : 0,
+            gradeContrast: enabledGrade ? contrast : 1,
+            caPixels: caPixels,
+            dstWidth: Float(max(targetWidth, 1)),
+            dstHeight: Float(max(targetHeight, 1)),
+            bloomEnabled: bloom.enabled ? 1 : 0,
+            gradeEnabled: enabledGrade ? 1 : 0,
+            caEnabled: (chromatic.enabled && caPixels > 0.001) ? 1 : 0,
+            edgeEnabled: edge.enabled ? 1 : 0
+        )
+    }
+}

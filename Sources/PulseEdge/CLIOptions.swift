@@ -1,8 +1,8 @@
 import Foundation
 
 struct CLIOptions {
-    static let maxImplementedStage = 2
-    static let defaultStage = 2
+    static let maxImplementedStage = 3
+    static let defaultStage = 3
 
     let stage: Int
     let duration: TimeInterval?
@@ -12,6 +12,10 @@ struct CLIOptions {
     let demoCanvas: Bool
     let captureDumpPath: String?
     let exclusionProbe: Bool
+    let gpuSelfTest: Bool
+    let configPath: String?
+    let postProcess: Bool
+    let writeDefaultConfigPath: String?
     let showHelp: Bool
 
     static let usage = """
@@ -20,7 +24,8 @@ struct CLIOptions {
     USAGE:
       PulseEdge [--stage N] [--duration SECONDS] [--report PATH] [--log PATH]
                 [--input-probe] [--demo-canvas] [--capture-dump PATH]
-                [--exclusion-probe]
+                [--exclusion-probe] [--gpu-self-test] [--config PATH]
+                [--post-process] [--write-default-config PATH]
       PulseEdge --help
 
     OPTIONS:
@@ -35,6 +40,13 @@ struct CLIOptions {
       --capture-dump P   Save the first complete captured frame as PNG (diagnostic).
       --exclusion-probe  Render an opaque magenta overlay during POC-02 and verify
                          that captured frames contain none of it.
+      --gpu-self-test    Run a headless synthetic Scharr/composite GPU test using
+                         the real Metal shaders, write --report JSON, then exit.
+      --config PATH      Load independent FX module parameters from a JSON file.
+      --post-process     Opt-in full-frame mode: re-render captured pixels through
+                         grading/CA/bloom. Default remains the transparent overlay.
+      --write-default-config PATH
+                         Write the complete default FX JSON and exit.
       --help             Show this help.
 
     Without --duration, PulseEdge runs until "Quit PulseEdge" is chosen from its
@@ -50,6 +62,10 @@ struct CLIOptions {
         var demoCanvas = false
         var captureDumpPath: String?
         var exclusionProbe = false
+        var gpuSelfTest = false
+        var configPath: String?
+        var postProcess = false
+        var writeDefaultConfigPath: String?
         var showHelp = false
 
         var index = 0
@@ -103,13 +119,33 @@ struct CLIOptions {
             case "--exclusion-probe":
                 exclusionProbe = true
                 index += 1
+            case "--gpu-self-test":
+                gpuSelfTest = true
+                index += 1
+            case "--config":
+                index += 1
+                guard index < arguments.count else {
+                    throw CLIError.invalidValue("--config requires a path")
+                }
+                configPath = arguments[index]
+                index += 1
+            case "--post-process":
+                postProcess = true
+                index += 1
+            case "--write-default-config":
+                index += 1
+                guard index < arguments.count else {
+                    throw CLIError.invalidValue("--write-default-config requires a path")
+                }
+                writeDefaultConfigPath = arguments[index]
+                index += 1
             default:
                 throw CLIError.unknownArgument(argument)
             }
         }
 
         if showHelp {
-            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, showHelp: true)
+            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, showHelp: true)
         }
 
         let selectedStage = stage ?? defaultStage
@@ -120,7 +156,7 @@ struct CLIOptions {
             throw CLIError.invalidValue("stage \(selectedStage) is not implemented yet; max implemented stage is \(maxImplementedStage)")
         }
 
-        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, showHelp: false)
+        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, showHelp: false)
     }
 }
 

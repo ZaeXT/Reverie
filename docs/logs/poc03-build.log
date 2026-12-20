@@ -1,0 +1,31 @@
+[build] Swift package (release)
+Building for production...
+[3 / 10] PulseEdgeCore
+[5 / 11] PulseEdgeCore
+[11 / 14] PulseEdge-product
+/Users/akaze/Pulse/Sources/PulseEdge/ScreenCaptureController.swift:285:9: warning: using '_' to ignore the result of a Void-returning function is redundant
+283 | 
+284 |         let stream = SCStream(filter: filter, configuration: streamConfiguration, delegate: self)
+285 |         _ = withStateLock {
+    |         `- warning: using '_' to ignore the result of a Void-returning function is redundant
+286 |             self.stream = stream
+287 |             self.isStopping = false
+
+/Users/akaze/Pulse/Sources/PulseEdge/ScreenCaptureController.swift:296:9: warning: using '_' to ignore the result of a Void-returning function is redundant
+294 |         }
+295 | 
+296 |         _ = withStateLock {
+    |         `- warning: using '_' to ignore the result of a Void-returning function is redundant
+297 |             metrics.startWallTime = CACurrentMediaTime()
+298 |         }
+[13 / 15] PulseEdge-product
+[15 / 17] PulseEdge-product
+[16 / 17] PulseEdge-product
+Build complete! (7.19 sec)
+[build] Assemble app bundle
+[build] Code sign
+[build] Signing with: Apple Development: zaext@outlook.com (Q89775T4V5)
+/Users/akaze/Pulse/build/PulseEdge.app: replacing existing signature
+/Users/akaze/Pulse/build/PulseEdge.app: valid on disk
+/Users/akaze/Pulse/build/PulseEdge.app: satisfies its Designated Requirement
+[build] Built: /Users/akaze/Pulse/build/PulseEdge.app
