@@ -68,6 +68,40 @@ public struct EdgeColorStyle: Codable, Equatable, Sendable {
     public var accentHueDegrees: Float = 0.0
     /// Multiplier for the existing coolAccent amount.
     public var accentStrength: Float = 1.0
+    /// 1.2.10: slowly rotate the generated light layer through the RGB hue
+    /// circle. Desktop pixels are never sampled for output or modified; this
+    /// only rotates the generated overlay light (white stays white).
+    public var hueCycleEnabled: Bool = false
+    /// Seconds for one complete 360° hue rotation (clamped to 5…120 at use).
+    public var hueCyclePeriodSeconds: Float = 30.0
 
     public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case enabled, originalColorGain, backgroundInfluence, accentHueDegrees, accentStrength
+        case hueCycleEnabled, hueCyclePeriodSeconds
+    }
+
+    /// Schema-2/3 files created before 1.2.10 have no hue-cycle keys. Decode
+    /// them as off/default so all existing presets keep loading unchanged.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = EdgeColorStyle()
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? defaults.enabled
+        originalColorGain = try c.decodeIfPresent(Float.self, forKey: .originalColorGain) ?? defaults.originalColorGain
+        backgroundInfluence = try c.decodeIfPresent(Float.self, forKey: .backgroundInfluence) ?? defaults.backgroundInfluence
+        accentHueDegrees = try c.decodeIfPresent(Float.self, forKey: .accentHueDegrees) ?? defaults.accentHueDegrees
+        accentStrength = try c.decodeIfPresent(Float.self, forKey: .accentStrength) ?? defaults.accentStrength
+        hueCycleEnabled = try c.decodeIfPresent(Bool.self, forKey: .hueCycleEnabled) ?? defaults.hueCycleEnabled
+        hueCyclePeriodSeconds = try c.decodeIfPresent(Float.self, forKey: .hueCyclePeriodSeconds) ?? defaults.hueCyclePeriodSeconds
+    }
+
+    /// Hue rotation angle for a given elapsed time. Disabled or malformed
+    /// settings return zero; period is clamped to the documented 5–120 s.
+    public func hueCycleRadians(elapsedSeconds: Double) -> Float {
+        guard hueCycleEnabled, elapsedSeconds.isFinite, hueCyclePeriodSeconds.isFinite else { return 0 }
+        let period = Double(min(max(hueCyclePeriodSeconds, 5), 120))
+        let phase = elapsedSeconds.truncatingRemainder(dividingBy: period) / period
+        return Float(phase * 2.0 * Double.pi)
+    }
 }

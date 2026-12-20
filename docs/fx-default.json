@@ -31,6 +31,8 @@
     "accentStrength" : 1,
     "backgroundInfluence" : 0.55,
     "enabled" : true,
+    "hueCycleEnabled" : false,
+    "hueCyclePeriodSeconds" : 30,
     "originalColorGain" : 1
   },
   "highlightExtraction" : {

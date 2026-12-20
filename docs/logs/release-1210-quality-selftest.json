@@ -1,0 +1,335 @@
+{
+  "checks" : [
+    {
+      "detail" : "nonzeroAlphaPixels=0 / 294912",
+      "name" : "zeroPulse_ambientOff_alphaExactlyZero",
+      "passed" : true
+    },
+    {
+      "detail" : "nonzeroRGBPixels=0",
+      "name" : "zeroPulse_ambientOff_rgbExactlyZero",
+      "passed" : true
+    },
+    {
+      "detail" : "byte-exact alpha-over comparison: true",
+      "name" : "zeroPulse_sourceOverEqualsEffectOFF",
+      "passed" : true
+    },
+    {
+      "detail" : "ambient ON, pulse=0 maxAlphaByte=28",
+      "name" : "ambientModeIsOptInAndNonZeroAtPulseZero",
+      "passed" : true
+    },
+    {
+      "detail" : "maxAlphaByte=128 (ceiling 154), meanAlphaByte=12.65",
+      "name" : "pulseOne_hasEffectAndRespectsMaxAlpha",
+      "passed" : true
+    },
+    {
+      "detail" : "meanLumaDelta=0.01505, minLumaDelta=-0.03558",
+      "name" : "pulseOne_doesNotDarkenDesktop",
+      "passed" : true
+    },
+    {
+      "detail" : "Scharr energy ratio ON/OFF=1.0098 (OFF=0.036, ON=0.036)",
+      "name" : "pulseOne_preservesSharpness",
+      "passed" : true
+    },
+    {
+      "detail" : "highlight:98664px, exposure:130084px, bloom:148954px, grading:77438px, edge:134052px, chromatic:68026px",
+      "name" : "allSixModulesIndependentlySwitchable",
+      "passed" : true
+    },
+    {
+      "detail" : "changed-region alpha: motionOff=128, motionOn=0; static text alpha=128",
+      "name" : "motionSuppression_windowMove",
+      "passed" : true
+    },
+    {
+      "detail" : "changed-region alpha: motionOff=128, motionOn=0; static text alpha=128",
+      "name" : "motionSuppression_scrollingText",
+      "passed" : true
+    },
+    {
+      "detail" : "changed-region alpha: motionOff=128, motionOn=0; static text alpha=128",
+      "name" : "motionSuppression_windowSwitch",
+      "passed" : true
+    },
+    {
+      "detail" : "all zero at pulse=0, ambient off, with each module disabled in turn",
+      "name" : "everyModuleSwitchKeepsZeroPulseTransparent",
+      "passed" : true
+    }
+  ],
+  "configuration" : {
+    "ambient" : {
+      "enabled" : false,
+      "level" : 0.18
+    },
+    "audioReactiveExposure" : {
+      "enabled" : true,
+      "overlayEV" : 0.7,
+      "postProcessEV" : 0.35
+    },
+    "chromaticAberration" : {
+      "enabled" : false,
+      "overlayPixelsAtFullPulse" : 2.4,
+      "postProcessPixelsAtFullPulse" : 2.8
+    },
+    "dynamicColorGrading" : {
+      "enabled" : true,
+      "overlayContrast" : 1.04,
+      "overlayPulseSaturation" : 0.26,
+      "overlayPulseWarmth" : 0.08,
+      "overlaySaturation" : 1.22,
+      "overlayTemperature" : 0,
+      "postProcessContrast" : 1.02,
+      "postProcessPulseSaturation" : 0.12,
+      "postProcessPulseWarmth" : 0.05,
+      "postProcessSaturation" : 1.06,
+      "postProcessTemperature" : 0.03
+    },
+    "edgeColorStyle" : {
+      "accentHueDegrees" : 0,
+      "accentStrength" : 1,
+      "backgroundInfluence" : 0.55,
+      "enabled" : true,
+      "hueCycleEnabled" : false,
+      "hueCyclePeriodSeconds" : 30,
+      "originalColorGain" : 1
+    },
+    "highlightExtraction" : {
+      "enabled" : true,
+      "lumaHigh" : 0.97,
+      "lumaLow" : 0.76,
+      "strength" : 0.38
+    },
+    "localAdaptation" : {
+      "brightLuma" : 0.56,
+      "contrastBloomBoost" : 0.08,
+      "contrastEdgeBoost" : 0.14,
+      "contrastHigh" : 0.2,
+      "contrastLow" : 0.035,
+      "darkBloomGain" : 1.25,
+      "darkColorGain" : 1.12,
+      "darkEdgeGain" : 1.25,
+      "darkExposureGain" : 1.1,
+      "darkHighlightGain" : 1.08,
+      "darkLuma" : 0.16,
+      "enabled" : true,
+      "lightBloomGain" : 0.24,
+      "lightColorGain" : 0.56,
+      "lightEdgeGain" : 0.56,
+      "lightExposureGain" : 0.24,
+      "lightHighlightGain" : 0.06,
+      "midLuma" : 0.48,
+      "saturationColorBoost" : 0.14,
+      "saturationHigh" : 0.55,
+      "saturationLow" : 0.1,
+      "strength" : 1,
+      "whiteBloomGain" : 0.02,
+      "whiteColorGain" : 0.42,
+      "whiteEdgeGain" : 0.58,
+      "whiteExposureGain" : 0.04,
+      "whiteHighlightGain" : 0,
+      "whiteLuma" : 0.9
+    },
+    "modulePulseResponse" : {
+      "bloom" : {
+        "attackSeconds" : 0.045,
+        "ceiling" : 1,
+        "exponent" : 1.1,
+        "releaseSeconds" : 0.17,
+        "softness" : 0.15,
+        "threshold" : 0
+      },
+      "chromatic" : {
+        "attackSeconds" : 0.01,
+        "ceiling" : 1,
+        "exponent" : 1,
+        "releaseSeconds" : 0.08,
+        "softness" : 0.22,
+        "threshold" : 0.55
+      },
+      "edge" : {
+        "attackSeconds" : 0.01,
+        "ceiling" : 1,
+        "exponent" : 0.72,
+        "releaseSeconds" : 0.07,
+        "softness" : 0.15,
+        "threshold" : 0.02
+      },
+      "exposure" : {
+        "attackSeconds" : 0.018,
+        "ceiling" : 1,
+        "exponent" : 1.8,
+        "releaseSeconds" : 0.06,
+        "softness" : 0.15,
+        "threshold" : 0
+      },
+      "grading" : {
+        "attackSeconds" : 0.14,
+        "ceiling" : 1,
+        "exponent" : 1,
+        "releaseSeconds" : 0.36,
+        "softness" : 0.2,
+        "threshold" : 0.05
+      }
+    },
+    "motionSuppression" : {
+      "differenceHigh" : 0.03,
+      "differenceLow" : 0.008,
+      "dilationTexels" : 8,
+      "enabled" : true,
+      "strength" : 1
+    },
+    "multiScaleBloom" : {
+      "enabled" : true,
+      "strength" : 1.1,
+      "weightFine" : 0.45,
+      "weightMid" : 0.33,
+      "weightWide" : 0.22
+    },
+    "overlayBlend" : {
+      "edgeOpacity" : 0.5,
+      "glowOpacity" : 0.3,
+      "maxAlpha" : 0.6,
+      "toneScale" : 1.8
+    },
+    "performance" : {
+      "adaptiveQuality" : true,
+      "gpuHighWaterMs" : 9,
+      "gpuLowWaterMs" : 7,
+      "minimumHoldSeconds" : 2.5,
+      "mode" : "balanced",
+      "recoveryHoldSeconds" : 4
+    },
+    "postProcessEffectStrength" : 0.55,
+    "schemaVersion" : 3,
+    "sourceColorAwareEdgeGlow" : {
+      "colorSampleRadiusPixels" : 10,
+      "coolAccent" : 0.14,
+      "enabled" : true,
+      "highThreshold" : 0.2,
+      "lowThreshold" : 0.055,
+      "neighborColorMix" : 0.85,
+      "saturationBoost" : 1.65,
+      "sourceMix" : 0.88
+    }
+  },
+  "measurements" : {
+    "ambientPulseZeroMaxAlpha" : 28,
+    "meanLumaDelta" : 0.015046354057626792,
+    "meanLumaEffectOFF" : 0.2522946981222703,
+    "minLumaDelta" : -0.03557725490196084,
+    "motion_scrollingText_offAlpha" : 128,
+    "motion_scrollingText_onAlpha" : 0,
+    "motion_scrollingText_outsideAlpha" : 128,
+    "motion_windowMove_offAlpha" : 128,
+    "motion_windowMove_onAlpha" : 0,
+    "motion_windowMove_outsideAlpha" : 128,
+    "motion_windowSwitch_offAlpha" : 128,
+    "motion_windowSwitch_onAlpha" : 0,
+    "motion_windowSwitch_outsideAlpha" : 128,
+    "pulseOneMaxAlpha" : 128,
+    "pulseOneMeanAlpha" : 12.652201334635416,
+    "scharrEnergyEffectOFF" : 0.03599974347158313,
+    "scharrEnergyPulseOne" : 0.03635310110958328,
+    "sharpnessRatio" : 1.009815559888061,
+    "zeroPulseNonZeroAlphaBytes" : 0,
+    "zeroPulseNonZeroRGBBytes" : 0
+  },
+  "metalDevice" : "Apple M1 Pro",
+  "modules" : [
+    {
+      "differingPixelsVsBaseline" : 0,
+      "disabled" : false,
+      "maxAlphaByte" : 128,
+      "meanAlpha" : 12.65627712673611,
+      "meanLumaDeltaVsOff" : 0.014834860725487278,
+      "meanPremultRGBByte" : 10.209710015190971,
+      "minLumaDeltaVsOff" : -0.038717647058823634,
+      "module" : "baseline(all six, CA enabled for A/B)",
+      "sharpnessRatioVsOff" : 1.0003110644334061,
+      "switchChangesOutput" : false
+    },
+    {
+      "differingPixelsVsBaseline" : 98664,
+      "disabled" : true,
+      "maxAlphaByte" : 128,
+      "meanAlpha" : 9.457132975260416,
+      "meanLumaDeltaVsOff" : 0.014159841156998504,
+      "meanPremultRGBByte" : 7.705751772280093,
+      "minLumaDeltaVsOff" : -0.03885568627450986,
+      "module" : "highlight",
+      "sharpnessRatioVsOff" : 1.0090837889920472,
+      "switchChangesOutput" : true
+    },
+    {
+      "differingPixelsVsBaseline" : 130084,
+      "disabled" : true,
+      "maxAlphaByte" : 128,
+      "meanAlpha" : 11.348388671875,
+      "meanLumaDeltaVsOff" : 0.013171750230313592,
+      "meanPremultRGBByte" : 9.242080123336226,
+      "minLumaDeltaVsOff" : -0.038778823529411977,
+      "module" : "exposure",
+      "sharpnessRatioVsOff" : 1.005984038296693,
+      "switchChangesOutput" : true
+    },
+    {
+      "differingPixelsVsBaseline" : 148954,
+      "disabled" : true,
+      "maxAlphaByte" : 128,
+      "meanAlpha" : 9.769341362847221,
+      "meanLumaDeltaVsOff" : 0.012269369649121065,
+      "meanPremultRGBByte" : 8.537602177372685,
+      "minLumaDeltaVsOff" : -0.03884078431372551,
+      "module" : "bloom",
+      "sharpnessRatioVsOff" : 1.0130053306225986,
+      "switchChangesOutput" : true
+    },
+    {
+      "differingPixelsVsBaseline" : 77438,
+      "disabled" : true,
+      "maxAlphaByte" : 128,
+      "meanAlpha" : 12.666395399305555,
+      "meanLumaDeltaVsOff" : 0.01490394360776958,
+      "meanPremultRGBByte" : 10.28880140516493,
+      "minLumaDeltaVsOff" : -0.038778823529411977,
+      "module" : "grading",
+      "sharpnessRatioVsOff" : 0.997789270401014,
+      "switchChangesOutput" : true
+    },
+    {
+      "differingPixelsVsBaseline" : 134052,
+      "disabled" : true,
+      "maxAlphaByte" : 68,
+      "meanAlpha" : 4.732533772786458,
+      "meanLumaDeltaVsOff" : -0.00021553897367331684,
+      "meanPremultRGBByte" : 3.2027610496238426,
+      "minLumaDeltaVsOff" : -0.038665098039215695,
+      "module" : "edge",
+      "sharpnessRatioVsOff" : 0.9631074662849399,
+      "switchChangesOutput" : true
+    },
+    {
+      "differingPixelsVsBaseline" : 68026,
+      "disabled" : true,
+      "maxAlphaByte" : 128,
+      "meanAlpha" : 12.652201334635416,
+      "meanLumaDeltaVsOff" : 0.015046354057626792,
+      "meanPremultRGBByte" : 10.348207826967593,
+      "minLumaDeltaVsOff" : -0.03557725490196084,
+      "module" : "chromatic",
+      "sharpnessRatioVsOff" : 1.009815559888061,
+      "switchChangesOutput" : true
+    }
+  ],
+  "passed" : true,
+  "stage" : "FX-QUALITY",
+  "textureSize" : [
+    768,
+    384
+  ]
+}

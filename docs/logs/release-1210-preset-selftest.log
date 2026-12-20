@@ -1,0 +1,2 @@
+2026-12-20T14:50:13.473Z [INFO] Audio response tuning: band=60-110Hz rms=30ms attack=30ms release=220ms sensitivity=1.00 refractory=160ms peakDelay=45ms
+2026-12-20T14:50:16.354Z [INFO] FX preset quality self-test: passed=true checks=11/11 samples=96

@@ -154,4 +154,31 @@ final class VisualEnhancementTests: XCTestCase {
         XCTAssertEqual(ReverieConstants.renderTargetFPS(displayRefreshRate: 240), 120)
         XCTAssertEqual(ReverieConstants.renderTargetFPS(displayRefreshRate: 0), 60)
     }
+
+    func testDarkNeonHueCycleConfigurationAndLegacyDecode() throws {
+        let darkNeon = VisualPreset.darkNeon.configuration()
+        XCTAssertTrue(darkNeon.edgeColorStyle.hueCycleEnabled)
+        XCTAssertEqual(darkNeon.edgeColorStyle.hueCyclePeriodSeconds, 30)
+        XCTAssertFalse(VisualPreset.balanced.configuration().edgeColorStyle.hueCycleEnabled)
+        let style = darkNeon.edgeColorStyle
+        XCTAssertEqual(style.hueCycleRadians(elapsedSeconds: 0), 0, accuracy: 1e-6)
+        XCTAssertEqual(style.hueCycleRadians(elapsedSeconds: 15), Float.pi, accuracy: 1e-5)
+        XCTAssertEqual(style.hueCycleRadians(elapsedSeconds: 30), 0, accuracy: 1e-5)
+        var disabled = style
+        disabled.hueCycleEnabled = false
+        XCTAssertEqual(disabled.hueCycleRadians(elapsedSeconds: 7), 0)
+        var fast = style
+        fast.hueCyclePeriodSeconds = 1
+        XCTAssertEqual(fast.hueCycleRadians(elapsedSeconds: 2.5), Float.pi, accuracy: 1e-5) // 5 s clamp
+
+        // Pre-1.2.10 config JSON has no hue-cycle keys: it must decode as off.
+        var object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(PulseFXConfiguration.default)) as! [String: Any]
+        var edge = object["edgeColorStyle"] as! [String: Any]
+        edge.removeValue(forKey: "hueCycleEnabled")
+        edge.removeValue(forKey: "hueCyclePeriodSeconds")
+        object["edgeColorStyle"] = edge
+        let decoded = try JSONDecoder().decode(PulseFXConfiguration.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertFalse(decoded.edgeColorStyle.hueCycleEnabled)
+        XCTAssertEqual(decoded.edgeColorStyle.hueCyclePeriodSeconds, 30)
+    }
 }

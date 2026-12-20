@@ -442,6 +442,8 @@ struct CompositeUniforms {
     float motionEnabled;
     float motionStrength;
     AdaptationUniforms adaptation;
+    float hueCycleEnabled;
+    float hueCycleRadians;
 };
 
 struct MotionAnalysisUniforms {
@@ -590,6 +592,11 @@ fragment float4 pulseEdgeOverlayCompositeFragment(
         light = max(mix(float3(luma), light, localSaturation), 0.0);
         light *= float3(1.0 + 0.20 * localTemperature, 1.0, 1.0 - 0.24 * localTemperature);
         light = max(light, 0.0);
+    }
+    // 1.2.10: slowly rotate only the generated light layer through hue space.
+    // The desktop/source run is untouched; the neutral axis keeps white white.
+    if (u.hueCycleEnabled > 0.5) {
+        light = pulseEdgeRotateHue(light, u.hueCycleRadians);
     }
 
     // Soft shoulder so pulse-driven exposure cannot blow out the light layer.

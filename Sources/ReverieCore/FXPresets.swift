@@ -102,6 +102,9 @@ public enum VisualPreset: String, CaseIterable, Codable, Sendable {
         c.edgeColorStyle.backgroundInfluence = 0.55
         c.edgeColorStyle.accentHueDegrees = -40
         c.edgeColorStyle.accentStrength = 1.45
+        // 1.2.10: neon light slowly cycles through RGB; one full turn per 30 s.
+        c.edgeColorStyle.hueCycleEnabled = true
+        c.edgeColorStyle.hueCyclePeriodSeconds = 30
 
         c.modulePulseResponse.edge.exponent = 0.65
         c.modulePulseResponse.edge.attackSeconds = 0.008

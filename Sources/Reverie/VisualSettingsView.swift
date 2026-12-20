@@ -61,7 +61,7 @@ struct VisualSettingsView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Text("Reverie 1.2.9")
+                Text("Reverie 1.2.10")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -498,6 +498,12 @@ struct VisualSettingsView: View {
                         FloatSliderRow(title: "backgroundInfluence（亮背景借色）", value: b(\.edgeColorStyle.backgroundInfluence), range: 0...1, format: "%.2f")
                         FloatSliderRow(title: "accentHueDegrees（辅助色偏移，度）", value: b(\.edgeColorStyle.accentHueDegrees), range: -180...180, format: "%.0f")
                         FloatSliderRow(title: "accentStrength（辅助色强度）", value: b(\.edgeColorStyle.accentStrength), range: 0...2.5, format: "%.2f")
+                        Toggle("启用 RGB 色相缓慢循环（仅旋转生成光层）", isOn: b(\.edgeColorStyle.hueCycleEnabled))
+                        FloatSliderRow(title: "hueCyclePeriodSeconds（RGB 一周秒数）", value: b(\.edgeColorStyle.hueCyclePeriodSeconds), range: 5...120, format: "%.0f")
+                        Text("Dark Neon 预设默认开启：生成光层绕中性轴缓慢旋转色相，30 秒完成一轮 RGB 循环；不采样/不修改桌面像素，白色保持白色。周期 5–120 秒（超出会 clamp）。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(6)
                 }

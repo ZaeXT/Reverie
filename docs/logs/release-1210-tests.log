@@ -1,0 +1,135 @@
+Building for debugging...
+[3 / 21] ReverieCore
+[5 / 23] ReverieCore
+[7 / 25] ReverieCore
+[16 / 23] ReverieCoreTests-product
+[26 / 33] ReverieCoreTests-product
+[28 / 34] Reverie-product
+[30 / 37] Reverie-product
+[32 / 37] ReverieCoreTests-product
+[33 / 36] Reverie-product
+[35 / 36] Reverie-product
+Build complete! (3.20 sec)
+Test Suite 'All tests' started at 2026-12-20 22:51:35.858.
+Test Suite 'ReverieCoreTests.xctest' started at 2026-12-20 22:51:35.859.
+Test Suite 'AudioReactiveAnalyzerTests' started at 2026-12-20 22:51:35.859.
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests test120BPMKickTrainTriggersForEachBeatAndNotForOffBandContent]' started.
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests test120BPMKickTrainTriggersForEachBeatAndNotForOffBandContent]' passed (0.104 seconds).
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testAnalyzerIsSampleRateIndependent]' started.
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testAnalyzerIsSampleRateIndependent]' passed (0.153 seconds).
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testBandPassPasses80HzAndRejectsOutOfBandTones]' started.
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testBandPassPasses80HzAndRejectsOutOfBandTones]' passed (0.019 seconds).
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testFullBandTonesAloneDoNotTrigger]' started.
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testFullBandTonesAloneDoNotTrigger]' passed (0.168 seconds).
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testRefractoryProtectionAndReArmPreventDoubleTriggers]' started.
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testRefractoryProtectionAndReArmPreventDoubleTriggers]' passed (0.027 seconds).
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testRuntimeTuningUpdateChangesAttackReleaseWithoutRestart]' started.
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testRuntimeTuningUpdateChangesAttackReleaseWithoutRestart]' passed (0.035 seconds).
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testSensitivityRaisesWeakKickResponse]' started.
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testSensitivityRaisesWeakKickResponse]' passed (0.098 seconds).
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testSlidingRMSWindowIsSampleRateIndependent]' started.
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testSlidingRMSWindowIsSampleRateIndependent]' passed (0.012 seconds).
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testTuningDecodesPartialJSONWithDefaults]' started.
+Test Case '-[ReverieCoreTests.AudioReactiveAnalyzerTests testTuningDecodesPartialJSONWithDefaults]' passed (0.000 seconds).
+Test Suite 'AudioReactiveAnalyzerTests' passed at 2026-12-20 22:51:36.476.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.616 (0.617) seconds
+Test Suite 'DisplayGeometryTests' started at 2026-12-20 22:51:36.476.
+Test Case '-[ReverieCoreTests.DisplayGeometryTests testFullScaleKeepsNativePixels]' started.
+Test Case '-[ReverieCoreTests.DisplayGeometryTests testFullScaleKeepsNativePixels]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.DisplayGeometryTests testHalfOfMainDisplayNativeResolution]' started.
+Test Case '-[ReverieCoreTests.DisplayGeometryTests testHalfOfMainDisplayNativeResolution]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.DisplayGeometryTests testOddNativeHeightIsRoundedToAnEvenCaptureDimension]' started.
+Test Case '-[ReverieCoreTests.DisplayGeometryTests testOddNativeHeightIsRoundedToAnEvenCaptureDimension]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.DisplayGeometryTests testSmallDisplayNeverProducesZeroSizedSurface]' started.
+Test Case '-[ReverieCoreTests.DisplayGeometryTests testSmallDisplayNeverProducesZeroSizedSurface]' passed (0.000 seconds).
+Test Suite 'DisplayGeometryTests' passed at 2026-12-20 22:51:36.477.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'EdgeMathTests' started at 2026-12-20 22:51:36.477.
+Test Case '-[ReverieCoreTests.EdgeMathTests testCoreAlphaMultiplierIsClippedAndPulseResponsive]' started.
+Test Case '-[ReverieCoreTests.EdgeMathTests testCoreAlphaMultiplierIsClippedAndPulseResponsive]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.EdgeMathTests testFlatNeighborhoodHasZeroGradient]' started.
+Test Case '-[ReverieCoreTests.EdgeMathTests testFlatNeighborhoodHasZeroGradient]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.EdgeMathTests testHorizontalFullStepNormalizesToOne]' started.
+Test Case '-[ReverieCoreTests.EdgeMathTests testHorizontalFullStepNormalizesToOne]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.EdgeMathTests testThresholdsMapSubThresholdNoiseToZeroAndStrongEdgesToOne]' started.
+Test Case '-[ReverieCoreTests.EdgeMathTests testThresholdsMapSubThresholdNoiseToZeroAndStrongEdgesToOne]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.EdgeMathTests testVerticalFullStepNormalizesToOne]' started.
+Test Case '-[ReverieCoreTests.EdgeMathTests testVerticalFullStepNormalizesToOne]' passed (0.000 seconds).
+Test Suite 'EdgeMathTests' passed at 2026-12-20 22:51:36.477.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PerformancePolicyTests' started at 2026-12-20 22:51:36.477.
+Test Case '-[ReverieCoreTests.PerformancePolicyTests testBalancedHysteresisHoldAndSmoothRecovery]' started.
+Test Case '-[ReverieCoreTests.PerformancePolicyTests testBalancedHysteresisHoldAndSmoothRecovery]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.PerformancePolicyTests testDisabledAdaptiveReturnsToModeBase]' started.
+Test Case '-[ReverieCoreTests.PerformancePolicyTests testDisabledAdaptiveReturnsToModeBase]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.PerformancePolicyTests testModesAndLadder]' started.
+Test Case '-[ReverieCoreTests.PerformancePolicyTests testModesAndLadder]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.PerformancePolicyTests testPerformanceSettingsAreBackwardCompatibleAndRoundTrip]' started.
+Test Case '-[ReverieCoreTests.PerformancePolicyTests testPerformanceSettingsAreBackwardCompatibleAndRoundTrip]' passed (0.001 seconds).
+Test Case '-[ReverieCoreTests.PerformancePolicyTests testQualityNeverDegradesAndPerformanceRecoveryStopsAtBase]' started.
+Test Case '-[ReverieCoreTests.PerformancePolicyTests testQualityNeverDegradesAndPerformanceRecoveryStopsAtBase]' passed (0.000 seconds).
+Test Suite 'PerformancePolicyTests' passed at 2026-12-20 22:51:36.480.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'PulseEnvelopeTests' started at 2026-12-20 22:51:36.480.
+Test Case '-[ReverieCoreTests.PulseEnvelopeTests testAttackRisesTowardOne]' started.
+Test Case '-[ReverieCoreTests.PulseEnvelopeTests testAttackRisesTowardOne]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.PulseEnvelopeTests testInternalClockTriggersDeterministicallyAndDecays]' started.
+Test Case '-[ReverieCoreTests.PulseEnvelopeTests testInternalClockTriggersDeterministicallyAndDecays]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.PulseEnvelopeTests testReleaseUses200MillisecondTimeConstant]' started.
+Test Case '-[ReverieCoreTests.PulseEnvelopeTests testReleaseUses200MillisecondTimeConstant]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.PulseEnvelopeTests testStepIsClampedAndHandlesInvalidInput]' started.
+Test Case '-[ReverieCoreTests.PulseEnvelopeTests testStepIsClampedAndHandlesInvalidInput]' passed (0.000 seconds).
+Test Suite 'PulseEnvelopeTests' passed at 2026-12-20 22:51:36.480.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'PulseFXConfigurationTests' started at 2026-12-20 22:51:36.480.
+Test Case '-[ReverieCoreTests.PulseFXConfigurationTests testConfigurationRoundTripsThroughJSONAndSupportsModuleOverrides]' started.
+Test Case '-[ReverieCoreTests.PulseFXConfigurationTests testConfigurationRoundTripsThroughJSONAndSupportsModuleOverrides]' passed (0.004 seconds).
+Test Case '-[ReverieCoreTests.PulseFXConfigurationTests testDefaultModulesAreIndependentlyAddressable]' started.
+Test Case '-[ReverieCoreTests.PulseFXConfigurationTests testDefaultModulesAreIndependentlyAddressable]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.PulseFXConfigurationTests testQualityDefaultsUsePureBeatAndBoundedOverlay]' started.
+Test Case '-[ReverieCoreTests.PulseFXConfigurationTests testQualityDefaultsUsePureBeatAndBoundedOverlay]' passed (0.000 seconds).
+Test Suite 'PulseFXConfigurationTests' passed at 2026-12-20 22:51:36.485.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'TransientPulseEnvelopeTests' started at 2026-12-20 22:51:36.485.
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testClampingRejectsUnsafeTuning]' started.
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testClampingRejectsUnsafeTuning]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testDelayThenAttackReachesNinetyFivePercentAtAttackTime]' started.
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testDelayThenAttackReachesNinetyFivePercentAtAttackTime]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testFixedBeatSourceTriggersAtHalfSecondIntervals]' started.
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testFixedBeatSourceTriggersAtHalfSecondIntervals]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testPeakOccursDelayPlusAttackAfterTrigger]' started.
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testPeakOccursDelayPlusAttackAfterTrigger]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testReleaseUsesExponentialTimeConstant]' started.
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testReleaseUsesExponentialTimeConstant]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testStepIsPartitionInvariant]' started.
+Test Case '-[ReverieCoreTests.TransientPulseEnvelopeTests testStepIsPartitionInvariant]' passed (0.000 seconds).
+Test Suite 'TransientPulseEnvelopeTests' passed at 2026-12-20 22:51:36.486.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'VisualEnhancementTests' started at 2026-12-20 22:51:36.486.
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testCaptureSettingsDefaultsClampAndRoundTrip]' started.
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testCaptureSettingsDefaultsClampAndRoundTrip]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testDarkNeonHueCycleConfigurationAndLegacyDecode]' started.
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testDarkNeonHueCycleConfigurationAndLegacyDecode]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testFourPresetsExistAreDistinctAndEncodeRoundTrip]' started.
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testFourPresetsExistAreDistinctAndEncodeRoundTrip]' passed (0.001 seconds).
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testLocalAdaptationAndEdgeStyleRoundTrip]' started.
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testLocalAdaptationAndEdgeStyleRoundTrip]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testLocalAdaptationDefaultsAreOrderedAndDirectional]' started.
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testLocalAdaptationDefaultsAreOrderedAndDirectional]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testModulePulseTargetsFormADistinctAudioVisualHierarchy]' started.
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testModulePulseTargetsFormADistinctAudioVisualHierarchy]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testModulePulseTemporalCurvesDifferAndEventuallySnapToZero]' started.
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testModulePulseTemporalCurvesDifferAndEventuallySnapToZero]' passed (0.000 seconds).
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testSchema2ConfigWithoutNewKeysMigratesToSchema3Defaults]' started.
+Test Case '-[ReverieCoreTests.VisualEnhancementTests testSchema2ConfigWithoutNewKeysMigratesToSchema3Defaults]' passed (0.004 seconds).
+Test Suite 'VisualEnhancementTests' passed at 2026-12-20 22:51:36.493.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.006 (0.006) seconds
+Test Suite 'ReverieCoreTests.xctest' passed at 2026-12-20 22:51:36.493.
+	 Executed 44 tests, with 0 failures (0 unexpected) in 0.631 (0.634) seconds
+Test Suite 'All tests' passed at 2026-12-20 22:51:36.493.
+	 Executed 44 tests, with 0 failures (0 unexpected) in 0.631 (0.635) seconds
+Pulse lag: trigger→pulsePeak=0.07500000000000007s, rmsPeak→pulsePeak=0.04500000000000004s
+◇ Test run started.
+↳ Testing Library Version: 2503
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.

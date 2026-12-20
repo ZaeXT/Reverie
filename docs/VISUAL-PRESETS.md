@@ -5,7 +5,7 @@
 | CLI 名称 | 文件 | 定位 |
 | --- | --- | --- |
 | `balanced`（默认） | [presets/balanced.json](presets/balanced.json) | 混合亮度桌面，温和局部自适应 |
-| `dark-neon` | [presets/dark-neon.json](presets/dark-neon.json) | 深色桌面：更强边缘辉光、彩色 Bloom、可选 CA |
+| `dark-neon` | [presets/dark-neon.json](presets/dark-neon.json) | 深色桌面：更强边缘辉光、彩色 Bloom、可选 CA、**RGB 色相 30 秒缓慢循环** |
 | `light-adaptive` | [presets/light-adaptive.json](presets/light-adaptive.json) | 浅色网页/文档：克制的光效、细彩色轮廓 |
 | `immersive` | [presets/immersive.json](presets/immersive.json) | 丰富色彩渐变与脉冲光晕；默认 Ambient 底雾 |
 
@@ -64,10 +64,21 @@ contrastHigh .20、saturationLow .10、saturationHigh .55。阈值越近，过�
 - `accentHueDegrees`：辅助冷色 accent 的色相旋转（度），0 为 1.1.0 的蓝青；负值偏紫，
   正值偏暖；Dark Neon −40，Light Adaptive +50，Immersive +35。
 - `accentStrength`：乘到既有 `coolAccent` 上。
+- `hueCycleEnabled`（1.2.10）：在最终合成时让**生成光层**绕中性轴做 RGB 色相缓慢旋转；
+  不对源桌面像素采样/改色（白色经中性轴保持白色）。Dark Neon 预设默认 `true`，
+  Balanced / Light Adaptive / Immersive 默认 `false`；Settings → 边缘与色彩可独立开关。
+- `hueCyclePeriodSeconds`（1.2.10）：一整轮 360° 的秒数，默认 30，使用范围 5–120（超出 clamp）。
+  该循环只作用于默认 overlay 的 light 层；`--post-process` 全帧模式不应用它。
 - `enabled=false`：将原色增益/亮背景借色/辅助色偏移复位为 1 / 0 / 0 / 1（用于 A/B）。
   4 对角平滑加权采样仍保留。
 
 邻居采样为 4 个对角方向平滑加权（`sat² × (0.35+0.65×luma separation)`），不做硬 max 跳变。
+
+RGB 色相循环的 live 验证（1.2.10，`docs/logs/release-1210-darkneon-hue-live.{json,log}`）：
+`--preset dark-neon --pulse-override 0.5 --demo-canvas-static` 内 `hueCycleEnabled=true`、
+`compositeFrames=798`、`compositeRenderSkips=0`（即使画面静止也每帧更新色相）；间隔 6 s 的
+两张截图有 23,260 像素（>8/255）发生变化。默认 Balanced 的色相循环关闭，quality A/B
+（`quality-ab-test.sh`）仍通过且 mean diff / sharpness 与 1.2.9 相同。
 
 ### `modulePulseResponse`（逐模块脉冲曲线）
 

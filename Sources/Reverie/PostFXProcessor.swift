@@ -154,6 +154,8 @@ struct CompositeUniforms {
     var motionEnabled: Float
     var motionStrength: Float
     var adaptation: AdaptationUniforms
+    var hueCycleEnabled: Float
+    var hueCycleRadians: Float
 }
 
 struct BloomLevel {
@@ -771,6 +773,7 @@ final class PostFXProcessor {
         configuration: PulseFXConfiguration,
         postProcessMode: Bool,
         sourceTexture: MTLTexture?,
+        hueCycleRadians: Float = 0,
         clear: Bool = true
     ) -> Bool {
         guard hasSourceState else { return false }
@@ -792,6 +795,7 @@ final class PostFXProcessor {
             configuration: configuration,
             pulse: pulse,
             modulePulses: modulePulses,
+            hueCycleRadians: hueCycleRadians,
             targetWidth: Int(targetSize.width.rounded()),
             targetHeight: Int(targetSize.height.rounded()),
             featureWidth: featureWidth,
@@ -957,6 +961,7 @@ final class PostFXProcessor {
         configuration: PulseFXConfiguration,
         pulse: Double,
         modulePulses: ModulePulseState? = nil,
+        hueCycleRadians: Float = 0,
         targetWidth: Int,
         targetHeight: Int,
         featureWidth: Int,
@@ -1059,7 +1064,9 @@ final class PostFXProcessor {
             maxAlpha: min(max(configuration.overlayBlend.maxAlpha, 0), 1),
             motionEnabled: configuration.motionSuppression.enabled ? 1 : 0,
             motionStrength: min(max(configuration.motionSuppression.strength, 0), 1),
-            adaptation: Self.makeAdaptationUniforms(configuration.localAdaptation)
+            adaptation: Self.makeAdaptationUniforms(configuration.localAdaptation),
+            hueCycleEnabled: configuration.edgeColorStyle.hueCycleEnabled ? 1 : 0,
+            hueCycleRadians: hueCycleRadians
         )
     }
 }

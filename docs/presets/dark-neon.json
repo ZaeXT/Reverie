@@ -31,6 +31,8 @@
     "accentStrength" : 1.45,
     "backgroundInfluence" : 0.55,
     "enabled" : true,
+    "hueCycleEnabled" : true,
+    "hueCyclePeriodSeconds" : 30,
     "originalColorGain" : 1.22
   },
   "highlightExtraction" : {
@@ -130,6 +132,14 @@
     "glowOpacity" : 0.4,
     "maxAlpha" : 0.66,
     "toneScale" : 2
+  },
+  "performance" : {
+    "adaptiveQuality" : true,
+    "gpuHighWaterMs" : 9,
+    "gpuLowWaterMs" : 7,
+    "minimumHoldSeconds" : 2.5,
+    "mode" : "balanced",
+    "recoveryHoldSeconds" : 4
   },
   "postProcessEffectStrength" : 0.55,
   "schemaVersion" : 3,

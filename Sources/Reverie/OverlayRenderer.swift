@@ -375,6 +375,7 @@ final class OverlayRenderer {
                 } else if lastCompositedConfigRevision == renderConfigRevision,
                           lastCompositedPulse == clampedPulse,
                           lastCompositedModules == modulePulses,
+                          !fxConfiguration.edgeColorStyle.hueCycleEnabled,
                           !updatedFXThisTick {
                     // No new source features, no pulse/ambient change and no
                     // configuration change: the previous drawable is still the
@@ -391,7 +392,8 @@ final class OverlayRenderer {
                         modulePulses: modulePulses,
                         configuration: fxConfiguration,
                         postProcessMode: postProcessMode,
-                        sourceTexture: postProcessMode ? currentSourceTexture : nil
+                        sourceTexture: postProcessMode ? currentSourceTexture : nil,
+                        hueCycleRadians: hueCycleRadians(at: timestamp)
                     )
                 }
             }
@@ -466,6 +468,12 @@ final class OverlayRenderer {
         let maxActivity = max(activity(modulePulses.edge),
                               max(activity(modulePulses.bloom), activity(modulePulses.exposure)))
         return maxActivity <= 0.00001
+    }
+
+    private func hueCycleRadians(at timestamp: CFTimeInterval) -> Float {
+        let style = fxConfiguration.edgeColorStyle
+        guard style.hueCycleEnabled else { return 0 }
+        return style.hueCycleRadians(elapsedSeconds: max(0, timestamp - startedAt))
     }
 
     private func renderIdleClearIfNeeded(at timestamp: CFTimeInterval) {
