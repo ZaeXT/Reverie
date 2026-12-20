@@ -7,6 +7,7 @@ import ReverieCore
 final class OverlayMetalView: NSView {
     let metalLayer = CAMetalLayer()
     var onDisplayLink: ((CFTimeInterval) -> Void)?
+    var targetFramesPerSecond: Int = ReverieConstants.renderFramesPerSecond
 
     private var displayLink: CADisplayLink?
 
@@ -71,7 +72,7 @@ final class OverlayMetalView: NSView {
     func startDisplayLink() {
         stopDisplayLink()
         let link = self.displayLink(target: self, selector: #selector(handleDisplayLink(_:)))
-        let target = Float(ReverieConstants.renderFramesPerSecond)
+        let target = Float(targetFramesPerSecond)
         link.preferredFrameRateRange = CAFrameRateRange(minimum: target, maximum: target, preferred: target)
         link.add(to: .main, forMode: .common)
         displayLink = link

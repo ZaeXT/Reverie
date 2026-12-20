@@ -4,7 +4,7 @@ Reverie 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptureK
 实时捕获单个显示器与系统音频，通过 GPU 提取边缘、高亮和多尺度 Bloom 光层，在**透明、鼠标穿透、
 不抢焦点**的全屏覆盖层中叠加到原始桌面上；光晕的强度、曝光与色彩由统一的低频音频脉冲包络驱动。
 
-**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.7 (build 15)`。**
+**当前状态：POC-01 ～ POC-06 完成，视觉优化版 `1.2.8 (build 16)`。**
 1.1.0 已通过真实桌面人工验收（质量修复：零脉冲透明、纯光效合成、60 FPS/原生细节采集、
 运动自适应抑制）见 [docs/quality/QUALITY-REPORT.md](docs/quality/QUALITY-REPORT.md)。
 1.2.0 新增局部亮度自适应、源色感知 Edge Glow、逐模块脉冲曲线、四套视觉预设与调试视图，
@@ -13,11 +13,13 @@ Reverie 是一个 macOS 原生技术验证项目（PoC）：用 **ScreenCaptureK
 1.2.2 把 **Audio Response** 调参也合并进同一窗口的「音频响应」页，1.2.3 为所有滑块数值增加点击直接输入精确值；
 1.2.4 将窗口正式命名为 **Settings…** 并移除旧的菜单栏 Audio Response 子菜单；见
 [docs/VISUAL-SETTINGS-UI.md](docs/VISUAL-SETTINGS-UI.md)。1.2.5 在 Settings →「采集」页
-加入目标帧率（15–60 FPS）与采集分辨率比例（0.25–1.00× 原生），保存为启动默认后重启生效。
+加入目标帧率与采集分辨率比例（0.25–1.00× 原生），保存为启动默认后重启生效。
 1.2.6 将产品名改为 **Reverie**。1.2.7 彻底清理旧名：Bundle ID 改为 **`com.reverie.Reverie`**，
 Swift 包/模块/源码目录/测试目标改为 `Reverie`、`ReverieCore`、`ReverieCoreTests`，
 环境变量、进程队列与设置文件名也全部使用 Reverie。
 **Bundle ID 改变后 macOS 会把 app 视为新身份，需在「屏幕与系统音频录制」里重新授权 Reverie。**
+1.2.8 把帧率上限从 60 提升到 **120 FPS**：`captureFPS` / `--capture-fps` 支持 15–120；
+显示链路目标跟随显示器刷新率（最高 120Hz）。当前显示器若是 60Hz，120 设置仍只能以 60Hz 呈现。
 第一轮分阶段记录见
 [docs/POC-REPORT.md](docs/POC-REPORT.md)。
 没有第三方依赖；不关闭 SIP、不装内核扩展/虚拟声卡、不需要 Metal 离线工具链。
@@ -135,7 +137,7 @@ Chromatic Aberration 并加强 Bloom/色度，用于验证模块开关。
 - **有界光效**：`overlayBlend = {edgeOpacity:0.50, glowOpacity:0.30, toneScale:1.8, maxAlpha:0.60}`；
   alpha 不再由 tone-mapped 亮度推 coverage，高 alpha 光色有 hot-luma 保护（最多只让白底让位约 3.5%）。
   Overlay 路径不绑定/不采样 source 纹理；source 只供独立的 `--post-process` 全帧模式使用。
-- **默认采集**：60 FPS 目标、原生 6016×3384 细节层（`--capture-fps`、`--capture-scale` 可调）；
+- **默认采集**：60 FPS 目标（上限 120 FPS，受显示器刷新率限制）、原生 6016×3384 细节层（`--capture-fps`、`--capture-scale` 可调）；
   Bloom 仍为独立低分辨率金字塔 3008×1692 → 1504×846 → 752×423。
 - **运动自适应**：`motionSuppression={enabled:true, differenceLow:0.008, differenceHigh:0.030,
   dilationTexels:8, strength:1.0}`；逐帧低分辨率 luma 差分（两张 luma ping-pong、不累加历史），
@@ -211,9 +213,9 @@ afplay -v 1 "$PWD/docs/fixtures/pulse_120bpm_80hz_12s.wav"
 
 `--help` 列出全部选项。其它有用项：`--report PATH`、`--log PATH`、`--duration SEC`、
 `--input-probe`（合成点击穿过 overlay 的 Accessibility 探针，仅 direct 启动可用）、
-`--pulse-trace PATH`（60 Hz CSV）、`--tuning-probe`（运行 3 s 后走菜单同一路径调整
+`--pulse-trace PATH`（60 Hz CSV）、`--tuning-probe`（运行 3 s 后走与 Settings 音频响应相同的运行时路径调整
 Sensitivity +0.10 / Attack −5 ms / Release −20 ms）、`--gpu-self-test`（无窗口 GPU 断言）。
-1.1.0 新增：`--capture-fps N`（15–60，默认 60）、`--capture-scale F`（0.25–1.0，默认 1.0）、
+1.1.0 新增：`--capture-fps N`（1.2.8 起 15–120，默认 60）、`--capture-scale F`（0.25–1.0，默认 1.0）、
 `--fx-disable LIST`、`--ambient` / `--no-ambient`、`--motion-suppression` /
 `--no-motion-suppression`、`--fx-quality-self-test`、`--effects-off`、
 `--demo-canvas-static`、`--pulse-override F`（画质 A/B 诊断用固定 pulse）。
@@ -233,7 +235,7 @@ Package.swift                         SwiftPM 包（ReverieCore + Reverie + 测�
 Sources/ReverieCore/               纯算法核心（可单测）
   AppConstants.swift                 稳定 Bundle ID / 版本 / 初始值
   DisplayGeometry.swift              原生→采集偶数尺寸
-  CaptureSettings.swift             1.2.5 采集 FPS/比例设置（15–60，0.25–1.0×）
+  CaptureSettings.swift             采集 FPS/比例设置（1.2.8 起 15–120，0.25–1.0×）
   PulseFXConfiguration.swift         六个 FX 模块独立 JSON 参数
   EdgeMath.swift                     Scharr / 阈值 / alpha 参考数学
   PulseEnvelope.swift                旧版包络/内部定时（POC-01/02 纹样）

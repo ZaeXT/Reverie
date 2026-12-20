@@ -61,7 +61,7 @@ struct VisualSettingsView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Text("Reverie 1.2.7")
+                Text("Reverie 1.2.8")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -328,21 +328,26 @@ struct VisualSettingsView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
+                        Text("当前显示器刷新率：\(String(format: "%.0f", model.displayRefreshRate)) Hz；显示链路渲染目标：\(ReverieConstants.renderTargetFPS(displayRefreshRate: model.displayRefreshRate)) FPS（上限 120 FPS，超过刷新率无效）。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(6)
                 }
 
-                GroupBox("帧率（15–60 FPS 目标）") {
+                GroupBox("帧率（15–120 FPS 目标）") {
                     VStack(alignment: .leading, spacing: 7) {
-                        DoubleSliderRow(title: "captureFPS（目标帧率）", value: captureFPSBinding, range: 15...60, step: 1, format: "%.0f")
+                        DoubleSliderRow(title: "captureFPS（目标帧率）", value: captureFPSBinding, range: Double(CaptureSettings.minimumFPS)...Double(CaptureSettings.maximumFPS), step: 1, format: "%.0f")
                         HStack {
                             Text("常用值")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             Button("60 FPS（默认 / 质量优先）") { model.setCaptureFPS(60) }
                             Button("30 FPS（较轻负载）") { model.setCaptureFPS(30) }
+                            Button("120 FPS（需 120 Hz 显示器）") { model.setCaptureFPS(120) }
                         }
-                        Text("目标 60 FPS 不保证 SCK 实际交付 60 FPS；1.2.0 实测 6K 原生约 54–55 FPS、render 约 60 FPS。帧率不会改变采集纹理尺寸。")
+                        Text("captureFPS 是 SCK 的请求目标，不保证实际交付达到目标；显示链路目标跟随显示器刷新率（最高 120 FPS）。当前显示器为 \(String(format: "%.0f", model.displayRefreshRate)) Hz，因此在本屏选 120 也只能以当前刷新率呈现；换接 120 Hz 显示器并重启后，采集与显示链路才会向 120 FPS 迈进。6K 原生 120 FPS 的 GPU 负载会显著增加。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)

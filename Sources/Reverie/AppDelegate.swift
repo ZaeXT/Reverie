@@ -333,6 +333,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 audioTuning: audioTuning,
                 captureSettings: CaptureSettings(captureFPS: options.captureFPS, captureScale: options.captureScale),
                 nativePixelSize: geometry?.nativePixelSize ?? PixelSize(width: 3008, height: 1692),
+                displayRefreshRate: geometry?.refreshRate ?? 0,
                 debugView: overlay.renderer.debugView,
                 onApply: { [weak self] configuration in
                     self?.applyVisualConfigurationFromUI(configuration)
@@ -589,7 +590,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let elapsed = max(Date().timeIntervalSince(startedAt), 0.001)
         let activeRenderSeconds: Double
         if let first = stats.firstFrameTime, stats.lastFrameTime >= first {
-            let nominalInterval = 1.0 / Double(max(ReverieConstants.renderFramesPerSecond, 1))
+            let nominalInterval = 1.0 / Double(max(overlay.renderTargetFPS, 1))
             activeRenderSeconds = max(stats.lastFrameTime - first + nominalInterval, nominalInterval)
         } else {
             activeRenderSeconds = 0
@@ -633,7 +634,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             notes = [
                 "ScreenCaptureKit captures only the selected SCDisplay; the overlay window is passed to SCContentFilter(excludingWindows:).",
                 "showsCursor and showMouseClicks are disabled; width/height are half of the native display mode rounded to an even size.",
-                "CVPixelBuffer frames cross a one-slot lock-protected handoff to the 60 Hz render loop and are wrapped by CVMetalTextureCache without a CPU pixel copy.",
+                "CVPixelBuffer frames cross a one-slot lock-protected handoff to the display-synchronized (up to 120 Hz) render loop and are wrapped by CVMetalTextureCache without a CPU pixel copy.",
                 "Capture diagnostics sample only the first frame for the exclusion probe and optional PNG dump; the live render path stays on the GPU."
             ]
             if let captureInspection {
@@ -675,7 +676,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 passed = false
             }
             if options.stage >= 3 {
-                notes.append("POC-03 runs the feature extract + 3-level bloom chain only when a new captured frame is consumed; the 60 Hz composite pass reuses the cached light textures between source frames.")
+                notes.append("POC-03 runs the feature extract + 3-level bloom chain only when a new captured frame is consumed; the display-synchronized composite pass reuses the cached light textures between source frames.")
                 notes.append("Default mode is a transparent overlay: source pixels are never re-displayed and dynamic grading affects only generated light. --post-process is an independent full-frame opt-in mode and is labelled separately.")
                 notes.append("All six FX modules have independent JSON parameters. The same pulse envelope scales edge/highlight activity, exposure, dynamic grading and optional chromatic aberration.")
             }
@@ -770,7 +771,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             refreshRate: geometry.refreshRate,
             window: inspection,
             render: RenderInspection(
-                targetFPS: ReverieConstants.renderFramesPerSecond,
+                targetFPS: overlay.renderTargetFPS,
                 displayLinkTicks: stats.displayLinkTicks,
                 framesPresented: stats.framesPresented,
                 drawablesUnavailable: stats.drawablesUnavailable,

@@ -118,7 +118,8 @@ struct CLIOptions {
       --tuning-probe     POC-05 automation: after 3 s apply +0.10 sensitivity,
                          -5 ms attack, -20 ms release through the same runtime
                          tuning path used by the status-bar menu.
-      --capture-fps N    Display capture target FPS: 15...60 (default 60).
+      --capture-fps N    Display capture target FPS: 15...120 (default 60;
+                         actual delivery also depends on display refresh rate).
       --capture-scale F  Capture resolution as a fraction of native pixels:
                          0.25...1.0 (default 1.0; edge/detail resolution).
                          Bloom stays at an independent low-resolution pyramid.
@@ -310,8 +311,8 @@ struct CLIOptions {
                 index += 1
             case "--capture-fps":
                 index += 1
-                guard index < arguments.count, let value = Int(arguments[index]), (15...60).contains(value) else {
-                    throw CLIError.invalidValue("--capture-fps requires an integer between 15 and 60")
+                guard index < arguments.count, let value = Int(arguments[index]), (CaptureSettings.minimumFPS...CaptureSettings.maximumFPS).contains(value) else {
+                    throw CLIError.invalidValue("--capture-fps requires an integer between 15 and 120")
                 }
                 captureFPS = value
                 captureFPSExplicit = true

@@ -1,4 +1,4 @@
-# Reverie 设置界面（1.2.7 / build 15）
+# Reverie 设置界面（1.2.8 / build 16）
 
 1.2.1 在菜单栏增加了实时视觉配置界面；1.2.2 把 **Audio Response** 调参也合并进同一窗口。
 1.2.3 让每个滑块右侧的数值都可点击直接编辑。1.2.4 将窗口正式命名为 **Settings**，
@@ -6,6 +6,7 @@
 1.2.5 把采集帧率与分辨率比例加入「采集」页（重启后生效）。1.2.6 将产品名改为 Reverie；
 1.2.7 彻底改名：Bundle ID 为 **`com.reverie.Reverie`**，Swift 包/模块/源码目录为 `Reverie` / `ReverieCore`，
 **Bundle ID 变了，需重新给 Reverie 授权屏幕与系统音频录制。**
+1.2.8 将帧率上限从 60 FPS 提升到 **120 FPS**；显示链路目标跟随显示器刷新率（最高 120Hz）。
 入口位于菜单栏波形图标菜单：
 
 ```text
@@ -33,7 +34,7 @@ Reverie 应用持有，不在屏幕采集内。
 | 页面 | 可调内容 |
 | --- | --- |
 | **预设** | 四内置预设选择器、预设说明、恢复该预设默认、恢复 Balanced 默认、载入 JSON、导出当前 JSON、设为/清除启动默认、诊断视图选择 |
-| **采集（1.2.5）** | 目标采集帧率 15–60 FPS、分辨率比例 0.25–1.00× 原生、原生/实际采集像素读数、快速选择、保存/清除捕获启动默认；更改需退出重启生效 |
+| **采集（1.2.5）** | 目标采集帧率 15–120 FPS、分辨率比例 0.25–1.00× 原生、原生/实际采集像素读数、快速选择、保存/清除捕获启动默认；更改需退出重启生效 |
 | **模块与氛围** | 六个视觉模块独立开关；Highlight strength / luma 阈值、Exposure overlay EV、Bloom strength 与三级权重；Ambient enabled + level；Overlay edge/glow/maxAlpha/toneScale |
 | **局部亮度** | 局部自适应 enabled/strength；dark/mid/bright/whiteLuma、contrast/saturation 软阈值；暗区/亮区/近白三组 edge/bloom/exposure/color/highlight 增益；contrast/saturation 额外暗区加成 |
 | **边缘与色彩** | Edge Glow 的 enabled、阈值、sourceMix、saturationBoost、coolAccent、半径、邻居借色；1.2.0 原色增益/背景借色/辅助色色相/强度；Dynamic Color Grading 的光层饱和度/色温/对比度；CA 开关与像素偏移 |
@@ -58,14 +59,20 @@ Reverie 应用持有，不在屏幕采集内。
 
 Settings → **采集** 页提供：
 
-- **目标帧率 captureFPS**：15–60 FPS 滑块/可直接输入数值，快捷按钮 60 FPS（默认，质量优先）、
-  30 FPS（较轻负载）。
+- **目标帧率 captureFPS**：15–120 FPS 滑块/可直接输入数值，快捷按钮 60 FPS（默认，质量优先）、
+  30 FPS（较轻负载）、120 FPS（需 120Hz 显示器）。
 - **分辨率比例 captureScale**：0.25–1.00× 原生，快捷按钮 1.00×（默认原生细节）、0.75×、0.50×。
 - **尺寸读数**：同一屏的原生像素与将采用的采集纹理尺寸（按屏幕原生像素 × 比例后取偶数），
   例如 6016×3384 @1.00× → 6016×3384；@0.50× → 3008×1692。细节/轮廓层 = 采集尺寸，
   Bloom = 其 1/2、1/4、1/8，局部亮度图 = 其 1/16；Overlay drawable 仍是屏幕原生分辨率。
 - **保存捕获设置到启动默认** / **清除捕获启动默认** / **恢复默认 60 FPS / 1.0×**。
 - 页面会显示「当前设置与正在运行的采集一致」或「有尚未重启生效的捕获更改」。
+
+**120 FPS 的边界**：显示链路使用 CADisplayLink，目标帧率 = min(120, 显示器刷新率)。
+1.2.8 实测这台机器当前显示器报告 **60Hz**，因此在同一块 60Hz 屏上把 captureFPS 设为 120，
+render 依然最多 60 FPS（SCK 请求目标 120，实际交付也不保证 120）。换接 120Hz 显示器并重启后，
+渲染与采集才会以 120 FPS 为目标；6K 原生下 GPU 负载会显著增加。页面会显示当前显示器刷新率与
+将采用的显示链路目标。
 
 **为什么需要重启**：`captureFPS`、`captureScale` 在 `ScreenGeometry`、ScreenCaptureKit stream、
 `PostFXProcessor`（feature/Bloom/stats 纹理大小）构造前就参与几何与 GPU 管线分配。
@@ -145,7 +152,7 @@ Settings → **采集** 页提供：
   [预设页](quality/evidence/ui/settings-preset.jpg)、
   [局部亮度页](quality/evidence/ui/settings-luminance.jpg)、
   [边缘与色彩页](quality/evidence/ui/settings-edge-color.jpg)。
-- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.7 / 15。
+- 自动编译：`swift build` 通过；`./scripts/build-app.sh` 签名通过；Info.plist 1.2.8 / 16。
 - UI 交互烟测（macOS System Events，实际点击非模拟代码）：
   1. `--open-settings` 启动，窗口出现在受控画布/overlay 之上，可读取界面元素。
   2. 点击「模块与氛围」页，点击第 6 个复选框（Chromatic Aberration）→ app 日志出现
@@ -173,6 +180,11 @@ Settings → **采集** 页提供：
   `capture=3008x1692`；`--capture-fps 60` 只覆盖 FPS（60 FPS / 0.5×）；
   `--ignore-user-settings` 回到 60 FPS / 6016×3384。测试后清理了测试文件。
   采集页作为第 7 个 Tab 的布局由 SwiftUI 编译及 `REVERIE_SETTINGS_TAB=1` 启动验证。
+- 1.2.8 帧率：当前显示器报告 `refresh=60.0Hz`，`--capture-fps 120` 被接受并启动
+  `output=6016x3384@120`、`minimumFrameIntervalSeconds=1/120`；但同一段 10 s 实测
+  `render.targetFPS=60`、`render.averageFPS=59.72`、`capture.measuredFPS=60.08`（请求 120）。
+  证据：`docs/logs/release-128-120fps-live.{log,json}`（该测量 run 的 passed=false，不作为验收通过报告）。
+  因此 120 的支持范围是「配置上限 120 + 120Hz 显示器时显示链路目标 120」；60Hz 屏上不会凭空产生 120 FPS。
 - 既有 1.2.0 回归仍通过（UI 改动未触及 GPU 着色器）：单测 38/38、GPU 自检 13/13、
   `--fx-quality-self-test` 12/12、`--fx-preset-self-test` 11/11；live A/B 脚本已加可复现的
   `--preset balanced --ignore-user-settings`。
@@ -187,4 +199,5 @@ Settings → **采集** 页提供：
 - 载入 JSON 不弹预览确认，立即应用当前这次运行；如果误载可恢复预设默认。
 - 启动默认只保存一份，不提供多个用户 profile；多套配置请导出 JSON 手动切换。
 - 不持久化窗口大小/位置之外的其他 UI 状态；窗口位置由 AppKit 的 frame autosave 保存。
-- 1.2.1～1.2.5 UI 与 1.2.0 的渲染算法相同；窗口打开期间的 FPS/GPU 数值不代表关闭窗口后的稳态性能。
+- 1.2.1～1.2.8 UI 与 1.2.0 的渲染算法相同；窗口打开期间的 FPS/GPU 数值不代表关闭窗口后的稳态性能。
+- 120 FPS 需要 120 Hz 显示器与足够 GPU 性能；6K 原生下 120 FPS 负载显著高于 60 FPS。

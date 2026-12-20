@@ -32,6 +32,7 @@ final class OverlayController {
     let window: OverlayWindow
     let view: OverlayMetalView
     let renderer: OverlayRenderer
+    let renderTargetFPS: Int
 
     private let log = PulseLog.shared
     private let startedAt = CACurrentMediaTime()
@@ -63,6 +64,8 @@ final class OverlayController {
     ) throws {
         self.geometry = geometry
         self.audioTuning = tuning.clamped()
+        let renderTargetFPS = ReverieConstants.renderTargetFPS(displayRefreshRate: geometry.refreshRate)
+        self.renderTargetFPS = renderTargetFPS
         switch stage {
         case ...2:
             self.pulseSource = .internalClock
@@ -86,6 +89,7 @@ final class OverlayController {
         let frame = NSRect(origin: .zero, size: geometry.frame.size)
         let window = OverlayWindow(frame: geometry.frame)
         let view = OverlayMetalView(frame: frame)
+        view.targetFramesPerSecond = renderTargetFPS
         window.contentView = view
         window.setFrame(geometry.frame, display: true)
 
@@ -97,7 +101,7 @@ final class OverlayController {
         self.window = window
         self.view = view
         self.renderer = renderer
-        self.displayLinkTickInterval = geometry.refreshRate > 1 ? 1.0 / geometry.refreshRate : 1.0 / 60.0
+        self.displayLinkTickInterval = 1.0 / Double(renderTargetFPS)
 
         view.onDisplayLink = { [weak self] timestamp in
             self?.displayLinkFired(at: timestamp)

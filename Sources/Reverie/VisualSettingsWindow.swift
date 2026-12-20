@@ -57,6 +57,7 @@ final class VisualSettingsModel: ObservableObject {
     @Published private(set) var statusMessage: String
     @Published private(set) var startupDefaultExists: Bool
     let nativePixelSize: PixelSize
+    let displayRefreshRate: Double
     let appliedCaptureSettings: CaptureSettings
 
     var onApply: (PulseFXConfiguration) -> Void
@@ -68,6 +69,7 @@ final class VisualSettingsModel: ObservableObject {
         audioTuning: AudioResponseTuning,
         captureSettings: CaptureSettings,
         nativePixelSize: PixelSize,
+        displayRefreshRate: Double,
         debugView: FXDebugView,
         onApply: @escaping (PulseFXConfiguration) -> Void,
         onDebugViewChanged: @escaping (FXDebugView) -> Void,
@@ -78,6 +80,7 @@ final class VisualSettingsModel: ObservableObject {
         self.captureSettings = captureSettings.clamped()
         self.appliedCaptureSettings = captureSettings.clamped()
         self.nativePixelSize = nativePixelSize
+        self.displayRefreshRate = displayRefreshRate
         self.debugView = debugView
         self.onApply = onApply
         self.onDebugViewChanged = onDebugViewChanged
@@ -326,6 +329,7 @@ final class VisualSettingsWindowController: NSObject {
         audioTuning: AudioResponseTuning,
         captureSettings: CaptureSettings,
         nativePixelSize: PixelSize,
+        displayRefreshRate: Double,
         debugView: FXDebugView,
         onApply: @escaping (PulseFXConfiguration) -> Void,
         onDebugViewChanged: @escaping (FXDebugView) -> Void,
@@ -336,6 +340,7 @@ final class VisualSettingsWindowController: NSObject {
             audioTuning: audioTuning,
             captureSettings: captureSettings,
             nativePixelSize: nativePixelSize,
+            displayRefreshRate: displayRefreshRate,
             debugView: debugView,
             onApply: onApply,
             onDebugViewChanged: onDebugViewChanged,
