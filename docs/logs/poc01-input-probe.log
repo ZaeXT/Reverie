@@ -1,0 +1,17 @@
+2026-12-20T10:33:41.278Z [INFO] PulseEdge 0.1.0 (build 1); options: stage=1 duration=3.0
+2026-12-20T10:33:41.429Z [INFO] PulseEdge stage 1 launching; bundle=com.pulseedge.PulseEdge pid=41896
+2026-12-20T10:33:41.440Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=3008x1692 refresh=60.0Hz
+2026-12-20T10:33:41.543Z [INFO] Overlay shown: window=7676 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0
+2026-12-20T10:33:41.559Z [INFO] Input probe target window=7677 level=2 frame={{1244, 716}, {520, 288}}
+2026-12-20T10:33:41.575Z [INFO] Internal pulse trigger
+2026-12-20T10:33:42.363Z [INFO] Internal pulse trigger
+2026-12-20T10:33:42.447Z [INFO] Input probe posted synthetic click at (1504, 832) trusted=true
+2026-12-20T10:33:42.485Z [INFO] Input probe target received mouseDown (count=1)
+2026-12-20T10:33:43.155Z [INFO] Internal pulse trigger
+2026-12-20T10:33:43.188Z [INFO] Input pass-through probe: trusted=true posted=1 delivered=1 passed=true
+2026-12-20T10:33:43.955Z [INFO] Internal pulse trigger
+2026-12-20T10:33:44.588Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T10:33:44.589Z [INFO] PulseEdge terminating
+2026-12-20T10:33:44.591Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/poc01-input-probe.json (passed=true)
+2026-12-20T10:33:44.592Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T10:33:44.597Z [INFO] PulseEdge cleanup complete

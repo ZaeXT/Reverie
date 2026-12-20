@@ -1,0 +1,65 @@
+2026-12-20T10:30:58.856Z [INFO] PulseEdge 0.1.0 (build 1); options: stage=1 duration=4.0
+2026-12-20T10:30:59.043Z [INFO] PulseEdge stage 1 launching; bundle=com.pulseedge.PulseEdge pid=40611
+2026-12-20T10:30:59.044Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=3008x1692 refresh=60.0Hz
+2026-12-20T10:30:59.779Z [INFO] Overlay shown: window=7635 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0
+2026-12-20T10:30:59.810Z [INFO] Internal pulse trigger
+2026-12-20T10:31:00.597Z [INFO] Internal pulse trigger
+2026-12-20T10:31:01.397Z [INFO] Internal pulse trigger
+2026-12-20T10:31:02.205Z [INFO] Internal pulse trigger
+2026-12-20T10:31:03.005Z [INFO] Internal pulse trigger
+2026-12-20T10:31:03.805Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T10:31:03.807Z [INFO] PulseEdge terminating
+2026-12-20T10:31:03.811Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/poc01-selfcheck.json (passed=true)
+2026-12-20T10:31:03.813Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T10:31:03.826Z [INFO] PulseEdge cleanup complete
+2026-12-20T10:32:50.672Z [INFO] PulseEdge 0.1.0 (build 1); options: stage=1 duration=6.0
+2026-12-20T10:32:50.871Z [INFO] PulseEdge stage 1 launching; bundle=com.pulseedge.PulseEdge pid=41440
+2026-12-20T10:32:50.871Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=3008x1692 refresh=60.0Hz
+2026-12-20T10:32:50.952Z [INFO] Demo canvas shown: window=7661 frame={{0, 0}, {3008, 1692}}
+2026-12-20T10:32:51.035Z [INFO] Overlay shown: window=7660 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0
+2026-12-20T10:32:51.136Z [INFO] Internal pulse trigger
+2026-12-20T10:32:51.997Z [INFO] Internal pulse trigger
+2026-12-20T10:32:52.791Z [INFO] Internal pulse trigger
+2026-12-20T10:32:53.600Z [INFO] Internal pulse trigger
+2026-12-20T10:32:54.396Z [INFO] Internal pulse trigger
+2026-12-20T10:32:55.188Z [INFO] Internal pulse trigger
+2026-12-20T10:32:55.991Z [INFO] Internal pulse trigger
+2026-12-20T10:32:56.797Z [INFO] Internal pulse trigger
+2026-12-20T10:32:57.036Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T10:32:57.037Z [INFO] PulseEdge terminating
+2026-12-20T10:32:57.039Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/poc01-selfcheck.json (passed=true)
+2026-12-20T10:32:57.039Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T10:32:57.043Z [INFO] PulseEdge cleanup complete
+2026-12-20T10:33:17.519Z [INFO] PulseEdge 0.1.0 (build 1); options: stage=1 duration=6.0
+2026-12-20T10:33:17.612Z [INFO] PulseEdge stage 1 launching; bundle=com.pulseedge.PulseEdge pid=41662
+2026-12-20T10:33:17.612Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=3008x1692 refresh=60.0Hz
+2026-12-20T10:33:17.677Z [INFO] Demo canvas shown: window=7670 frame={{0, 0}, {3008, 1692}}
+2026-12-20T10:33:17.745Z [INFO] Overlay shown: window=7669 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0
+2026-12-20T10:33:17.860Z [INFO] Internal pulse trigger
+2026-12-20T10:33:18.681Z [INFO] Internal pulse trigger
+2026-12-20T10:33:19.489Z [INFO] Internal pulse trigger
+2026-12-20T10:33:20.289Z [INFO] Internal pulse trigger
+2026-12-20T10:33:21.080Z [INFO] Internal pulse trigger
+2026-12-20T10:33:21.881Z [INFO] Internal pulse trigger
+2026-12-20T10:33:22.683Z [INFO] Internal pulse trigger
+2026-12-20T10:33:23.479Z [INFO] Internal pulse trigger
+2026-12-20T10:33:23.755Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T10:33:23.756Z [INFO] PulseEdge terminating
+2026-12-20T10:33:23.758Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/poc01-selfcheck.json (passed=true)
+2026-12-20T10:33:23.759Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T10:33:23.762Z [INFO] PulseEdge cleanup complete
+2026-12-20T10:33:36.770Z [INFO] PulseEdge 0.1.0 (build 1); options: stage=1 duration=4.0
+2026-12-20T10:33:36.987Z [INFO] PulseEdge stage 1 launching; bundle=com.pulseedge.PulseEdge pid=41874
+2026-12-20T10:33:36.988Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=3008x1692 refresh=60.0Hz
+2026-12-20T10:33:37.186Z [INFO] Overlay shown: window=7674 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0
+2026-12-20T10:33:37.203Z [INFO] Internal pulse trigger
+2026-12-20T10:33:37.989Z [INFO] Internal pulse trigger
+2026-12-20T10:33:38.788Z [INFO] Internal pulse trigger
+2026-12-20T10:33:39.589Z [INFO] Internal pulse trigger
+2026-12-20T10:33:40.389Z [INFO] Internal pulse trigger
+2026-12-20T10:33:41.189Z [INFO] Internal pulse trigger
+2026-12-20T10:33:41.206Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T10:33:41.207Z [INFO] PulseEdge terminating
+2026-12-20T10:33:41.211Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/poc01-selfcheck.json (passed=true)
+2026-12-20T10:33:41.213Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T10:33:41.224Z [INFO] PulseEdge cleanup complete

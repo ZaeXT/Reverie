@@ -1,0 +1,78 @@
+{
+  "appVersion" : "0.1.0",
+  "backingScale" : 2,
+  "bundleIdentifier" : "com.pulseedge.PulseEdge",
+  "capturePixelSize" : {
+    "height" : 1692,
+    "width" : 3008
+  },
+  "demoCanvasActive" : false,
+  "displayID" : 2,
+  "displayName" : "27C3A Pro",
+  "generatedAt" : "2026-12-20T10:33:41Z",
+  "host" : {
+    "architecture" : "arm64",
+    "hardwareModel" : "MacBookPro18,1",
+    "osVersion" : "Version 27.3 (Build 26C62)"
+  },
+  "nativePixelSize" : {
+    "height" : 3384,
+    "width" : 6016
+  },
+  "notes" : [
+    "Mouse pass-through is asserted from NSWindow.ignoresMouseEvents and the fact that the window never becomes key or main.",
+    "Display link drives rendering on the main run loop at the display refresh rate.",
+    "POC-01 uses a synthetic cyan guide pattern; real capture starts in POC-02."
+  ],
+  "passed" : true,
+  "refreshRate" : 60,
+  "render" : {
+    "activeRenderSeconds" : 4.002834958377449,
+    "averageFPS" : 59.957505741701645,
+    "displayLinkTicks" : 240,
+    "drawableSize" : [
+      6016,
+      3384
+    ],
+    "drawablesUnavailable" : 0,
+    "elapsedSeconds" : 4.220484972000122,
+    "framesPresented" : 240,
+    "lastPulse" : 0.7691359143931619,
+    "observedPulseMaximum" : 0.9432310084084456,
+    "observedPulseMinimum" : 0.019216868580305413,
+    "targetFPS" : 60
+  },
+  "screenFrame" : [
+    0,
+    0,
+    3008,
+    1692
+  ],
+  "screenPointSize" : [
+    3008,
+    1692
+  ],
+  "stage" : "POC-01",
+  "window" : {
+    "backingLayerClass" : "CAMetalLayer",
+    "canBecomeKey" : false,
+    "canBecomeMain" : false,
+    "collectionBehaviorRawValue" : 337,
+    "displayLinkAvailable" : true,
+    "frame" : [
+      0,
+      0,
+      3008,
+      1692
+    ],
+    "hasShadow" : false,
+    "ignoresMouseEvents" : true,
+    "isLayerOpaque" : false,
+    "isOnActiveSpace" : true,
+    "isOpaque" : false,
+    "isVisible" : true,
+    "level" : 3,
+    "styleMaskRawValue" : 0,
+    "windowNumber" : 7674
+  }
+}

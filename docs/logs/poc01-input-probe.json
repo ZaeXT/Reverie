@@ -1,0 +1,85 @@
+{
+  "appVersion" : "0.1.0",
+  "backingScale" : 2,
+  "bundleIdentifier" : "com.pulseedge.PulseEdge",
+  "capturePixelSize" : {
+    "height" : 1692,
+    "width" : 3008
+  },
+  "demoCanvasActive" : false,
+  "displayID" : 2,
+  "displayName" : "27C3A Pro",
+  "generatedAt" : "2026-12-20T10:33:44Z",
+  "host" : {
+    "architecture" : "arm64",
+    "hardwareModel" : "MacBookPro18,1",
+    "osVersion" : "Version 27.3 (Build 26C62)"
+  },
+  "inputProbe" : {
+    "accessibilityTrusted" : true,
+    "clicksDeliveredToUnderlyingWindow" : 1,
+    "clicksPosted" : 1,
+    "passed" : true,
+    "requested" : true
+  },
+  "nativePixelSize" : {
+    "height" : 3384,
+    "width" : 6016
+  },
+  "notes" : [
+    "Mouse pass-through is asserted from NSWindow.ignoresMouseEvents and the fact that the window never becomes key or main.",
+    "Display link drives rendering on the main run loop at the display refresh rate.",
+    "POC-01 uses a synthetic cyan guide pattern; real capture starts in POC-02."
+  ],
+  "passed" : true,
+  "refreshRate" : 60,
+  "render" : {
+    "activeRenderSeconds" : 3.013334208346593,
+    "averageFPS" : 58.40706268574525,
+    "displayLinkTicks" : 176,
+    "drawableSize" : [
+      6016,
+      3384
+    ],
+    "drawablesUnavailable" : 0,
+    "elapsedSeconds" : 3.1601810455322266,
+    "framesPresented" : 176,
+    "lastPulse" : 0.053274614268191155,
+    "observedPulseMaximum" : 0.9845970169358478,
+    "observedPulseMinimum" : 0.015380760346413074,
+    "targetFPS" : 60
+  },
+  "screenFrame" : [
+    0,
+    0,
+    3008,
+    1692
+  ],
+  "screenPointSize" : [
+    3008,
+    1692
+  ],
+  "stage" : "POC-01",
+  "window" : {
+    "backingLayerClass" : "CAMetalLayer",
+    "canBecomeKey" : false,
+    "canBecomeMain" : false,
+    "collectionBehaviorRawValue" : 337,
+    "displayLinkAvailable" : true,
+    "frame" : [
+      0,
+      0,
+      3008,
+      1692
+    ],
+    "hasShadow" : false,
+    "ignoresMouseEvents" : true,
+    "isLayerOpaque" : false,
+    "isOnActiveSpace" : true,
+    "isOpaque" : false,
+    "isVisible" : true,
+    "level" : 3,
+    "styleMaskRawValue" : 0,
+    "windowNumber" : 7676
+  }
+}
