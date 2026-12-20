@@ -6,7 +6,25 @@ import PulseEdgeCore
 private enum OverlayPulseSource {
     case internalClock
     case constant(Double)
+    case fixedBeat
     case external
+}
+
+struct PulseTraceSample {
+    let timeSeconds: Double
+    let pulse: Double
+}
+
+struct PulseDynamicsInspection: Codable {
+    let sourceMode: String
+    let traceSamples: Int
+    let renderedPulseMinimum: Double
+    let renderedPulseMaximum: Double
+    let renderedPulseFinal: Double
+    let triggerCount: Int
+    let triggerTimesSeconds: [Double]
+    let averageTriggerIntervalMs: Double?
+    let tuning: AudioResponseTuning
 }
 
 final class OverlayController {
@@ -27,22 +45,38 @@ final class OverlayController {
         holdSeconds: 0.035,
         envelope: PulseEnvelope()
     )
+    private var fixedBeatSource: FixedBeatPulseSource
+    private(set) var audioTuning: AudioResponseTuning
     private(set) var effectsEnabled = true
     private(set) var renderedPulses: [Double] = []
+    private(set) var pulseTrace: [PulseTraceSample] = []
+    private var triggerTimes: [CFTimeInterval] = []
+    private var traceOrigin: CFTimeInterval?
 
-    init(geometry: ScreenGeometry, stage: Int) throws {
+    init(
+        geometry: ScreenGeometry,
+        stage: Int,
+        tuning: AudioResponseTuning = AudioResponseTuning()
+    ) throws {
         self.geometry = geometry
+        self.audioTuning = tuning.clamped()
         switch stage {
         case ...2:
             self.pulseSource = .internalClock
         case 3:
-            // POC-03 is a static edge-visualisation stage; pulsing arrives in POC-04.
+            // POC-03 is a static FX stage; beat-driven pulse arrives in POC-04.
             self.pulseSource = .constant(0.80)
         case 4:
-            self.pulseSource = .internalClock
+            self.pulseSource = .fixedBeat
         default:
             self.pulseSource = .external
         }
+        self.fixedBeatSource = FixedBeatPulseSource(
+            intervalSeconds: 0.5,
+            tuning: audioTuning,
+            triggerImmediately: stage == 4
+        )
+
         guard let device = MTLCreateSystemDefaultDevice() else {
             throw RendererError.missingDevice
         }
@@ -73,7 +107,7 @@ final class OverlayController {
         view.startDisplayLink()
         effectsEnabled = true
         lastTickTime = nil
-        log.info("Overlay shown: window=\(window.windowNumber) frame=\(NSStringFromRect(window.frame)) level=\(window.level.rawValue) drawable=\(view.metalLayer.drawableSize) scale=\(view.metalLayer.contentsScale)")
+        log.info("Overlay shown: window=\(window.windowNumber) frame=\(NSStringFromRect(window.frame)) level=\(window.level.rawValue) drawable=\(view.metalLayer.drawableSize) scale=\(view.metalLayer.contentsScale) pulseSource=\(sourceModeName)")
     }
 
     func setEffectsEnabled(_ enabled: Bool) {
@@ -97,14 +131,35 @@ final class OverlayController {
         return effectsEnabled
     }
 
-    func triggerInternalPulseNow() {
-        guard case .internalClock = pulseSource else { return }
-        pulseClock.reset()
+    /// Runtime adjustment for menu/CLI. The audio analyzer is updated by its own
+    /// owner; this also updates the deterministic fixed-beat simulator.
+    func updateAudioTuning(_ tuning: AudioResponseTuning) {
+        audioTuning = tuning.clamped()
+        fixedBeatSource.updateTuning(audioTuning)
     }
 
-    /// Called from the audio analysis queue once POC-05 is active. The value is
-    /// clamped and read on the render thread under a short lock; only the most
-    /// recent pulse matters, so no queue is needed.
+    /// Menu "Trigger Test Pulse" for POC-04.
+    func triggerInternalPulseNow() {
+        switch pulseSource {
+        case .internalClock:
+            pulseClock.reset()
+        case .fixedBeat:
+            fixedBeatSource.triggerNow()
+            recordTrigger(at: CACurrentMediaTime())
+            log.info("Fixed beat manual trigger")
+        case .constant, .external:
+            break
+        }
+    }
+
+    /// Called for each detected audio transient in POC-05 (already on the audio
+    /// queue; timestamps are converted to trace-relative seconds under a lock).
+    func recordExternalTrigger(at timestamp: CFTimeInterval) {
+        triggerTimes.append(max(0, timestamp - (traceOrigin ?? timestamp)))
+    }
+
+    /// Called from the audio analysis queue for POC-05. The value is clamped and
+    /// read on the render thread under a short lock; only the newest pulse matters.
     func setExternalPulse(_ value: Double) {
         let clamped = min(max(value.isFinite ? value : 0, 0), 1)
         externalPulseLock.lock()
@@ -112,8 +167,20 @@ final class OverlayController {
         externalPulseLock.unlock()
     }
 
+    private var sourceModeName: String {
+        switch pulseSource {
+        case .internalClock: return "internalClock"
+        case .constant: return "constant"
+        case .fixedBeat: return "fixedBeat"
+        case .external: return "externalAudio"
+        }
+    }
+
     private func displayLinkFired(at timestamp: CFTimeInterval) {
         guard effectsEnabled else { return }
+        if traceOrigin == nil {
+            traceOrigin = timestamp
+        }
         let deltaTime: CFTimeInterval
         if let lastTickTime {
             deltaTime = min(max(timestamp - lastTickTime, 1.0 / 240.0), 0.1)
@@ -129,7 +196,15 @@ final class OverlayController {
         case .internalClock:
             let tick = pulseClock.step(deltaTime: deltaTime)
             if tick.triggered {
+                recordTrigger(at: timestamp)
                 log.info("Internal pulse trigger")
+            }
+            pulse = tick.pulse
+        case .fixedBeat:
+            let tick = fixedBeatSource.step(deltaTime: deltaTime)
+            if tick.triggered {
+                recordTrigger(at: timestamp)
+                log.info("Fixed beat trigger #\(fixedBeatSource.beatCount)")
             }
             pulse = tick.pulse
         case .external:
@@ -140,11 +215,49 @@ final class OverlayController {
         render(pulse: pulse, timestamp: timestamp)
     }
 
+    private func recordTrigger(at timestamp: CFTimeInterval) {
+        if traceOrigin == nil {
+            traceOrigin = timestamp
+        }
+        triggerTimes.append(max(0, timestamp - (traceOrigin ?? timestamp)))
+    }
+
     private func render(pulse: Double, timestamp: CFTimeInterval) {
         renderer.render(pulse: pulse, at: timestamp)
-        if renderedPulses.count < 10_000 {
+        if renderedPulses.count < 100_000 {
             renderedPulses.append(pulse)
         }
+        if pulseTrace.count < 120_000 {
+            pulseTrace.append(
+                PulseTraceSample(
+                    timeSeconds: timestamp - (traceOrigin ?? timestamp),
+                    pulse: min(max(pulse, 0), 1)
+                )
+            )
+        }
+    }
+
+    func pulseDynamicsInspection() -> PulseDynamicsInspection {
+        let pulses = pulseTrace.map(\.pulse)
+        let triggerCount = triggerTimes.count
+        let averageIntervalMs: Double?
+        if triggerTimes.count >= 2 {
+            let intervals = zip(triggerTimes.dropFirst(), triggerTimes).map { $0 - $1 }
+            averageIntervalMs = (intervals.reduce(0, +) / Double(intervals.count)) * 1000.0
+        } else {
+            averageIntervalMs = nil
+        }
+        return PulseDynamicsInspection(
+            sourceMode: sourceModeName,
+            traceSamples: pulseTrace.count,
+            renderedPulseMinimum: pulses.min() ?? 0,
+            renderedPulseMaximum: pulses.max() ?? 0,
+            renderedPulseFinal: pulses.last ?? 0,
+            triggerCount: triggerCount,
+            triggerTimesSeconds: triggerTimes.map { ($0 * 1000).rounded() / 1000 },
+            averageTriggerIntervalMs: averageIntervalMs,
+            tuning: audioTuning
+        )
     }
 
     func teardown() {

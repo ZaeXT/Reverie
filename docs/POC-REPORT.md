@@ -280,7 +280,44 @@ PULSEEDGE_DIRECT=1 ./scripts/run-app.sh --stage 1 --duration 3 --input-probe \
 
 ### POC-04 — 内部定时信号驱动描边脉冲
 
-尚未实施。
+**实现（已按新音频响应要求升级）**
+
+- 新增 `TransientPulseEnvelope`：与采样率无关的包络，只接受秒为单位的 `deltaTime`。
+  `trigger` 后可配置 **peak-alignment delay（默认 45 ms）→ Attack（默认 30 ms，到峰值的 95%）→
+  Release（默认 220 ms 指数时间常数）**；数值按 exp 的解析步进，1 ms 步进两步与 2 ms 一步结果一致。
+- `FixedBeatPulseSource`：确定性 **2 Hz / 500 ms** 固定节拍模拟器（可选立即触发一次），
+  用于独立验证 GPU 渲染、包络形状与响应延迟，不依赖音频采集；**音频路径本身不硬编码 BPM**。
+  同一 `AudioResponseTuning` 同时供固定节拍模拟与 POC-05 音频链使用（灵敏度/Attack/Release 可调）。
+- `OverlayController` 的脉冲源在 POC-04 切换为 `.fixedBeat`；POC-01/02 的测试纹样仍使用原有
+  `InternalPulseClock`，POC-03 仍用固定 0.8 的静态值。脉冲统一传入现有 `PostFXProcessor`：
+  `baseActivity`、Exposure EV、动态 Color Grading 的饱和度/色温、CA 径向偏移全部按同一个 pulse 缩放。
+- 菜单栏在 POC-04 增加 **Trigger Test Pulse**，可不等节拍手动触发一次同形状脉冲；
+  `--pulse-trace PATH` 输出 60 Hz 的 `time_seconds,pulse` CSV，便于量化验证衰减。
+
+**编译与自动测试**
+
+- `swift test`：**21/21 通过**（新增 `TransientPulseEnvelopeTests` 6 个：
+  delay+attack 95% 时点、release=e^-1、时间步长可加性、峰值在 75 ms 附近、
+  5.2 s 内 10 次 500 ms 触发且每次峰值约 +75 ms、参数安全限幅；原有 15 个继续通过）；
+  日志 `docs/logs/poc04-tests.log`。
+- `./scripts/build-app.sh`：通过；日志 `docs/logs/poc04-build.log`。
+- POC-04 live 验收：`--stage 4 --duration 10 --demo-canvas --pulse-trace ...`
+  （direct 启动；`docs/logs/poc04-selfcheck.json`）**`passed=true`**：
+  - `sourceMode=fixedBeat`，触发 **20** 次，平均触发间隔 **499.77 ms**；
+  - 60 Hz 采样 **590** 帧脉冲轨迹，`renderedPulseMaximum=0.9284`、`renderedPulseMinimum=0.0`；
+  - FX source updates 265、composites 564、`gpuCommandErrors=0`；渲染 **59.53 FPS**，
+    采集 **28.08 FPS**；停止干净。
+  - 日志 `docs/logs/poc04-run.log`，报告 `docs/logs/poc04-selfcheck.json`，
+    轨迹 `docs/logs/poc04-pulse-trace.csv`。
+- 心电波形图 `docs/evidence/poc04-pulse-envelope.png`（由上面的真实 CSV 绘制）：
+  每个触发点后约 75 ms 达到峰值，然后按 220 ms 时间常数衰减，到下一次节拍前回落到约 0.1。
+- 视觉对照（同一受控画布、同一次运行的相邻节拍采样）：
+  `docs/evidence/poc04-pulse-low.jpg`（触发后约 0.33 s，处于释放尾段）与
+  `docs/evidence/poc04-pulse-high.jpg`（触发后约 55 ms，接近峰值）。高脉冲帧的圆形轮廓区域平均
+  亮度 **64.14**，低脉冲帧 **63.48**（同一区域 +0.66/255；全图 YAVG +0.21），
+  人眼可见光晕/亮度增强，原始桌面内容仍完整保留。图中无关的系统音乐通知已遮盖。
+- **阶段结论**：编译、21 个单测、live 自检、轨迹分析与受控视觉对照均通过；
+  脉冲确实经统一 envelope 驱动了 GPU 的 Edge Glow/Bloom/Exposure/Grading，衰减形状可重复。
 
 ### POC-05 — 真实系统音频低频驱动
 

@@ -1,8 +1,8 @@
 import Foundation
 
 struct CLIOptions {
-    static let maxImplementedStage = 3
-    static let defaultStage = 3
+    static let maxImplementedStage = 4
+    static let defaultStage = 4
 
     let stage: Int
     let duration: TimeInterval?
@@ -16,6 +16,7 @@ struct CLIOptions {
     let configPath: String?
     let postProcess: Bool
     let writeDefaultConfigPath: String?
+    let pulseTracePath: String?
     let showHelp: Bool
 
     static let usage = """
@@ -25,7 +26,7 @@ struct CLIOptions {
       PulseEdge [--stage N] [--duration SECONDS] [--report PATH] [--log PATH]
                 [--input-probe] [--demo-canvas] [--capture-dump PATH]
                 [--exclusion-probe] [--gpu-self-test] [--config PATH]
-                [--post-process] [--write-default-config PATH]
+                [--post-process] [--write-default-config PATH] [--pulse-trace PATH]
       PulseEdge --help
 
     OPTIONS:
@@ -47,6 +48,7 @@ struct CLIOptions {
                          grading/CA/bloom. Default remains the transparent overlay.
       --write-default-config PATH
                          Write the complete default FX JSON and exit.
+      --pulse-trace PATH Write rendered pulse samples as CSV (time_seconds,pulse).
       --help             Show this help.
 
     Without --duration, PulseEdge runs until "Quit PulseEdge" is chosen from its
@@ -66,6 +68,7 @@ struct CLIOptions {
         var configPath: String?
         var postProcess = false
         var writeDefaultConfigPath: String?
+        var pulseTracePath: String?
         var showHelp = false
 
         var index = 0
@@ -139,13 +142,20 @@ struct CLIOptions {
                 }
                 writeDefaultConfigPath = arguments[index]
                 index += 1
+            case "--pulse-trace":
+                index += 1
+                guard index < arguments.count else {
+                    throw CLIError.invalidValue("--pulse-trace requires a path")
+                }
+                pulseTracePath = arguments[index]
+                index += 1
             default:
                 throw CLIError.unknownArgument(argument)
             }
         }
 
         if showHelp {
-            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, showHelp: true)
+            return CLIOptions(stage: stage ?? defaultStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, showHelp: true)
         }
 
         let selectedStage = stage ?? defaultStage
@@ -156,7 +166,7 @@ struct CLIOptions {
             throw CLIError.invalidValue("stage \(selectedStage) is not implemented yet; max implemented stage is \(maxImplementedStage)")
         }
 
-        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, showHelp: false)
+        return CLIOptions(stage: selectedStage, duration: duration, reportPath: reportPath, logPath: logPath, inputProbe: inputProbe, demoCanvas: demoCanvas, captureDumpPath: captureDumpPath, exclusionProbe: exclusionProbe, gpuSelfTest: gpuSelfTest, configPath: configPath, postProcess: postProcess, writeDefaultConfigPath: writeDefaultConfigPath, pulseTracePath: pulseTracePath, showHelp: false)
     }
 }
 

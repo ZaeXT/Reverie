@@ -43,6 +43,7 @@ struct PulseEdgeReport: Codable {
     let captureDiagnostics: CaptureDiagnosticsInspection?
     let textureBridge: CaptureTextureBridgeInspection?
     let fxRender: FXRenderInspection?
+    let pulseDynamics: PulseDynamicsInspection?
     let notes: [String]
 }
 
@@ -131,8 +132,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
             let statusBar = StatusBarController(
                 stage: options.stage,
+                includePulseAction: options.stage == 4,
                 onToggle: { [weak overlay] in
                     overlay?.toggleEffects() ?? false
+                },
+                onPulse: { [weak overlay] in
+                    overlay?.triggerInternalPulseNow()
                 },
                 onQuit: {
                     NSApp.terminate(nil)
@@ -249,6 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let overlay {
             let inspection = inspectWindow(overlay)
             let report = makeReport(overlay: overlay, inspection: inspection)
+            writePulseTraceIfNeeded(overlay: overlay)
             if let reportPath = options.reportPath {
                 do {
                     try ReportWriter.write(report, to: reportPath)
@@ -448,6 +454,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let fxInspection: FXRenderInspection? = options.stage >= 3 ? overlay.renderer.fxInspection() : nil
+        let pulseDynamics: PulseDynamicsInspection? = options.stage >= 3 ? overlay.pulseDynamicsInspection() : nil
         if let fxInspection {
             passed = passed
                 && fxInspection.sourceUpdates > 0
@@ -456,6 +463,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 && fxInspection.featureWidth == geometry.capturePixelSize.width
                 && fxInspection.featureHeight == geometry.capturePixelSize.height
                 && fxInspection.captureToSubmitLatency.samples > 0
+        }
+        if options.stage == 4, let pulseDynamics {
+            notes.append("POC-04 uses a deterministic 2 Hz fixed-beat simulator routed through the same TransientPulseEnvelope (delay, attack, release) that POC-05 feeds from audio transients.")
+            let interval = pulseDynamics.averageTriggerIntervalMs ?? 0
+            passed = passed
+                && pulseDynamics.sourceMode == "fixedBeat"
+                && pulseDynamics.triggerCount >= 3
+                && pulseDynamics.renderedPulseMaximum >= 0.85
+                && pulseDynamics.renderedPulseMinimum <= 0.55
+                && interval >= 450 && interval <= 550
         }
 
         if let shutdownError {
@@ -502,7 +519,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             captureDiagnostics: diagnosticsInspection,
             textureBridge: bridgeInspection,
             fxRender: fxInspection,
+            pulseDynamics: pulseDynamics,
             notes: notes
         )
+    }
+
+    private func writePulseTraceIfNeeded(overlay: OverlayController) {
+        guard let path = options.pulseTracePath else { return }
+        var csv = "time_seconds,pulse\n"
+        csv.reserveCapacity(overlay.pulseTrace.count * 24)
+        for sample in overlay.pulseTrace {
+            csv += String(format: "%.6f,%.6f\n", sample.timeSeconds, sample.pulse)
+        }
+        let url = URL(fileURLWithPath: path)
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(csv.utf8).write(to: url, options: .atomic)
+            log.info("Wrote \(overlay.pulseTrace.count) pulse samples to \(path)")
+        } catch {
+            log.error("Unable to write pulse trace: \(error.localizedDescription)")
+        }
     }
 }

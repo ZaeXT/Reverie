@@ -1,0 +1,38 @@
+2026-12-20T10:57:09.696Z [INFO] PulseEdge 0.4.0 (build 4); options: stage=4 duration=10.0 postProcess=false
+2026-12-20T10:57:09.856Z [INFO] PulseEdge stage 4 launching; bundle=com.pulseedge.PulseEdge pid=51477
+2026-12-20T10:57:09.856Z [INFO] Primary display: id=2 name=27C3A Pro points=3008x1692 frame={{0, 0}, {3008, 1692}} scale=2.0 native=6016x3384 capture=3008x1692 refresh=60.0Hz
+2026-12-20T10:57:09.943Z [INFO] Demo canvas shown: window=7907 frame={{0, 0}, {3008, 1692}}
+2026-12-20T10:57:10.033Z [INFO] Overlay shown: window=7906 frame={{0, 0}, {3008, 1692}} level=3 drawable=(6016.0, 3384.0) scale=2.0 pulseSource=fixedBeat
+2026-12-20T10:57:10.033Z [INFO] Starting ScreenCaptureKit stream with 3008x1692@30, excluding windows [7906]
+2026-12-20T10:57:10.047Z [INFO] Screen capture preflight=true; requesting SCShareableContent...
+2026-12-20T10:57:10.135Z [INFO] Fixed beat trigger #1
+2026-12-20T10:57:10.309Z [INFO] SCShareableContent attempts=2: displays=1 windows=30 ownProcessWindows=[7906, 7907] matchedExclusions=[7906] ownApp=PulseEdge exceptionWindows=[7907]
+2026-12-20T10:57:10.585Z [INFO] Screen capture started in 0.552s: display=2 output=3008x1692@30 cursor=false strategy=excludingWindows exclusionMatched=1 includedContainsOverlay=Optional(false)
+2026-12-20T10:57:10.585Z [INFO] Capture ready: output=3008x1692@30 pixelFormat=BGRA8 cursor=false exclusionMatched=1 includedContainsOverlay=Optional(false) startLatency=0.552s
+2026-12-20T10:57:10.606Z [INFO] First captured frame analyzed: size=3008x1692 magentaProbeMatches=0/35391 ratio=0.000000
+2026-12-20T10:57:10.619Z [INFO] Fixed beat trigger #2
+2026-12-20T10:57:11.119Z [INFO] Fixed beat trigger #3
+2026-12-20T10:57:11.619Z [INFO] Fixed beat trigger #4
+2026-12-20T10:57:12.119Z [INFO] Fixed beat trigger #5
+2026-12-20T10:57:12.619Z [INFO] Fixed beat trigger #6
+2026-12-20T10:57:13.119Z [INFO] Fixed beat trigger #7
+2026-12-20T10:57:13.619Z [INFO] Fixed beat trigger #8
+2026-12-20T10:57:14.128Z [INFO] Fixed beat trigger #9
+2026-12-20T10:57:14.631Z [INFO] Fixed beat trigger #10
+2026-12-20T10:57:15.129Z [INFO] Fixed beat trigger #11
+2026-12-20T10:57:15.628Z [INFO] Fixed beat trigger #12
+2026-12-20T10:57:16.129Z [INFO] Fixed beat trigger #13
+2026-12-20T10:57:16.628Z [INFO] Fixed beat trigger #14
+2026-12-20T10:57:17.131Z [INFO] Fixed beat trigger #15
+2026-12-20T10:57:17.630Z [INFO] Fixed beat trigger #16
+2026-12-20T10:57:18.131Z [INFO] Fixed beat trigger #17
+2026-12-20T10:57:18.631Z [INFO] Fixed beat trigger #18
+2026-12-20T10:57:19.130Z [INFO] Fixed beat trigger #19
+2026-12-20T10:57:19.630Z [INFO] Fixed beat trigger #20
+2026-12-20T10:57:20.045Z [INFO] Configured duration elapsed; requesting termination
+2026-12-20T10:57:20.046Z [INFO] PulseEdge terminating
+2026-12-20T10:57:20.064Z [INFO] Screen capture stopped cleanly
+2026-12-20T10:57:20.067Z [INFO] Wrote 590 pulse samples to /Users/akaze/Pulse/docs/logs/poc04-pulse-trace.csv
+2026-12-20T10:57:20.069Z [INFO] Wrote report to /Users/akaze/Pulse/docs/logs/poc04-selfcheck.json (passed=true)
+2026-12-20T10:57:20.069Z [INFO] Overlay torn down; display link stopped and window closed
+2026-12-20T10:57:20.072Z [INFO] PulseEdge cleanup complete
